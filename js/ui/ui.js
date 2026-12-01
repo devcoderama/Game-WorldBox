@@ -8,6 +8,8 @@
 // ============================================================
 const inspectBox = document.getElementById('inspectBox');
 function inspect(cx, cy) {
+    inspectPtX = cx * CELL + 4;
+    inspectPtY = cy * CELL + 4; // TAHAP 4: pohon menutupi titik ini jadi transparan
     var t = tileAt(cx, cy);
     var counts = {}, total = 0, nearVillage = null;
     entities.forEach(function (e) {

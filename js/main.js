@@ -17,7 +17,8 @@ function loop(ts) {
     requestAnimationFrame(loop);
     if (!lastTs)
         lastTs = ts;
-    var dt = Math.min(0.1, (ts - lastTs) / 1000);
+    var frameMs = ts - lastTs;
+    var dt = Math.min(0.1, frameMs / 1000);
     lastTs = ts;
     if (!paused && dt > 0) {
         simAcc += dt * speed;
@@ -30,7 +31,9 @@ function loop(ts) {
         if (steps >= WORLD_RULES.maxStepsPerFrame)
             simAcc = 0; // buang sisa agar tidak spiral
     }
+    var renderT0 = performance.now();
     render();
+    perfRecordFrame(frameMs, performance.now() - renderT0);
     statTimer -= dt;
     if (statTimer <= 0) {
         statTimer = 0.3;

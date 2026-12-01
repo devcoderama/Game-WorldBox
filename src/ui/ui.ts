@@ -8,6 +8,7 @@
 
 const inspectBox = document.getElementById('inspectBox') as HTMLElement;
 function inspect(cx: number, cy: number): void {
+  inspectPtX = cx*CELL+4; inspectPtY = cy*CELL+4; // TAHAP 4: pohon menutupi titik ini jadi transparan
   var t = tileAt(cx,cy);
   var counts: Partial<Record<SpeciesId, number>> = {}, total = 0, nearVillage: Village | null = null;
   entities.forEach(function(e){

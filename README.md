@@ -47,6 +47,13 @@ peta memenuhi seluruh layar kayak WorldBox, lengkap dengan toolbar dewa di
 bawah. Tekan `✕ Keluar` atau `Esc` buat kembali. Kalau browser menolak
 Fullscreen API (mis. di dalam iframe tanpa izin), game jatuh ke mode
 CSS yang sama tampilannya.
+**Panel performa:** tekan tombol `P` buat lihat FPS, waktu render, LOD,
+dan statistik culling/chunk saat main.
+**Kualitas grafis:** pilih `🎨 Kualitas` di bar kontrol — `Otomatis`
+(menyesuaikan efek dengan kecepatan perangkat), `Tinggi`, `Sedang`
+(tanpa bayangan awan, rumput diam), atau `Rendah` (pohon statis, air
+2 frame). Tombol `🌗 Siang–Malam` mematikan/menyalakan siklus
+terang–gelap lembut di peta.
 
 ## Struktur kode — modular seperti framework
 
@@ -61,7 +68,7 @@ sembarangan.
 ├── index.html          # Satu-satunya halaman: CSS + layout + memuat js/ berurutan
 ├── tsconfig.json       # Konfigurasi TypeScript + URUTAN compile (daftar "files")
 ├── README.md           # File ini
-├── src/                # Sumber TypeScript — EDIT DI SINI (28 modul)
+├── src/                # Sumber TypeScript — EDIT DI SINI (37 modul)
 │   ├── main.ts             # Entry point: main loop + inisialisasi dunia pertama
 │   ├── core/
 │   │   ├── types.ts        # Tipe data inti: enum Tile + semua type/interface game
@@ -91,8 +98,17 @@ sembarangan.
 │   │   └── disasters.ts    # 12 bencana terjadwal musiman + 10 era dunia (Fase 6)
 │   ├── simulation/
 │   │   └── simulation.ts   # Loop simulasi: AI makhluk, api menjalar, regrowth alam + fixed timestep 0,05 dtk
-│   ├── render/
-│   │   └── renderer.ts     # Render canvas: tile, wilayah desa, rumah, makhluk, efek + mode blok Minecraft saat zoom
+│   ├── render/           # Visual Zoom Tahap 1–6: tampilan saat zoom, detail & hidup
+│   │   ├── palette.ts      # Palet warna semua material (Tahap 2)
+│   │   ├── sprites.ts      # Definisi sprite piksel + atlas offscreen (Tahap 2)
+│   │   ├── ground.ts       # Tanah detail: tekstur, transisi, undakan, dekorasi + dirty chunk 16×16 (Tahap 1–2)
+│   │   ├── water.ts        # Air animasi 4 frame: 5 nada kedalaman, ombak, buih pantai (Tahap 3)
+│   │   ├── objects.ts      # Pohon, batu, rumah sebagai sprite y-sort + angin (Tahap 4)
+│   │   ├── creatures.ts    # Animasi makhluk: jalan/diam/serang/makan, berenang, gelembung status (Tahap 5)
+│   │   ├── firefx.ts       # Api animasi 4 frame, bara, asap, bekas bakar memudar (Tahap 5)
+│   │   ├── ambient.ts      # Atmosfer: bayangan awan, hujan/salju, kupu-kupu, kunang-kunang, burung (Tahap 6)
+│   │   ├── quality.ts      # LOD, kualitas otomatis (Otomatis/Rendah/Sedang/Tinggi) + panel FPS tombol P (Tahap 1 & 6)
+│   │   └── renderer.ts     # Orkestrasi lapisan render: tanah, air, objek y-sort, efek, atmosfer + culling
 │   ├── tools/
 │   │   └── tools.ts        # Definisi 29 alat dewa + logika kuas, ledakan, petir + toolbar dewa bawah
 │   └── ui/
@@ -127,6 +143,15 @@ Peta cepat kalau mau mengubah sesuatu:
 | Simpan/muat dunia | `src/core/save.ts` |
 | Alat / power dewa baru + toolbar bawah | `src/tools/tools.ts` |
 | Tampilan canvas + mode blok Minecraft | `src/render/renderer.ts` |
+| Palet warna material | `src/render/palette.ts` |
+| Sprite piksel & atlas | `src/render/sprites.ts` |
+| Tanah detail, transisi, undakan, dekorasi | `src/render/ground.ts` |
+| Air animasi, kedalaman, buih pantai | `src/render/water.ts` |
+| Pohon, batu, rumah + y-sort & angin | `src/render/objects.ts` |
+| Animasi makhluk & gelembung status | `src/render/creatures.ts` |
+| Api, bara, asap, bekas bakar | `src/render/firefx.ts` |
+| Atmosfer (awan, hujan, kupu-kupu, kunang-kunang) | `src/render/ambient.ts` |
+| LOD, kualitas otomatis, panel FPS | `src/render/quality.ts` |
 | Panel, tombol, kronik, inspeksi + zoom/pan + layar penuh | `src/ui/ui.ts` |
 | Panel Hukum Dunia, Kerajaan, Ekonomi, Bahasa, Agama, Diplomasi | `src/ui/panels.ts` |
 | Statistik & grafik populasi | `src/ui/stats.ts` |
@@ -193,6 +218,67 @@ NYALA → 850; jangka panjang 200 tahun (kepulauan seed 12345) — pop 850
   Di perangkat nyata umumnya beberapa kali lebih cepat.
 - Uji manual peramban/HP (sentuhan, pinch zoom) belum dijalankan dari
   lingkungan build — perlu dicoba langsung di perangkat.
+
+## Visual Zoom — Tahap 1–6
+
+Rombakan tampilan saat zoom (sesuai `PROMPT_VISUAL_ZOOM.md`) — **visual
+saja**, tanpa mengubah aturan simulasi, statistik makhluk, atau perilaku
+alat. Semua sprite dibuat lewat kode (array piksel + palet) lalu di-bake
+ke atlas offscreen saat start; tanpa file gambar eksternal, jadi `file://`
+tetap jalan dan "Simpan Gambar" tidak rusak.
+
+- **Tahap 1 — Fondasi performa:** panel FPS (tombol `P`), culling
+  (hanya gambar area yang terlihat + margin), dirty chunk 16×16 —
+  `refreshTile` hanya menandai chunk kotor, bake ulang bertahap maks
+  3 chunk / 4 ms per frame. Tampilan tidak berubah di tahap ini.
+- **Tahap 2 — Tanah detail:** atlas sprite buatan kode; di zoom ≥200%
+  tanah bertekstur — rumpun rumput, bunga berkelompok, jamur di tepi
+  hutan, kerang & ranting di pasir, pita pasir basah, undakan tanah antar
+  medan, bercak tanah & jalur antar rumah.
+- **Tahap 3 — Air & pantai:** di zoom ≥200% air hidup — 5 nada
+  kedalaman dari tepi sampai laut dalam, ombak & kilau bergerak 4 frame,
+  buih putih maju-mundur di garis pantai, riak / ikan melompat sesekali.
+  Lukis darat/laut pakai alat dewa dan air di sekitarnya langsung
+  menyesuaikan. Saat dijeda, air tetap bergerak pelan.
+- **Tahap 4 — Pohon, batu & rumah:** di zoom ≥350% tampil sebagai sprite
+  berlapis urut baris (y-sort) — makhluk bisa bersembunyi di balik kanopi
+  dan muncul di depan pangkal pohon; kanopi bergoyang angin yang merambat
+  antar tile, pohon dekat ledakan bergetar & merontokkan daun, cerobong
+  berasap, bendera desa berkibar, api unggun di pusat desa. Pohon yang
+  menutupi makhluk terpilih/kursor jadi transparan 50%. Di zoom 200–350%
+  objek yang sama tampil statis ter-bake biar tetap ringan.
+- **Tahap 5 — Makhluk & api:** di zoom ≥350% tiap makhluk tampil sebagai
+  sprite piksel animasi — jalan 4 frame, diam bernapas, menyerang,
+  makan, menghadap arah tujuannya, anak lebih kecil berkepala besar, yang
+  tercebur berenang setengah badan dengan riak. Gelembung ikon di atas
+  kepala menandai yang lapar, bertarung, atau kena wabah; kena pukul
+  berkedip putih, jalan di pasir meninggalkan debu, mati memudar
+  perlahan. Api nyala animasi 4 frame dengan bara & asap; bekasnya
+  tanah hangus & tunggul yang memudar dalam ±20 detik.
+- **Tahap 6 — Atmosfer & kualitas:** bayangan awan lembut melintas,
+  siklus siang–malam (tombol 🌗), rona musim & era, hujan & salju
+  mengikuti cuaca dunia, kupu-kupu di padang, kunang-kunang saat gelap,
+  burung melintas. Kualitas `Otomatis` menyesuaikan efek dengan
+  kecepatan perangkat; `Sedang` mematikan awan & goyang rumput; `Rendah`
+  bikin pohon statis & air 2 frame. LOD: <2× peta jauh, 2–3,5× tanah
+  detail + objek statis, ≥3,5× sprite penuh + animasi (crossfade ±150 ms
+  dengan histeresis).
+
+**Hasil uji (sinkronisasi ini):** compile `TypeScript 5 --strict` 0
+error; `node --check` 37/37 file `js/` lolos; compile ulang `src/` ke
+folder sementara menghasilkan `js/` yang identik byte-per-byte;
+server HTTP lokal: 77/77 file → 200. Audit build terakhir: halaman
+HTTP 200, 0 console error, 0 px overflow di viewport HP (390×844),
+tidak ada aset rusak.
+
+**Catatan jujur — baca dulu:** angka performa dari mesin uji **bukan
+bukti lancar di HP asli**. Panel FPS (tombol `P`) menampilkan angka
+langsung di perangkat yang dipakai — Rama perlu menguji sendiri di HP
+beneran (zoom 2× / 3,5× / 7×, layar penuh, sambil melukis medan dengan
+kuas, di peta penuh hutan + 850 makhluk + kebakaran + hujan) dan melihat
+apakah FPS-nya tetap lancar. Laporan panjang Aturan Dunia yang dulu
+tampil di dalam game sudah dihapus dari tampilan — laporan cukup di chat
+dan README ini, bukan di halaman game.
 
 ## Cara edit & compile ulang
 

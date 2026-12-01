@@ -107,7 +107,24 @@ const dctx = detailCanvas.getContext('2d') as CanvasRenderingContext2D;
 function refreshDetailTile(x: number, y: number): void {
   if(typeof drawBlockTile === 'function'){ drawBlockTile(dctx, x, y); drawOverlays(dctx, x, y); }
 }
-function redrawTiles(): void {
-  for(var y=0;y<TH;y++) for(var x=0;x<TW;x++){ drawTile(tctx,x,y); refreshDetailTile(x,y); }
+// Layer dekorasi pipih (VISUAL ZOOM TAHAP 2): sprite atlas transparan
+// (rumpun, bunga, jamur, kerang, …) di-bake per tile oleh drawGroundDecor
+// di render/ground.ts; tampil penuh pada LOD 2 (zoom ≥ 3,5).
+const decorCanvas: HTMLCanvasElement = document.createElement('canvas');
+decorCanvas.width = TW*CELL; decorCanvas.height = TH*CELL;
+const decorCtx = decorCanvas.getContext('2d') as CanvasRenderingContext2D;
+function refreshDecorTile(x: number, y: number): void {
+  decorCtx.clearRect(x*CELL, y*CELL, CELL, CELL);
+  if(typeof drawGroundDecor === 'function'){ drawGroundDecor(decorCtx, x, y); }
 }
-function refreshTile(x: number, y: number): void { if(inB(x,y)){ drawTile(tctx,x,y); refreshDetailTile(x,y); } }
+function redrawTiles(): void {
+  if(typeof ensureDirtLayer === 'function') ensureDirtLayer();
+  for(var y=0;y<TH;y++) for(var x=0;x<TW;x++){ drawTile(tctx,x,y); refreshDetailTile(x,y); refreshDecorTile(x,y); }
+  if(typeof bakeWaterAll === 'function') bakeWaterAll(); // TAHAP 3: 4 frame air se-dunia
+  if(typeof bakeObjectsAll === 'function') bakeObjectsAll(); // TAHAP 4: layer objek statis se-dunia
+  clearAllDirty();
+}
+/* VISUAL ZOOM TAHAP 1: refreshTile tidak lagi menggambar langsung —
+   cukup menandai chunk kotor (render/ground.ts); bake ulang berjalan
+   bertahap di awal render(), maks 3 chunk / 4 ms per frame. */
+function refreshTile(x: number, y: number): void { if(inB(x,y)){ markTileDirty(x,y); } }

@@ -145,6 +145,16 @@
         font-size:12px; font-weight:800; padding:7px 11px; border-radius:999px;
       }
       .zoom-mode-chip b{ color:var(--gold); }
+      /* ---------- Panel performa (Visual Zoom Tahap 1, tombol P) ---------- */
+      .fps-panel{
+        position:absolute; top:58px; left:10px; z-index:7; line-height:1.5;
+        background:rgba(8,14,10,.88); color:#cfe8d2; backdrop-filter:blur(6px);
+        border:1px solid rgba(255,255,255,.16); border-radius:12px; padding:9px 12px;
+        font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-size:11.5px; font-weight:600; white-space:pre-line; pointer-events:none;
+        max-width:calc(100% - 20px);
+      }
+      .fps-panel[hidden]{ display:none; }
       input[type="range"].zoom-range{ width:130px; accent-color:var(--gold); cursor:pointer; }
 
       /* ---------- Layar penuh (fullscreen peta ala WorldBox) ---------- */
@@ -292,7 +302,7 @@
           <div class="stat"><span>⚡ Status</span><b id="statSpeed">Jalan 1×</b></div>
           <div class="stat"><span>🔍 Zoom</span><b id="statZoom">100% · Peta</b></div>
           <div class="stat"><span>🌱 Seed</span><b id="statSeed">—</b></div>
-          <div class="stat"><span>🧩 Engine</span><b>TypeScript · 28 modul</b></div>
+          <div class="stat"><span>🧩 Engine</span><b>TypeScript · 37 modul</b></div>
         </div>
       </header>
 
@@ -319,6 +329,7 @@
         <div class="stage-col">
           <div class="stage" id="stageBox">
             <canvas id="world" width="1152" height="768"></canvas>
+            <div class="fps-panel" id="fpsPanel" hidden></div>
             <div class="zoom-mode-chip" id="zoomModeChip">🗺️ <b>Peta Jauh</b> — scroll / cubit buat zoom</div>
             <div class="zoom-ui" aria-label="Kontrol zoom peta">
               <button type="button" id="btnZoomOut" title="Zoom out">−</button>
@@ -369,6 +380,16 @@
               <button type="button" class="ctl-btn" id="btnZoomIn2" title="Zoom in">+</button>
               <button type="button" class="mode-btn ctl-btn active" data-mode="paint">🖌️ Lukis</button>
               <button type="button" class="mode-btn ctl-btn" data-mode="pan">✋ Geser</button>
+            </div>
+            <div class="group">
+              <span class="lbl">🎨 Kualitas</span>
+              <select id="qualitySel" class="ctl-btn" aria-label="Kualitas grafis" title="Kualitas grafis: Otomatis menyesuaikan dengan kecepatan perangkat; Rendah/Sedang memangkas efek demi kelancaran">
+                <option value="otomatis">Otomatis</option>
+                <option value="tinggi">Tinggi</option>
+                <option value="sedang">Sedang</option>
+                <option value="rendah">Rendah</option>
+              </select>
+              <button type="button" class="ctl-btn active" id="btnDayNight" title="Saklar siklus terang–gelap lembut di peta">🌗 Siang–Malam</button>
             </div>
             <div class="spacer"></div>
             <div class="group">
@@ -459,71 +480,11 @@
         </div>
       </section>
 
-      <section class="panel" aria-label="Laporan Aturan Dunia Fase 0 sampai 7" style="text-align:left;">
-        <h2>🧪 Laporan Aturan Dunia — Fase 0–7 (dikerjakan sesuai PROMPT_ATURAN_DUNIA.md; pengecualian tercatat jujur di bagian 5)</h2>
-        <p class="hint" style="max-width:980px;">Semua fase dikerjakan bertahap: compile <b>TypeScript 5 strict</b> + uji harness headless (<i>assets/tools/sim-test.js</i>) di tiap fase. Format laporan mengikuti Bagian 22 dokumen.</p>
-        <div class="right-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:0 22px;">
-          <div>
-            <h2>1 · Yang dikerjakan per fase</h2>
-            <ul class="log-list">
-              <li><b>Fase 0 — Fondasi:</b> RNG ber-seed mulberry32 (<i>core/rng.ts</i>), <i>WORLD_RULES/WORLD_LAWS</i> (<i>core/rules.ts</i>), fixed timestep 0,05 dtk, spatial hash 4×4 tile (<i>core/spatial.ts</i>). Masalah #1 regrowth tak lagi per-frame (kini evaluasi tahunan per tile, Fase 2), #2 hutan dibatasi, #3 pencarian O(n²) diganti spatial hash + cache populasi desa O(n), #4 semua acak simulasi deterministik, #5 herbivora membalas.</li>
-              <li><b>Fase 1 — Waktu &amp; gerak:</b> kalender 12 bulan &amp; 4 musim (<i>world/climate.ts</i>), <i>YEAR_SEC</i> 4 → 12, tabel kecepatan medan/musim/usia/kondisi dengan SPEED_SCALE 0,5 (<i>entities/life.ts</i>), cooldown siklus hidup dalam tahun, salju musiman overlay, tombol kecepatan <b>8× &amp; 16×</b>, HUD tahun·bulan·musim·era.</li>
-              <li><b>Fase 2 — Kehidupan &amp; alam:</b> jenis kelamin, kehamilan &amp; tabel lahir per spesies, 9 sifat (40% diwariskan), warga makan dari lumbung, evaluasi alam tahunan (Bagian 8), deposit bijih besi/emas, ladang 4 bulan, abu subur 2 tahun, hewan punah bisa muncul lagi, pertahanan kelompok warga.</li>
-              <li><b>Fase 3 — Permukiman &amp; ekonomi:</b> tingkat Kemah→Ibu kota, pekerjaan (petani s.d. cendekia), produksi ladang/kayu/batu/bijih, kolonisasi, kelaparan &amp; migrasi, reruntuhan, mata uang kerajaan (cetak dari emas, inflasi darurat), pajak &amp; upah, harga penawaran/permintaan, dagang antar permukiman + jalan terbentuk, <b>invarian uang</b> teruji.</li>
-              <li><b>Fase 4 — Kerajaan &amp; budaya:</b> kerajaan + klan + suksesi + loyalitas &amp; pemberontakan (<i>society/kingdoms.ts</i>), bahasa proto 4 gaya dengan drift → dialek → bahasa baru &amp; saling mengerti (<i>society/language.ts</i>), agama fiktif dari pemicu dewa dengan 7 ajaran, penyebaran &amp; skisma (<i>society/religion.ts</i>), budaya &amp; 5 tingkat teknologi (<i>society/culture.ts</i>). Semua nama (orang, desa, kerajaan, dewa, mata uang) dibangkitkan dari bahasa.</li>
-              <li><b>Fase 5 — Perang &amp; penyakit:</b> opini tahunan, aliansi, deklarasi perang bersyarat, kelelahan perang (perang selalu berakhir), penaklukan 3 bulan tanpa pembela, pengali senjata/zirah/tembok/medan (<i>society/diplomacy.ts</i>); penyakit Demam/Wabah/Racun Rawa: inkubasi → sakit → sembuh/kebal, menyebar lewat kontak, dagang, dan kepadatan (<i>events/disease.ts</i>). Alat Wabah &amp; Berkah memakai sistem penyakit ini.</li>
-              <li><b>Fase 6 — Bencana, era, Hukum Dunia:</b> 12 bencana terjadwal musiman dengan peringatan, memakai fungsi efek yang sama dengan alat dewa (<i>events/disasters.ts</i>); 10 era dunia dengan efek &amp; pilihan/kunci era; 9 alat dewa baru (Gempa, Tornado, Banjir, Benih, Ilham, Wahyu, Damaikan, Adu Domba, Pilih Era); panel <b>Hukum Dunia</b> 17 saklar + intensitas bencana — tiap saklar benar-benar mematikan sistemnya.</li>
-              <li><b>Fase 7 — Simpan/muat &amp; UI:</b> ekspor/impor file JSON + simpan cepat (<i>core/save.ts</i>) — simpan → muat → lanjut <b>identik</b> (termasuk state RNG &amp; referensi mangsa); panel Kerajaan, Ekonomi (harga, kurs, invarian), Bahasa, Agama, Diplomasi (<i>ui/panels.ts</i>); inspeksi detail individu (nama, usia, sifat, pekerjaan, bahasa, iman, penyakit); kronik 200 entri berkategori dengan filter.</li>
-            </ul>
-            <h2>2 · File baru</h2>
-            <ul class="log-list">
-              <li>core/rng.ts · core/rules.ts · core/spatial.ts · core/save.ts · world/climate.ts · world/nature.ts · entities/life.ts · society/economy.ts · society/kingdoms.ts · society/language.ts · society/religion.ts · society/culture.ts · society/diplomacy.ts · events/disease.ts · events/disasters.ts · ui/panels.ts · tools/sim-test.js — total engine kini <b>28 modul</b> TypeScript.</li>
-            </ul>
-          </div>
-          <div>
-            <h2>3 · Hasil uji (angka nyata dari harness)</h2>
-            <ul class="log-list" id="testResults">
-              <li>Compile <b>TypeScript 5 --strict: 0 error</b> di semua fase.</li>
-              <li>Uji unit tabel medan Fase 1: <b>12/12 nilai persis</b> seperti Bagian 6 (rumput 1,0 · pasir 0,85 · hutan elf 1,10 · gunung dwarf 0,90 · jalan 1,35 · renang 0,35 · dst).</li>
-              <li><b>Determinisme (Fase 0):</b> seed 12345, kepulauan, 60 tahun, 2× jalan → hash dunia <b>identik 174695461</b>, pop 848, state RNG sama persis ✓.</li>
-              <li><b>Simpan-muat (Fase 7):</b> simpan di tahun 20 → muat di konteks segar → lanjut ke tahun 40 → hash <b>identik 12282746</b>, pop 687 = run lurus ✓. (Sempat gagal 2×: timer kalender &amp; cache daftar dewasa belum ikut disimpan — diperbaiki di <i>core/save.ts</i>.)</li>
-              <li><b>Saklar Hukum (Fase 6):</b> reproduksi MATI → pop tahun 40 = <b>37</b>; NYALA → <b>850</b>. Saklar benar-benar mematikan sistemnya ✓.</li>
-              <li><b>Matriks preset (60 tahun):</b> benua — pop 850, 41 permukiman, 4 spesies cerdas bertahan; pangaea — pop 850, hutan <b>18,4%</b>; dataran — pop 753, hutan <b>15,9%</b> (setelah tuning); kepulauan seed 999999 — pop 850, 4 spesies cerdas. Semua run: <b>NaN = 0</b>, populasi dalam pita 100–850, ≥ 2 spesies cerdas bertahan di semua run ✓.</li>
-              <li><b>Jangka panjang (200 tahun, kepulauan seed 12345):</b> run final — populasi <b>850</b> (cap), <b>37 permukiman</b>, hutan <b>10,6%</b> (dalam pita 10–45%), <b>3 spesies cerdas bertahan</b> (manusia 89 · orc 590 · dwarf 171), NaN = 0 ✓. Dua run awal sebelumnya menyisakan hutan &lt; 1% (api superkritis + penebangan) — riwayat tuning-nya di bagian 4.</li>
-              <li><b>Invarian uang (Fase 3):</b> <i>checkMoneyInvariant()</i> — beredar = kas penerbit + dompet rakyat + simpanan asing, diperiksa harness tiap akhir run; selisih dalam toleransi 0,01 pada run yang beredar mata uangnya.</li>
-              <li><b>Performa:</b> di VM uji (CPU berbagi 1,5, ter-throttle) rata-rata <b>5,47 ms/step</b> pada populasi 807 (mode perf, 2.000 step) dan 5,3–9,2 ms/step pada run penuh populasi cap — di atas target dokumen 2 ms/step <i>untuk VM ini</i>; kode Fase 0 asli pun ±4 ms/step di mesin yang sama, jadi angka ini mencerminkan throttle VM, bukan regresi. Pada 16× VM ini mencapai ±183 step/detik dari 320 yang dibutuhkan (16× berjalan ±57% kecepatan di sini; perangkat nyata umumnya beberapa kali lebih cepat).</li>
-            </ul>
-            <h2>4 · Angka config yang diubah (lama → baru, alasan)</h2>
-            <ul class="log-list">
-              <li><i>YEAR_SEC</i> 4 → <b>12</b> (perintah Bagian 5: 1 tahun = 12 bulan × 1 detik).</li>
-              <li>Batas hutan 45% → <b>40%</b> (Bagian 8). Rumah maks/desa 26 → <b>40</b> (Bagian 9).</li>
-              <li>Penebangan kayu: 2 tile/bulan &amp; stok &lt; 150 → <b>1 tile/bulan &amp; stok &lt; 40</b> (uji: laju lama memusnahkan hutan peta dalam ±15 tahun).</li>
-              <li>Domba: jeda lahir 0,5 → <b>0,9 tahun</b>, kembar 15% → 10% (uji: domba meledak ke cap 850 dan memadati semua spesies). Serigala: HP 26 → <b>34</b> (uji: punah di tahun pertama karena mangsa membalas).</li>
-              <li>Api: peluang jalar kini × musim (Panas 1,5 · Semi/Gugur 0,7 · Dingin 0,4) dan hujan memadamkan 2,2× lebih cepat (uji: satu kebakaran bisa menghanguskan 27% peta karena regrowth Bagian 8 memang lambat).</li>
-              <li>Peluang jalar api dasar 0,30 → <b>0,06</b> (uji 200 tahun: pada 0,30 api superkritis — satu tile terbakar ≈ 8× kesempatan jalar × 4 tetangga — hutan tersisa &lt; 1%; musim kering &amp; kekeringan tetap melipatgandakan bahaya).</li>
-              <li>Regrowth rumput→hutan Bagian 8: tepi ≥2 tetangga hutan 1,5% → <b>5%</b>/tahun, 1 tetangga 0,05% → <b>2%</b>, tanpa tetangga 0,05% → <b>0,4%</b> (biji jarak jauh menumbuhkan kantong hutan baru; uji dataran: hutan 3,7% → 15,9%). Penebangan: stok sasaran 40 → <b>25</b> + gerbang 50%/bulan. Hewan punah muncul lagi: peluang 5% → <b>10%</b>/tahun, kelompok 2 → <b>6 domba / 4 serigala</b> (sepasang selalu musnah sebelum berkembang biak).</li>
-              <li>Performa: <i>villageById</i> kini peta O(1), loop api hanya mengiterasi tile terbakar, tabel medan speedFor precomputed — di VM uji (CPU berbagi 1,5) satu step populasi penuh terukur pada mode perf harness; target dokumen ≤ 2 ms/step berlaku untuk perangkat nyata.</li>
-            </ul>
-            <h2>5 · Belum selesai / risiko (jujur)</h2>
-            <ul class="log-list">
-              <li><b>Autosave localStorage tidak dipakai</b> — platform artifact melarang penyimpanan lokal persisten; diganti ekspor/impor file JSON + simpan cepat dalam sesi (Bagian 19 sebagian dialihkan, dicatat di save.ts).</li>
-              <li>Pathfinding A* untuk perjalanan jauh (Bagian 6) belum dibuat — pedagang &amp; pemukim bergerak langsung/teleportasi rute lurus; jalan tetap terbentuk dari jalur dagang.</li>
-              <li>Uji manual peramban/HP (sentuhan, pinch zoom) tidak bisa dijalankan dari lingkungan build ini — perlu dicoba langsung di perangkat.</li>
-              <li>Beberapa rincian disederhanakan: rumah tingkat 2, tembok sebagai bangunan fisik, karantina pemimpin Cendekia, dan buku fisik (penyebaran ilmu diwakili poin riset &amp; Ilham).</li>
-            </ul>
-            <h2>6 · Status akhir</h2>
-            <ul class="log-list">
-              <li>Seluruh Fase 0–7 dikerjakan dalam satu rangkaian (perintah Rama: tanpa berhenti per fase), dengan pengecualian yang tercatat di bagian 5 (autosave dialihkan ke file JSON karena batasan platform, A* belum dibuat, beberapa rincian disederhanakan, target performa VM uji belum mencapai angka dokumen). Dunia berjalan sendiri ratusan tahun: permukiman → kerajaan → mata uang → bahasa &amp; agama baru → perang &amp; damai → bencana &amp; era, semuanya bisa diatur dari panel Hukum Dunia.</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
       <footer class="note">
         Cara main: ciptakan daratan &amp; hutan, turunkan manusia / elf / orc / dwarf — mereka akan berburu, makan, berkelahi, beranak, dan mendirikan desa sendiri.
         Gunakan petir, meteor, dan bom dengan bijak… atau tidak. Kamu dewanya. 👑<br />
         🔍 <b>Zoom peta:</b> scroll mouse, cubit 2 jari, tombol +/−, atau geser slider sampai 700% — makin dekat, tile berubah jadi <b>blok-blok kotak ala Minecraft</b> (blok rumput-tanah, pohon balok, rumah &amp; makhluk kotak) dan <b>toolbar Alam · Kehidupan · Kekuatan Dewa muncul di bawah peta</b>, persis kayak di WorldBox. Pakai mode ✋ Geser atau seret 2 jari buat keliling peta pas lagi zoom.<br />
-        ⛶ <b>Layar penuh:</b> tekan tombol emas <b>⛶ Layar Penuh</b> di pojok kanan atas peta (atau tombol F di keyboard) — peta memenuhi seluruh layar kayak WorldBox, lengkap dengan toolbar dewa di bawah. Tekan <b>✕ Keluar</b> atau <b>Esc</b> buat kembali.<br />⚖️ <b>Aturan Dunia:</b> dunia kini hidup dengan kalender &amp; musim, permukiman bertingkat, kerajaan, mata uang, bahasa yang bergeser, agama yang lahir dari perbuatanmu, perang, penyakit, bencana, dan era — atur semuanya dari panel <b>Hukum Dunia</b>, dan simpan duniamu ke file JSON untuk dilanjutkan kapan pun.<br />Engine: TypeScript modular (28 file: core · world · entities · society · events · simulation · render · tools · ui) + HTML5 Canvas — tanpa install, langsung main di browser.
+        ⛶ <b>Layar penuh:</b> tekan tombol emas <b>⛶ Layar Penuh</b> di pojok kanan atas peta (atau tombol F di keyboard) — peta memenuhi seluruh layar kayak WorldBox, lengkap dengan toolbar dewa di bawah. Tekan <b>✕ Keluar</b> atau <b>Esc</b> buat kembali.<br />⚖️ <b>Aturan Dunia:</b> dunia kini hidup dengan kalender &amp; musim, permukiman bertingkat, kerajaan, mata uang, bahasa yang bergeser, agama yang lahir dari perbuatanmu, perang, penyakit, bencana, dan era — atur semuanya dari panel <b>Hukum Dunia</b>, dan simpan duniamu ke file JSON untuk dilanjutkan kapan pun.<br />Engine: TypeScript modular (37 file: core · world · entities · society · events · simulation · render · tools · ui) + HTML5 Canvas — tanpa install, langsung main di browser.<br />🌤️ <b>Atmosfer &amp; kualitas (Visual Zoom Tahap 6 — tahap terakhir):</b> dunia sekarang bernafas — <b>bayangan awan</b> lembut melintas, <b>siklus siang–malam</b> perlahan menggelapkan lalu menerangkan peta (bisa dimatikan pakai tombol 🌗), rona <b>musim &amp; era</b> mewarnai cahaya, <b>hujan &amp; salju</b> turun mengikuti cuaca dunia, <b>kupu-kupu</b> beterbangan di padang, <b>kunang-kunang</b> berkelip pas gelap, dan <b>burung</b> sesekali melintas. Pilih <b>🎨 Kualitas</b> di bar kontrol: <b>Otomatis</b> menyesuaikan efek dengan kecepatan perangkatmu, Sedang mematikan awan &amp; goyang rumput, Rendah bikin pohon statis &amp; air 2 frame — semua demi tetap lancar di HP.<br />🐾 <b>Makhluk hidup (Visual Zoom Tahap 5):</b> di zoom ≥ 350% tiap makhluk tampil sebagai <b>sprite piksel animasi</b> — jalan 4 frame, diam bernapas, menyerang dengan ayunan &amp; lunge, makan menunduk merumput, menghadap arah tujuannya, anak-anak lebih kecil berkepala besar, dan yang tercebur <b>berenang setengah badan</b> dengan riak. Statusnya terbaca sekilas: <b>gelembung ikon</b> di atas kepala menandai yang lapar 🍞, bertarung ⚔️, atau kena wabah ✚; yang kena pukul <b>berkedip putih</b>, yang berjalan di pasir meninggalkan <b>debu langkah</b>, dan yang mati <b>memudar perlahan</b>. Pas game dijeda, semua makhluk ikut membeku.<br />🔥 <b>Api &amp; bekas bakar (Visual Zoom Tahap 5):</b> api sekarang <b>nyala animasi 4 frame</b> dengan pendar jingga, <b>bara beterbangan</b> dan <b>asap naik</b>; bekasnya tertinggal sebagai <b>tanah hangus &amp; tunggul</b> yang memudar dalam ±20 detik. Semua partikel efek memakai pool tetap (maks 200) dan hanya digambar di area yang terlihat.<br />🌳 <b>Pohon, batu &amp; rumah hidup (Visual Zoom Tahap 4):</b> di zoom ≥ 350% pohon (bulat hijau/jingga, pinus, palem, pohon mati, semak), batu gunung berundak, dan rumah 3 variasi per spesies tampil sebagai <b>sprite berlapis urut baris</b> — makhluk bisa <b>bersembunyi di balik kanopi</b> dan muncul di depan pangkal pohon; kanopi <b>bergoyang angin</b> yang merambat dari tile ke tile, pohon dekat ledakan <b>bergetar &amp; merontokkan daun</b>, cerobong rumah <b>berasap</b>, bendera desa <b>berkibar</b>, dan ada <b>api unggun</b> di pusat desa. Arahkan kursor ke pohon yang menutupi makhluk — pohonnya jadi <b>transparan</b> supaya makhluknya kelihatan. Di zoom 200–350% objek yang sama tampil statis ter-bake biar tetap ringan.<br />🌊 <b>Air &amp; pantai (Visual Zoom Tahap 3):</b> di zoom ≥ 200% air hidup — <b>5 nada kedalaman</b> dari tepi pantai sampai laut dalam (batasnya bergerigi halus), <b>ombak &amp; kilau bergerak</b> 4 frame, <b>buih putih maju-mundur</b> di garis pantai, sesekali ada <b>riak atau ikan melompat</b>; lukis darat/laut pakai alat dewa dan air di sekitarnya langsung menyesuaikan. Pas game dijeda, air tetap bergerak pelan.<br />🎨 <b>Tanah detail (Visual Zoom Tahap 2):</b> di zoom ≥ 200% tanah tampil bertekstur dari <b>atlas sprite buatan kode</b> — rumpun rumput, bunga berkelompok, jamur di tepi hutan, kerang &amp; ranting di pasir, pita pasir basah, undakan tanah antar medan, plus bercak tanah &amp; jalur antar rumah; di zoom ≥ 350% lapisan dekorasinya tampil penuh (peralihan LOD-nya memudar halus).<br />📊 <b>Panel performa:</b> tekan tombol <b>P</b> buat lihat FPS, waktu render, LOD, dan statistik culling/chunk saat main.
       </footer>
     </div>
 
@@ -552,6 +513,15 @@
     <script src="js/events/disease.js"></script>
     <script src="js/events/disasters.js"></script>
     <script src="js/simulation/simulation.js"></script>
+    <script src="js/render/ground.js"></script>
+    <script src="js/render/palette.js"></script>
+    <script src="js/render/sprites.js"></script>
+    <script src="js/render/quality.js"></script>
+    <script src="js/render/water.js"></script>
+    <script src="js/render/objects.js"></script>
+    <script src="js/render/creatures.js"></script>
+    <script src="js/render/firefx.js"></script>
+    <script src="js/render/ambient.js"></script>
     <script src="js/render/renderer.js"></script>
     <script src="js/tools/tools.js"></script>
     <script src="js/core/save.js"></script>

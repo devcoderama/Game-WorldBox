@@ -12,70 +12,180 @@ let shakeT = 0;
 // Tiap tile digambar ulang jadi "blok": ada garis kotak, tekstur piksel,
 // blok rumput pakai lapisan tanah, pohon balok, gunung batu berundak.
 function drawBlockTile(g, x, y) {
-    var t = tiles[idx(x, y)], s = shade[idx(x, y)];
+    // VISUAL ZOOM TAHAP 2 — tanah detail ter-bake: warna dasar dua nada halus,
+    // tekstur bintik hash, transisi dithering antar medan, undakan (dinding
+    // tanah di sisi selatan + bayangan di tile bawahnya), pita pasir basah,
+    // dan bercak/jalur tanah dari layer rumah. Dekorasi pipih (rumpun,
+    // bunga, kerang, …) tinggal di decorCanvas — lihat ground.ts.
+    // Semua variasi dari hash2 (deterministik); cahaya dari kiri atas:
+    // sorotan kekuningan di kiri-atas, bayangan kebiruan di kanan-bawah.
+    var id = idx(x, y), t = tiles[id], s = shade[id];
     var px = x * CELL, py = y * CELL;
-    var cols = TILE_COLORS[t];
-    var base = cols[Math.min(2, (s * 3) | 0)];
-    g.fillStyle = base;
-    g.fillRect(px, py, CELL, CELL);
     var h1 = hash2(x * 7 + 3, y * 7 + 9), h2 = hash2(x * 13 + 5, y * 3 + 1);
-    if (t === GRASS || t === FOREST) {
-        g.fillStyle = 'rgba(28,92,32,.5)';
-        g.fillRect(px + (h1 * 5 | 0), py + (h2 * 5 | 0), 2, 2);
-        g.fillRect(px + (h2 * 6 | 0), py + (h1 * 6 | 0), 1, 2);
-        g.fillStyle = 'rgba(190,240,160,.35)';
-        g.fillRect(px + (h2 * 5 | 0) + 1, py + (h1 * 4 | 0), 2, 1);
-        g.fillStyle = '#7a5230';
-        g.fillRect(px, py + CELL - 2, CELL, 2);
-        g.fillStyle = '#654321';
-        g.fillRect(px + (h1 * 6 | 0), py + CELL - 2, 2, 1);
-        g.fillRect(px + (h2 * 6 | 0), py + CELL - 1, 1, 1);
-        if (t === FOREST) {
-            g.fillStyle = '#6b4423';
-            g.fillRect(px + 3, py + 5, 2, 3);
-            g.fillStyle = '#2c6e31';
-            g.fillRect(px + 1, py + 0, 6, 5);
-            g.fillStyle = '#3d8a44';
-            g.fillRect(px + 2, py + 1, 4, 3);
-            g.fillStyle = '#57ab4f';
-            g.fillRect(px + 2 + (h1 * 3 | 0), py + 1, 2, 2);
-        }
-    }
-    else if (t === SAND) {
-        g.fillStyle = 'rgba(160,125,55,.45)';
-        g.fillRect(px + (h1 * 6 | 0), py + (h2 * 6 | 0), 2, 1);
-        g.fillRect(px + (h2 * 6 | 0), py + (h1 * 6 | 0), 1, 1);
-        g.fillStyle = 'rgba(255,246,200,.5)';
-        g.fillRect(px + (h1 * 5 | 0) + 2, py + (h2 * 5 | 0), 2, 1);
-    }
-    else if (t === MOUNT) {
-        g.fillStyle = 'rgba(52,52,60,.4)';
-        g.fillRect(px + 1, py + 5, 3, 1);
-        g.fillRect(px + 5, py + 2, 1, 3);
-        g.fillStyle = 'rgba(200,200,210,.35)';
-        g.fillRect(px + (h1 * 5 | 0), py + (h2 * 4 | 0), 2, 1);
-        g.fillStyle = '#f2f6f9';
-        g.fillRect(px + 2, py, 4, 2);
-        g.fillRect(px + 3, py + 2, 2, 1);
-    }
-    else if (t === SNOW) {
-        g.fillStyle = 'rgba(150,180,210,.45)';
-        g.fillRect(px + (h1 * 6 | 0), py + (h2 * 6 | 0), 2, 1);
-        g.fillRect(px + (h2 * 5 | 0), py + (h1 * 5 | 0) + 2, 1, 1);
-    }
-    else if (t === WATER || t === DEEP) {
+    var elev = tileElevation(t);
+    if (t === DEEP || t === WATER) {
+        // Air statis tahap ini (animasi ombak & buih pantai = Tahap 3).
+        g.fillStyle = t === DEEP ? PAL_WATER[0] : PAL_WATER[2];
+        g.fillRect(px, py, CELL, CELL);
+        g.fillStyle = t === DEEP ? PAL_WATER[1] : PAL_WATER[3];
+        g.fillRect(px + (h1 * 5 | 0), py + (h2 * 6 | 0), 2, 1);
+        g.fillRect(px + (h2 * 6 | 0), py + (h1 * 5 | 0), 1, 1);
         g.fillStyle = 'rgba(255,255,255,.30)';
         var wy = py + 2 + (h1 * 4 | 0);
         g.fillRect(px + 1 + (h2 * 3 | 0), wy, 3, 1);
         if (h2 > 0.55)
             g.fillRect(px + 4, py + 6, 2, 1);
-        g.fillStyle = 'rgba(10,40,90,.25)';
-        g.fillRect(px, py + CELL - 1, CELL, 1);
     }
-    g.strokeStyle = 'rgba(0,0,0,.13)';
+    else if (t === SAND) {
+        var wet = typeAtSafe(x, y - 1) === WATER || typeAtSafe(x, y + 1) === WATER ||
+            typeAtSafe(x - 1, y) === WATER || typeAtSafe(x + 1, y) === WATER ||
+            typeAtSafe(x, y - 1) === DEEP || typeAtSafe(x, y + 1) === DEEP ||
+            typeAtSafe(x - 1, y) === DEEP || typeAtSafe(x + 1, y) === DEEP;
+        g.fillStyle = wet ? PAL_SAND_WET : PAL_SAND[1];
+        g.fillRect(px, py, CELL, CELL);
+        if (wet) { // pita basah digelapkan lagi persis di sisi yang menyentuh air
+            g.fillStyle = 'rgba(94,65,40,.35)';
+            if (typeAtSafe(x, y - 1) === WATER || typeAtSafe(x, y - 1) === DEEP)
+                g.fillRect(px, py, CELL, 2);
+            if (typeAtSafe(x, y + 1) === WATER || typeAtSafe(x, y + 1) === DEEP)
+                g.fillRect(px, py + CELL - 2, CELL, 2);
+            if (typeAtSafe(x - 1, y) === WATER || typeAtSafe(x - 1, y) === DEEP)
+                g.fillRect(px, py, 2, CELL);
+            if (typeAtSafe(x + 1, y) === WATER || typeAtSafe(x + 1, y) === DEEP)
+                g.fillRect(px + CELL - 2, py, 2, CELL);
+        }
+        // riak halus + bintik kerikil pasir
+        g.fillStyle = PAL_SAND[3];
+        g.fillRect(px + 1 + (h1 * 3 | 0), py + 2 + (h2 * 2 | 0), 3, 1);
+        if (h1 > 0.4)
+            g.fillRect(px + 2 + (h2 * 3 | 0), py + 5, 3, 1);
+        g.fillStyle = PAL_SAND[0];
+        g.fillRect(px + (h2 * 6 | 0), py + (h1 * 6 | 0), 1, 1);
+        // transisi bergerigi ke rumput/tanah di keempat sisi
+        if (typeAtSafe(x, y - 1) === GRASS || typeAtSafe(x, y - 1) === FOREST)
+            edgeDitherPx(g, x, y, 0, PAL_GRASS[0]);
+        if (typeAtSafe(x, y + 1) === GRASS || typeAtSafe(x, y + 1) === FOREST)
+            edgeDitherPx(g, x, y, 1, PAL_GRASS[0]);
+        if (typeAtSafe(x - 1, y) === GRASS || typeAtSafe(x - 1, y) === FOREST)
+            edgeDitherPx(g, x, y, 2, PAL_GRASS[0]);
+        if (typeAtSafe(x + 1, y) === GRASS || typeAtSafe(x + 1, y) === FOREST)
+            edgeDitherPx(g, x, y, 3, PAL_GRASS[0]);
+    }
+    else if (t === GRASS || t === FOREST) {
+        var dirt = dirtLayer[id];
+        if (dirt === 2) { // jalur antar rumah: tengah lebih terang
+            g.fillStyle = PAL_DIRT[1];
+            g.fillRect(px, py, CELL, CELL);
+            g.fillStyle = PAL_DIRT[2];
+            g.fillRect(px, py + 3, CELL, 2);
+            g.fillStyle = PAL_DIRT[0];
+            g.fillRect(px + (h1 * 6 | 0), py + (h2 * 2 | 0), 1, 1);
+            g.fillRect(px + (h2 * 6 | 0), py + 6, 1, 1);
+        }
+        else if (dirt === 1) { // bercak tanah / tanah terinjak sekitar rumah
+            g.fillStyle = PAL_DIRT[1];
+            g.fillRect(px, py, CELL, CELL);
+            g.fillStyle = PAL_DIRT[0];
+            g.fillRect(px + (h1 * 6 | 0), py + (h2 * 6 | 0), 2, 1);
+            g.fillRect(px + (h2 * 5 | 0), py + (h1 * 5 | 0), 1, 1);
+            g.fillStyle = PAL_DIRT[2];
+            g.fillRect(px + (h1 * 4 | 0) + 2, py + (h2 * 4 | 0) + 1, 2, 1);
+        }
+        else {
+            // dasar rumput: dua nada berselisih tipis per sub-kotak 4×4 (dari hash)
+            g.fillStyle = PAL_GRASS[1];
+            g.fillRect(px, py, CELL, CELL);
+            g.globalAlpha = 0.38;
+            g.fillStyle = PAL_GRASS[2];
+            if (h1 > 0.25)
+                g.fillRect(px, py, 4, 4);
+            if (h2 > 0.35)
+                g.fillRect(px + 4, py, 4, 4);
+            if (h1 < 0.75)
+                g.fillRect(px, py + 4, 4, 4);
+            if (h2 < 0.65)
+                g.fillRect(px + 4, py + 4, 4, 4);
+            g.globalAlpha = 1;
+            // bintik tekstur: gelap kebiruan samar + sorot kekuningan
+            g.fillStyle = PAL_GRASS[0];
+            g.fillRect(px + (h1 * 6 | 0), py + (h2 * 6 | 0), 1, 1);
+            g.fillRect(px + (h2 * 5 | 0) + 1, py + (h1 * 5 | 0) + 1, 1, 1);
+            g.fillStyle = PAL_GRASS[3];
+            g.fillRect(px + (h2 * 6 | 0), py + (h1 * 4 | 0), 1, 1);
+            if (t === FOREST) {
+                // lantai hutan lebih gelap + serasah daun. Pohonnya sendiri
+                // sejak TAHAP 4 digambar layer objek (objects.ts): statis
+                // ter-bake di LOD 1, sprite y-sort dinamis di LOD 2.
+                g.fillStyle = 'rgba(47,107,52,.45)';
+                g.fillRect(px, py, CELL, CELL);
+                g.fillStyle = PAL_LEAF_ORANGE[1];
+                g.fillRect(px + (h1 * 6 | 0), py + (h2 * 6 | 0), 1, 1);
+                g.fillStyle = PAL_LEAF[2];
+                g.fillRect(px + (h2 * 5 | 0) + 1, py + (h1 * 5 | 0) + 3, 1, 1);
+            }
+        }
+        // transisi bergerigi ke pasir (dan tepi jalur tanah ke rumput alami)
+        if (typeAtSafe(x, y - 1) === SAND)
+            edgeDitherPx(g, x, y, 0, PAL_SAND[0]);
+        if (typeAtSafe(x, y + 1) === SAND)
+            edgeDitherPx(g, x, y, 1, PAL_SAND[0]);
+        if (typeAtSafe(x - 1, y) === SAND)
+            edgeDitherPx(g, x, y, 2, PAL_SAND[0]);
+        if (typeAtSafe(x + 1, y) === SAND)
+            edgeDitherPx(g, x, y, 3, PAL_SAND[0]);
+    }
+    else if (t === MOUNT) {
+        g.fillStyle = PAL_ROCK[1];
+        g.fillRect(px, py, CELL, CELL);
+        g.fillStyle = PAL_ROCK[0];
+        g.fillRect(px + 1, py + 5, 3, 1);
+        g.fillRect(px + 5, py + 2, 1, 3);
+        g.fillRect(px + (h2 * 6 | 0), py + (h1 * 6 | 0), 1, 1);
+        g.fillStyle = PAL_ROCK[2];
+        g.fillRect(px + (h1 * 5 | 0), py + (h2 * 4 | 0), 2, 1);
+        g.fillStyle = PAL_ROCK[3];
+        g.fillRect(px + 1, py + 1, 1, 1);
+        if (s > 0.45) { // tudung salju mengikuti shade medan
+            g.fillStyle = PAL_SNOW[2];
+            g.fillRect(px + 2, py, 4, 2);
+            g.fillRect(px + 3, py + 2, 2, 1);
+        }
+    }
+    else if (t === SNOW) {
+        g.fillStyle = PAL_SNOW[1];
+        g.fillRect(px, py, CELL, CELL);
+        g.fillStyle = PAL_SNOW[0];
+        g.fillRect(px + (h1 * 6 | 0), py + (h2 * 6 | 0), 2, 1);
+        g.fillStyle = PAL_SNOW[3];
+        g.fillRect(px + (h2 * 5 | 0), py + (h1 * 5 | 0) + 2, 1, 1);
+        if (typeAtSafe(x, y - 1) === GRASS || typeAtSafe(x, y - 1) === FOREST)
+            edgeDitherPx(g, x, y, 0, PAL_SNOW[0]);
+        if (typeAtSafe(x, y + 1) === GRASS || typeAtSafe(x, y + 1) === FOREST)
+            edgeDitherPx(g, x, y, 1, PAL_SNOW[0]);
+        if (typeAtSafe(x - 1, y) === GRASS || typeAtSafe(x - 1, y) === FOREST)
+            edgeDitherPx(g, x, y, 2, PAL_SNOW[0]);
+        if (typeAtSafe(x + 1, y) === GRASS || typeAtSafe(x + 1, y) === FOREST)
+            edgeDitherPx(g, x, y, 3, PAL_SNOW[0]);
+    }
+    // ---- Undakan: dinding di sisi selatan tile yang lebih tinggi dari
+    // tetangga selatannya (pasir tipis 1 px, lainnya 2 px), dan bayangan
+    // 1 px di sisi utara tile yang tetangga utaranya lebih tinggi. ----
+    if (elev > elevAt(x, y + 1)) {
+        var wallH = t === SAND ? 1 : 2;
+        g.fillStyle = t === MOUNT ? PAL_ROCK[0] : (t === SAND ? PAL_SAND[0] : PAL_DIRT[0]);
+        g.fillRect(px, py + CELL - wallH, CELL, wallH);
+        g.fillStyle = PAL_HILITE;
+        g.fillRect(px, py + CELL - wallH, CELL, 1);
+    }
+    if (elevAt(x, y - 1) > elev) {
+        g.fillStyle = PAL_SHADOW;
+        g.fillRect(px, py, CELL, 1);
+    }
+    // garis kotak blok sangat tipis (dipertahankan dari mode blok lama)
+    g.strokeStyle = 'rgba(0,0,0,.10)';
     g.lineWidth = 0.6;
     g.strokeRect(px + 0.3, py + 0.3, CELL - 0.6, CELL - 0.6);
-    if (fireT[idx(x, y)] > 0) {
+    if (fireT[id] > 0) {
         g.fillStyle = 'rgba(30,18,8,.45)';
         g.fillRect(px, py, CELL, CELL);
     }
@@ -168,26 +278,207 @@ function drawEntityBlocky(g, e, px, py, s, bob) {
         }
     }
 }
+/* Gambar SATU makhluk (dipakai jalur datar LOD 0/1 dan jalur urut
+   baris LOD 2 — TAHAP 4). Isi sama persis dengan gambar makhluk lama. */
+function drawOneEntity(g, e, detail) {
+    var cfg = SPECIES[e.sp];
+    var px = e.x * CELL + 4, py = e.y * CELL + 4;
+    var baby = e.age < 3;
+    var s = baby ? 0.62 : 1;
+    var bob = Math.sin(e.wob) * 0.7;
+    if (detail) {
+        drawEntityBlocky(g, e, px, py, s * 1.15, bob);
+    }
+    else if (e.sp === 'domba') {
+        g.fillStyle = '#f7f7f2';
+        g.beginPath();
+        g.arc(px, py + bob * 0.4, 3.4 * s, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#3a3a3a';
+        g.beginPath();
+        g.arc(px + 2.6 * s, py - 1 + bob * 0.4, 1.5 * s, 0, Math.PI * 2);
+        g.fill();
+    }
+    else if (e.sp === 'serigala') {
+        g.fillStyle = '#79828d';
+        g.beginPath();
+        g.ellipse(px, py + bob * 0.4, 3.8 * s, 2.4 * s, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#5d656f';
+        g.beginPath();
+        g.arc(px + 3.4 * s, py - 1.2 + bob * 0.4, 1.7 * s, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#e0483e';
+        g.fillRect(px + 3.8 * s, py - 1.6 + bob * 0.4, 1, 1);
+    }
+    else {
+        g.fillStyle = cfg.color;
+        g.fillRect(px - 2 * s, py - 0.5 + bob * 0.3, 4 * s, 4.4 * s);
+        g.fillStyle = cfg.skin;
+        g.beginPath();
+        g.arc(px, py - 2.4 * s + bob * 0.3, 2.1 * s, 0, Math.PI * 2);
+        g.fill();
+        if (e.sp === 'dwarf') {
+            g.fillStyle = '#8a4b1d';
+            g.fillRect(px - 2 * s, py - 1.6 * s + bob * 0.3, 4 * s, 1.6 * s);
+        }
+        if (e.sp === 'elf') {
+            g.fillStyle = '#2c7a45';
+            g.beginPath();
+            g.moveTo(px - 2.2 * s, py - 3.6 * s + bob * 0.3);
+            g.lineTo(px, py - 6 * s + bob * 0.3);
+            g.lineTo(px + 2.2 * s, py - 3.6 * s + bob * 0.3);
+            g.closePath();
+            g.fill();
+        }
+        if (e.sp === 'orc') {
+            g.fillStyle = '#5d1f16';
+            g.fillRect(px - 2.4 * s, py + 0.4 * s, 1.4 * s, 3 * s);
+            g.fillRect(px + 1 * s, py + 0.4 * s, 1.4 * s, 3 * s);
+        }
+    }
+    if (e.poison > 0 || e.sickId > 0) {
+        g.fillStyle = 'rgba(140,220,80,.9)';
+        g.beginPath();
+        g.arc(px + 3, py - 5, 1.4, 0, Math.PI * 2);
+        g.fill();
+    }
+    if (e.hp < e.maxHp * 0.55) {
+        g.fillStyle = 'rgba(0,0,0,.45)';
+        g.fillRect(px - 3.5, py - 7.5, 7, 1.8);
+        g.fillStyle = e.hp < e.maxHp * 0.28 ? '#e0483e' : '#e9b949';
+        g.fillRect(px - 3.5, py - 7.5, 7 * clamp(e.hp / e.maxHp, 0, 1), 1.8);
+    }
+}
+/* TAHAP 4 — bucket makhluk per baris untuk y-sort: rantai indeks
+   dalam array yang dialokasikan sekali (tumbuh hanya bila populasi
+   melewati kapasitas) — TANPA sort() dan tanpa alokasi per frame. */
+const rowEntHead = new Int32Array(TH);
+let rowEntNext = new Int32Array(2048);
+function bucketEntities(vr) {
+    rowEntHead.fill(-1);
+    if (rowEntNext.length < entities.length)
+        rowEntNext = new Int32Array(entities.length * 2);
+    for (var i = 0; i < entities.length; i++) {
+        var e = entities[i];
+        if (e.x < vr.x0 - 2 || e.x > vr.x1 + 2 || e.y < vr.y0 - 2 || e.y > vr.y1 + 2) {
+            perfEntCulled++;
+            continue;
+        }
+        perfEntDrawn++;
+        var row = clamp(Math.floor(e.y), 0, TH - 1);
+        rowEntNext[i] = rowEntHead[row];
+        rowEntHead[row] = i;
+    }
+}
+/* Jumlah rumah terakhir yang diketahui layer objek statis; berubah
+   (desa berkembang/runtuh/kena ledakan) → semua chunk ditandai kotor
+   supaya bake objek LOD 1 ikut segar. */
+let objHouseCountSeen = -1;
 function render() {
     var detail = isDetailZoom();
+    /* TAHAP 4: jumlah rumah berubah → bake objek statis harus segar. */
+    var hcNow = countHouses();
+    if (hcNow !== objHouseCountSeen) {
+        objHouseCountSeen = hcNow;
+        for (var hcy = 0; hcy < CHUNKS_Y; hcy++)
+            for (var hcx = 0; hcx < CHUNKS_X; hcx++)
+                markChunkDirty(hcx, hcy);
+    }
+    /* TAHAP 1: bake chunk kotor bertahap + culling semua gambar ke area terlihat. */
+    processDirtyChunks();
+    var vr = visibleRange();
+    perfEntDrawn = 0;
+    perfEntCulled = 0;
     ctx.save();
     ctx.fillStyle = '#1d4e89';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.translate(Math.round(canvas.width / 2), Math.round(canvas.height / 2));
     if (shakeT > 0) {
-        ctx.translate(vrand(-1, 1) * shakeT * 7, vrand(-1, 1) * shakeT * 7); // visual murni — jangan pakai RNG simulasi (FASE 0)
+        var shakeMul = REDUCED_MOTION ? 0.3 : 1; // TAHAP 6: gerak dikurangi → getar layar diperkecil
+        ctx.translate(Math.round(vrand(-1, 1) * shakeT * 7 * shakeMul), Math.round(vrand(-1, 1) * shakeT * 7 * shakeMul)); // visual murni — jangan pakai RNG simulasi (FASE 0)
     }
     ctx.scale(camZoom, camZoom);
-    ctx.translate(-camCX, -camCY);
-    if (detail) {
-        ctx.imageSmoothingEnabled = false; // blok harus tajam kotak-kotak, tidak blur
-        ctx.drawImage(detailCanvas, 0, 0);
+    ctx.translate(-Math.round(camCX), -Math.round(camCY));
+    /* TAHAP 2 — LOD tanah: satu drawImage per layer, source rect = area
+       terlihat + margin clip 4 tile. LOD 0 peta jauh, LOD 1 tanah detail,
+       LOD 2 tanah detail + dekorasi; peralihan di-crossfade ±150 ms
+       (lapisan lama digambar penuh, lapisan baru memudar masuk). */
+    updateLOD();
+    var fade = lodFadeProgress();
+    var vwPx = canvas.width / camZoom, vhPx = canvas.height / camZoom;
+    var bx = clamp(Math.floor(camCX - vwPx / 2), 0, TW * CELL - 1), by = clamp(Math.floor(camCY - vhPx / 2), 0, TH * CELL - 1);
+    var bw = Math.min(TW * CELL - bx, Math.ceil(vwPx) + 1), bh = Math.min(TH * CELL - by, Math.ceil(vhPx) + 1);
+    var m4 = 4 * CELL;
+    var gx = Math.max(0, bx - m4), gy = Math.max(0, by - m4);
+    var gw = Math.min(TW * CELL - gx, bw + (bx - gx) + m4), gh = Math.min(TH * CELL - gy, bh + (by - gy) + m4);
+    ctx.imageSmoothingEnabled = false; // sprite & blok harus tajam, tidak blur
+    if (fade >= 1) {
+        if (lodLevel === 0) {
+            ctx.drawImage(tileCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+        }
+        else {
+            ctx.drawImage(detailCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+            if (lodLevel === 2)
+                ctx.drawImage(decorCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+        }
+    }
+    else if (lodPrevLevel === 0 && lodLevel >= 1) { // peta jauh → detail
+        ctx.drawImage(tileCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+        ctx.globalAlpha = fade;
+        ctx.drawImage(detailCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+        if (lodLevel === 2)
+            ctx.drawImage(decorCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+    }
+    else if (lodPrevLevel >= 1 && lodLevel === 0) { // detail → peta jauh
+        ctx.drawImage(detailCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+        if (lodPrevLevel === 2)
+            ctx.drawImage(decorCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+        ctx.globalAlpha = fade;
+        ctx.drawImage(tileCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+    }
+    else if (lodPrevLevel === 1 && lodLevel === 2) { // dekorasi memudar masuk
+        ctx.drawImage(detailCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+        ctx.globalAlpha = fade;
+        ctx.drawImage(decorCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+    }
+    else if (lodPrevLevel === 2 && lodLevel === 1) { // dekorasi memudar keluar
+        ctx.drawImage(detailCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+        ctx.globalAlpha = 1 - fade;
+        ctx.drawImage(decorCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
     }
     else {
-        ctx.drawImage(tileCanvas, 0, 0);
+        ctx.drawImage(detailCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
     }
-    // village territories
+    ctx.globalAlpha = 1;
+    /* TAHAP 3 — layer air animasi di atas tanah detail (LOD ≥ 1): satu
+       drawImage frame aktif; alpha mengikuti crossfade LOD yang sama
+       (masuk bersama tanah detail, keluar bersama tanah detail). Riak &
+       ikan digambar di atasnya selama air terlihat. */
+    var waterAlpha = 1;
+    if (fade >= 1)
+        waterAlpha = lodLevel >= 1 ? 1 : 0;
+    else if (lodPrevLevel === 0 && lodLevel >= 1)
+        waterAlpha = fade;
+    else if (lodPrevLevel >= 1 && lodLevel === 0)
+        waterAlpha = 1 - fade;
+    if (waterAlpha > 0) {
+        var nowMs = performance.now();
+        updateWaterFrame(nowMs);
+        ctx.globalAlpha = waterAlpha;
+        ctx.drawImage(waterCanvases[waterFrameNow], gx, gy, gw, gh, gx, gy, gw, gh);
+        ctx.globalAlpha = 1;
+        drawWaterFx(ctx, nowMs);
+    }
+    /* TAHAP 5 — LAPISAN 3 (bekas bakar): tanah hangus + tunggul yang
+       memudar ±20 detik setelah api padam, digambar di atas tanah &
+       air, bersama overlay dinamis lain (wilayah desa di bawah). */
+    var now5 = performance.now();
+    drawScorchLayer(ctx, vr, now5);
+    // village territories (di-cull: radius wilayah ±46px ≈ 6 tile + margin)
     villages.forEach(function (v) {
+        if (v.x < vr.x0 - 8 || v.x > vr.x1 + 8 || v.y < vr.y0 - 8 || v.y > vr.y1 + 8)
+            return;
         ctx.beginPath();
         ctx.arc(v.x * CELL + 4, v.y * CELL + 4, 46, 0, Math.PI * 2);
         ctx.fillStyle = hexA(v.color, 0.10);
@@ -198,110 +489,100 @@ function render() {
         ctx.stroke();
         ctx.setLineDash([]);
     });
-    // houses
-    villages.forEach(function (v) {
-        v.houses.forEach(function (h) { drawHouse(ctx, h.x, h.y, detail); });
-    });
-    // fire flames
-    var fx0 = 0, fy0 = 0, fx1 = TW - 1, fy1 = TH - 1;
-    if (detail) {
-        var vr2 = visibleRange();
-        fx0 = vr2.x0;
-        fy0 = vr2.y0;
-        fx1 = vr2.x1;
-        fy1 = vr2.y1;
+    /* TAHAP 4 — LAYER OBJEK (pohon/batu/rumah): alpha lapisan statis
+       (objCanvas ter-bake, LOD 1) & dinamis (y-sort, LOD 2) mengikuti
+       crossfade LOD tanah yang sama. Layar penuh dengan >1.600 tile
+       terlihat memakai objek statis (LOD tengah) walau zoom ≥ 3,5. */
+    var tilesSeenNow = (vr.x1 - vr.x0 + 1) * (vr.y1 - vr.y0 + 1);
+    /* TAHAP 6: kualitas Rendah → pohon statis di semua zoom (objek
+       dinamis mati, jalur statis yang dipakai). */
+    var wantDyn = lodLevel === 2 && tilesSeenNow <= 1600 && qLevelNow >= 1;
+    var prevDyn = lodPrevLevel === 2 && tilesSeenNow <= 1600 && qLevelNow >= 1;
+    var staticA = 0, dynA = 0;
+    if (fade >= 1) {
+        staticA = (lodLevel === 1 || (lodLevel === 2 && !wantDyn)) ? 1 : 0;
+        dynA = wantDyn ? 1 : 0;
     }
-    for (var y = fy0; y <= fy1; y++)
-        for (var x = fx0; x <= fx1; x++) {
-            if (fireT[idx(x, y)] > 0) {
-                var fx = x * CELL + 4, fy = y * CELL + 4, fl = 2.5 + Math.sin(performance.now() / 90 + x * 1.7 + y) * 1.1;
-                if (detail)
-                    fl *= 1.35;
-                ctx.fillStyle = 'rgba(255,120,30,.9)';
-                ctx.beginPath();
-                ctx.arc(fx, fy, fl, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = 'rgba(255,205,60,.95)';
-                ctx.beginPath();
-                ctx.arc(fx, fy - 1, fl * 0.55, 0, Math.PI * 2);
-                ctx.fill();
+    else if (lodPrevLevel === 0 && lodLevel >= 1)
+        staticA = fade;
+    else if (lodPrevLevel >= 1 && lodLevel === 0)
+        staticA = 1 - fade;
+    else if (lodPrevLevel === 1 && lodLevel === 2) {
+        if (wantDyn) {
+            staticA = 1 - fade;
+            dynA = fade;
+        }
+        else
+            staticA = 1;
+    }
+    else if (lodPrevLevel === 2 && lodLevel === 1) {
+        staticA = fade;
+        dynA = prevDyn ? 1 - fade : 0;
+    }
+    else if (lodLevel >= 1)
+        staticA = 1;
+    objModeNow = dynA > 0 ? 2 : (staticA > 0 ? 1 : 0);
+    if (staticA > 0) {
+        ctx.globalAlpha = staticA;
+        ctx.drawImage(objCanvas, gx, gy, gw, gh, gx, gy, gw, gh);
+        ctx.globalAlpha = 1;
+    }
+    // houses jalur datar: hanya peta jauh (LOD ≥1 rumah ada di layer objek)
+    if (dynA <= 0 && staticA <= 0) {
+        villages.forEach(function (v) {
+            v.houses.forEach(function (h) {
+                if (h.x < vr.x0 - 1 || h.x > vr.x1 + 1 || h.y < vr.y0 - 1 || h.y > vr.y1 + 1)
+                    return;
+                drawHouse(ctx, h.x, h.y, detail);
+            });
+        });
+    }
+    if (dynA > 0) {
+        /* TAHAP 4 — LAPISAN 4 DINAMIS: urut baris dari atas ke bawah;
+           tiap baris gambar pohon/batu/rumah (objects.ts), lalu makhluk
+           di baris itu — makhluk di belakang pohon tertutup kanopi,
+           makhluk di depan menutupi pangkal pohon. Partikel suasana
+           (asap & daun) digambar terakhir di atas objek.
+           TAHAP 5: makhluk digambar drawCreatureAnim (sprite animasi
+           per status: jalan/serang/makan/berenang + kedip kena serang),
+           hantu kematian memudar di barisnya, gelembung status di akhir. */
+        var nowObj = performance.now();
+        bucketEntities(vr);
+        creGhostUpdate(vr, nowObj);
+        beginObjectFrame(nowObj, vr);
+        var rowStart = Math.max(0, vr.y0 - 4), rowEnd = Math.min(TH - 1, vr.y1 + 1);
+        for (var row = rowStart; row <= rowEnd; row++) {
+            ctx.globalAlpha = dynA;
+            drawRowObjects(ctx, row, vr.x0 - 1, vr.x1 + 1, nowObj);
+            ctx.globalAlpha = 1;
+            for (var ei = rowEntHead[row]; ei !== -1; ei = rowEntNext[ei])
+                drawCreatureAnim(ctx, entities[ei], nowObj);
+            drawGhostsInRow(ctx, row, nowObj);
+        }
+        ctx.globalAlpha = dynA;
+        drawAmbientFx(ctx, nowObj);
+        ctx.globalAlpha = 1;
+        drawBubbles(ctx, nowObj);
+        /* TAHAP 6: kupu-kupu & kunang-kunang (pool suasana dunia). */
+        drawAmbientCritters(ctx, nowObj, vr);
+    }
+    else {
+        // entities jalur datar (di-cull: hanya yang masuk area terlihat + margin 2 tile)
+        entities.forEach(function (e) {
+            if (e.x < vr.x0 - 2 || e.x > vr.x1 + 2 || e.y < vr.y0 - 2 || e.y > vr.y1 + 2) {
+                perfEntCulled++;
+                return;
             }
-        }
-    // entities
-    entities.forEach(function (e) {
-        var cfg = SPECIES[e.sp];
-        var px = e.x * CELL + 4, py = e.y * CELL + 4;
-        var baby = e.age < 3;
-        var s = baby ? 0.62 : 1;
-        var bob = Math.sin(e.wob) * 0.7;
-        if (detail) {
-            drawEntityBlocky(ctx, e, px, py, s * 1.15, bob);
-        }
-        else if (e.sp === 'domba') {
-            ctx.fillStyle = '#f7f7f2';
-            ctx.beginPath();
-            ctx.arc(px, py + bob * 0.4, 3.4 * s, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#3a3a3a';
-            ctx.beginPath();
-            ctx.arc(px + 2.6 * s, py - 1 + bob * 0.4, 1.5 * s, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        else if (e.sp === 'serigala') {
-            ctx.fillStyle = '#79828d';
-            ctx.beginPath();
-            ctx.ellipse(px, py + bob * 0.4, 3.8 * s, 2.4 * s, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#5d656f';
-            ctx.beginPath();
-            ctx.arc(px + 3.4 * s, py - 1.2 + bob * 0.4, 1.7 * s, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#e0483e';
-            ctx.fillRect(px + 3.8 * s, py - 1.6 + bob * 0.4, 1, 1);
-        }
-        else {
-            ctx.fillStyle = cfg.color;
-            ctx.fillRect(px - 2 * s, py - 0.5 + bob * 0.3, 4 * s, 4.4 * s);
-            ctx.fillStyle = cfg.skin;
-            ctx.beginPath();
-            ctx.arc(px, py - 2.4 * s + bob * 0.3, 2.1 * s, 0, Math.PI * 2);
-            ctx.fill();
-            if (e.sp === 'dwarf') {
-                ctx.fillStyle = '#8a4b1d';
-                ctx.fillRect(px - 2 * s, py - 1.6 * s + bob * 0.3, 4 * s, 1.6 * s);
-            }
-            if (e.sp === 'elf') {
-                ctx.fillStyle = '#2c7a45';
-                ctx.beginPath();
-                ctx.moveTo(px - 2.2 * s, py - 3.6 * s + bob * 0.3);
-                ctx.lineTo(px, py - 6 * s + bob * 0.3);
-                ctx.lineTo(px + 2.2 * s, py - 3.6 * s + bob * 0.3);
-                ctx.closePath();
-                ctx.fill();
-            }
-            if (e.sp === 'orc') {
-                ctx.fillStyle = '#5d1f16';
-                ctx.fillRect(px - 2.4 * s, py + 0.4 * s, 1.4 * s, 3 * s);
-                ctx.fillRect(px + 1 * s, py + 0.4 * s, 1.4 * s, 3 * s);
-            }
-        }
-        if (e.poison > 0 || e.sickId > 0) {
-            ctx.fillStyle = 'rgba(140,220,80,.9)';
-            ctx.beginPath();
-            ctx.arc(px + 3, py - 5, 1.4, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        if (e.hp < e.maxHp * 0.55) {
-            ctx.fillStyle = 'rgba(0,0,0,.45)';
-            ctx.fillRect(px - 3.5, py - 7.5, 7, 1.8);
-            ctx.fillStyle = e.hp < e.maxHp * 0.28 ? '#e0483e' : '#e9b949';
-            ctx.fillRect(px - 3.5, py - 7.5, 7 * clamp(e.hp / e.maxHp, 0, 1), 1.8);
-        }
-    });
+            perfEntDrawn++;
+            drawOneEntity(ctx, e, detail);
+        });
+    }
     // village labels (ukuran dikecilkan relatif saat zoom supaya tetap terbaca)
     ctx.textAlign = 'center';
     var labelScale = Math.pow(camZoom, 0.55);
     villages.forEach(function (v) {
+        if (v.x < vr.x0 - 10 || v.x > vr.x1 + 10 || v.y < vr.y0 - 10 || v.y > vr.y1 + 10)
+            return;
         var fs = 10 / labelScale;
         ctx.font = '700 ' + fs + 'px "Plus Jakarta Sans", sans-serif';
         var label = '🏘️ ' + v.name;
@@ -313,6 +594,11 @@ function render() {
         ctx.fillStyle = '#fff';
         ctx.fillText(label, v.x * CELL + 4, v.y * CELL - 12 - lh * 0.25);
     });
+    /* TAHAP 5 — LAPISAN 5 (api, efek, partikel): digambar setelah
+       objek & makhluk — pendar + nyala api animasi, bara & asap dari
+       pool fx, lalu efek alat dewa & partikel simulasi seperti biasa. */
+    fireFxHousekeeping();
+    drawFireLayer(ctx, vr, now5);
     // effects
     effects.forEach(function (fx) {
         var k = fx.t / fx.max;
@@ -330,6 +616,8 @@ function render() {
             ctx.stroke();
         }
         else if (fx.kind === 'boom') {
+            if (fx.x < vr.x0 - fx.r - 2 || fx.x > vr.x1 + fx.r + 2 || fx.y < vr.y0 - fx.r - 2 || fx.y > vr.y1 + fx.r + 2)
+                return;
             var r = fx.r * CELL * (0.4 + k * 0.9);
             ctx.beginPath();
             ctx.arc(fx.x * CELL + 4, fx.y * CELL + 4, r, 0, Math.PI * 2);
@@ -342,12 +630,18 @@ function render() {
         }
     });
     particles.forEach(function (p) {
+        if (p.x < vr.x0 - 2 || p.x > vr.x1 + 2 || p.y < vr.y0 - 2 || p.y > vr.y1 + 2)
+            return;
         ctx.globalAlpha = 1 - p.t / p.max;
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x * CELL + 4 - p.size / 2, p.y * CELL + 4 - p.size / 2, p.size, p.size);
     });
     ctx.globalAlpha = 1;
     ctx.restore();
+    /* TAHAP 6 — LAPISAN 6 ATMOSFER (koordinat layar): bayangan awan,
+       satu fillRect rona siang–malam/musim/era, vignette, hujan/salju,
+       burung melintas. Digambar di atas segalanya. */
+    drawAtmosphere(ctx, now5);
     if (shakeT > 0)
         shakeT = Math.max(0, shakeT - 0.03);
 }
