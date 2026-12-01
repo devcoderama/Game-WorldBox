@@ -56,13 +56,14 @@ function spawnCritter(sp: SpeciesId, x: number, y: number, age?: number): Entity
   markVillagePopDirty();
   return e;
 }
-function spawnCluster(sp: SpeciesId, cx: number, cy: number, n: number): number {
+function spawnCluster(sp: SpeciesId, cx: number, cy: number, n: number, onlyTiles?: Tile[]): number {
   var placed = 0, tries = 0;
   while(placed < n && tries < n*30){
     tries++;
     var x = clamp(Math.round(cx + rand(-4,4)), 1, TW-2);
     var y = clamp(Math.round(cy + rand(-4,4)), 1, TH-2);
-    if(isLandT(tileAt(x,y))){ spawnCritter(sp, x, y); placed++; }
+    var t = tileAt(x,y);
+    if(isLandT(t) && (!onlyTiles || onlyTiles.indexOf(t) >= 0)){ spawnCritter(sp, x, y); placed++; }
   }
   return placed;
 }

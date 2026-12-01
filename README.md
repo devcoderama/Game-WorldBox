@@ -302,6 +302,32 @@ semua informasi lain muncul lewat ikon di dock bawah, ala WorldBox.
   penuh), listener `resize` selalu refit, dan dock dewa selalu
   terlihat (`aria-hidden="false"`).
 
+## Perbaikan dari laporan HP — makhluk terlihat, dunia langsung hidup, waktu mulai Jeda
+
+Tiga keluhan dari pengujian di HP langsung (game live di GitHub Pages) diperbaiki:
+
+- **Makhluk terlihat di semua zoom:** di peta jauh (zoom < 2) tiap makhluk kini
+  digambar sebagai titik besar berwarna spesiesnya dengan lingkaran gelap,
+  ukuran konstan di layar, digambar di atas terrain, pohon, dan rumah
+  (`drawEntityDot` di `src/render/renderer.ts`) — jadi tidak ada lagi makhluk
+  yang "tiba-tiba muncul" hanya karena di-zoom. Zoom 2–<3.5 memakai sprite
+  sederhana, ≥3.5 sprite animasi penuh seperti sebelumnya; yang berubah saat
+  zoom hanya detail gambarnya, bukan keberadaan makhluknya.
+- **Dunia baru langsung hidup:** saat "Dunia Baru" dibuat, langsung di-spawn
+  81 makhluk awal — 14 manusia, 12 elf, 12 orc, 12 dwarf, 24 domba, 7 serigala
+  — tersebar berkelompok hanya di medan aman (GRASS / FOREST / SAND).
+  `spawnCluster` di `src/entities/species.ts` mendapat parameter opsional
+  `onlyTiles`, dan `seedCivilization` di `src/ui/ui.ts` menyaring spawn ke
+  medan aman (dwarf tidak lagi di gunung). Desa bisa terbentuk sendiri tanpa
+  spawn manual pakai alat dewa.
+- **Waktu mulai dalam keadaan Jeda:** game dibuka dalam keadaan paused
+  (`paused` awal = `true`; `setPaused(true)` di semua jalur Dunia Baru,
+  muat simpanan, dan saat boot, plus catatan kronik di `src/main.ts`).
+  Waktu tidak berjalan sampai pemain menekan ▶️ Lanjut atau kecepatan
+  1×–16×. `refreshSpeedUI` menyinkronkan tombol Jeda/kecepatan/HUD, dan
+  pill kecepatan di HUD menampilkan "⏸️ Jeda" (tidak lagi disembunyikan
+  di HP).
+
 ## Cara edit & compile ulang
 
 Prasyarat: [Node.js](https://nodejs.org/) + TypeScript.

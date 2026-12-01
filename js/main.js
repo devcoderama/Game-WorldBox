@@ -44,7 +44,9 @@ buildToolButtons();
 selectTool('manusia');
 generateWorld('kepulauan');
 seedCivilization();
+setPaused(true); // dunia dibuka dalam keadaan JEDA — waktu jalan hanya atas perintah pemain
 addLog('👋 Selamat datang, Dewa. Dunia ini milikmu — bentuk, isi, dan awasi peradaban tumbuh.');
+addLog('⏸️ Waktu mulai dalam keadaan <b>Jeda</b> dan dunia sudah dihuni makhluk hidup (titik-titik warna di peta). Tekan <b>▶️ Lanjut</b> atau kecepatan <b>1×–16×</b> di dock bawah buat menjalankan waktu.');
 addLog('🔍 Coba <b>zoom peta</b> (scroll / cubit / tombol +) sampai dekat — dunia berubah jadi <b>blok ala Minecraft</b> dan toolbar dewa muncul di bawah peta!');
 addLog('🧪 <b>Aturan Dunia lengkap (Fase 0–7)</b> aktif: RNG ber-seed <b>' + seed + '</b> (seed sama = dunia sama persis), musim, kerajaan, mata uang, bahasa, agama, perang, penyakit, bencana, dan era. Atur semuanya di panel ⚖️ Hukum Dunia!');
 refreshZoomUI();

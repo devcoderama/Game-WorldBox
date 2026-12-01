@@ -417,20 +417,30 @@ function setBrush(r) {
 document.querySelectorAll('.dock-brush').forEach(function (b) {
     b.addEventListener('click', function () { setBrush(parseInt(b.dataset.brush || '1', 10)); });
 });
-let paused = false, speed = 1;
+/* Dunia SELALU mulai dalam keadaan JEDA — waktu tidak berjalan sampai
+   pemain menekan ▶ Lanjut / tombol kecepatan. Status aktif selalu jelas:
+   dijeda → tombol Jeda menyala & semua tombol kecepatan padam; jalan →
+   hanya tombol kecepatan terpilih yang menyala. HUD ikut menampilkan
+   "⏸️ Jeda" selama dijeda. */
+let paused = true, speed = 1;
 const statYear = document.getElementById('statYear'), statPop = document.getElementById('statPop'), statVillage = document.getElementById('statVillage'), statSpeed = document.getElementById('statSpeed');
 const btnPause = document.getElementById('btnPause');
-function setPaused(p) {
-    paused = p;
+function refreshSpeedUI() {
     btnPause.textContent = paused ? '▶️ Lanjut' : '⏸️ Jeda';
     btnPause.classList.toggle('active', paused);
-    statSpeed.textContent = paused ? 'Jeda' : 'Jalan ' + speed + '×';
+    document.querySelectorAll('.speed-btn').forEach(function (x) {
+        x.classList.toggle('active', !paused && parseInt(x.dataset.speed || '1', 10) === speed);
+    });
+    statSpeed.textContent = paused ? '⏸️ Jeda' : 'Jalan ' + speed + '×';
+}
+function setPaused(p) {
+    paused = p;
+    refreshSpeedUI();
 }
 btnPause.addEventListener('click', function () { setPaused(!paused); });
 document.querySelectorAll('.speed-btn').forEach(function (b) {
     b.addEventListener('click', function () {
         speed = parseInt(b.dataset.speed || '1', 10);
-        document.querySelectorAll('.speed-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
         setPaused(false);
     });
 });
@@ -441,12 +451,14 @@ document.querySelectorAll('[data-gen]').forEach(function (b) {
     b.addEventListener('click', function () {
         generateWorld(b.dataset.gen);
         seedCivilization();
+        setPaused(true); // dunia baru selalu mulai dijeda
         resetZoom();
     });
 });
 document.getElementById('btnRegen').addEventListener('click', function () {
     generateWorld(lastPreset);
     seedCivilization();
+    setPaused(true); // dunia baru selalu mulai dijeda
     resetZoom();
 });
 document.getElementById('btnWipe').addEventListener('click', function () {
@@ -469,6 +481,7 @@ if (seedInput && btnSeedWorld) {
         }
         generateWorld(lastPreset, v);
         seedCivilization();
+        setPaused(true); // dunia baru selalu mulai dijeda
         resetZoom();
         updateStats();
         addLog('🌱 Dunia dibuat ulang dari <b>seed ' + v + '</b> — seed yang sama, dunia yang sama.');
@@ -488,6 +501,7 @@ if (importFile)
         var reader = new FileReader();
         reader.onload = function () {
             if (applySave(String(reader.result || ''))) {
+                setPaused(true);
                 resetZoom();
                 updateStats();
             }
@@ -509,6 +523,7 @@ if (btnQuickLoad)
             return;
         }
         if (applySave(quickSave)) {
+            setPaused(true);
             resetZoom();
             updateStats();
         }
@@ -560,8 +575,13 @@ document.addEventListener('keydown', function (ev) {
 });
 function seedCivilization(announce) {
     var spots = [];
+    /* Populasi awal dunia baru: semua spesies langsung hidup sejak dunia
+       dibuat, berkelompok di medan aman — rumput / hutan / pasir. TIDAK
+       di laut, gunung, atau salju (pusat kelompok & sebaran klaster sama-
+       sama disaring ke medan aman ini). */
+    var SAFE = [GRASS, FOREST, SAND];
     function place(sp, n, prefs) {
-        for (var tries = 0; tries < 40; tries++) {
+        for (var tries = 0; tries < 60; tries++) {
             var cx = irand(14, TW - 15), cy = irand(12, TH - 13);
             var ok = true;
             for (var i = 0; i < spots.length; i++)
@@ -570,24 +590,28 @@ function seedCivilization(announce) {
             if (!ok)
                 continue;
             var p = findLandNear(cx, cy, prefs);
-            if (p) {
-                spawnCluster(sp, p.x, p.y, n);
+            if (p && SAFE.indexOf(tileAt(p.x, p.y)) >= 0) {
+                spawnCluster(sp, p.x, p.y, n, SAFE);
                 spots.push(p);
                 return true;
             }
+        }
+        // Cadangan: abaikan jarak antar kelompok — yang penting kelompoknya
+        // tetap lahir di medan aman, jangan sampai spesies hilang diam-diam.
+        var p2 = findLandNear(irand(10, TW - 11), irand(10, TH - 11), prefs);
+        if (p2 && SAFE.indexOf(tileAt(p2.x, p2.y)) >= 0) {
+            spawnCluster(sp, p2.x, p2.y, n, SAFE);
+            spots.push(p2);
+            return true;
         }
         return false;
     }
     place('manusia', 14, [GRASS, FOREST]);
     place('elf', 12, [FOREST, GRASS]);
     place('orc', 12, [GRASS, SAND]);
-    place('dwarf', 12, [MOUNT, GRASS, SAND]);
-    var s1 = findLandNear(irand(10, TW - 11), irand(10, TH - 11), [GRASS]);
-    if (s1)
-        spawnCluster('domba', s1.x, s1.y, 24);
-    var s2 = findLandNear(irand(10, TW - 11), irand(10, TH - 11), [GRASS, FOREST]);
-    if (s2)
-        spawnCluster('serigala', s2.x, s2.y, 7);
+    place('dwarf', 12, [GRASS, SAND]);
+    place('domba', 24, [GRASS, FOREST]);
+    place('serigala', 7, [GRASS, FOREST]);
     if (announce)
         addLog('🏛️ Dewa menurunkan <b>peradaban awal</b>: manusia, elf, orc, dan dwarf menyebar ke dunia!');
 }

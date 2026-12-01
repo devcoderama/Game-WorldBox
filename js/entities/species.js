@@ -56,13 +56,14 @@ function spawnCritter(sp, x, y, age) {
     markVillagePopDirty();
     return e;
 }
-function spawnCluster(sp, cx, cy, n) {
+function spawnCluster(sp, cx, cy, n, onlyTiles) {
     var placed = 0, tries = 0;
     while (placed < n && tries < n * 30) {
         tries++;
         var x = clamp(Math.round(cx + rand(-4, 4)), 1, TW - 2);
         var y = clamp(Math.round(cy + rand(-4, 4)), 1, TH - 2);
-        if (isLandT(tileAt(x, y))) {
+        var t = tileAt(x, y);
+        if (isLandT(t) && (!onlyTiles || onlyTiles.indexOf(t) >= 0)) {
             spawnCritter(sp, x, y);
             placed++;
         }

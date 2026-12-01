@@ -229,6 +229,27 @@ function drawEntityBlocky(g: CanvasRenderingContext2D, e: Entity, px: number, py
     }
   }
 }
+/* TITIK MAKHLUK PETA JAUH (zoom < 2): tiap makhluk digambar sebagai
+   titik berwarna spesies dengan ukuran KONSTAN di layar (radius dalam
+   satuan dunia menyusut sebanding zoom), jadi makhluk SELALU terlihat
+   di semua zoom — tidak ada lagi makhluk yang "baru muncul" saat
+   di-zoom; yang berubah antar zoom hanya detail gambarnya (titik →
+   sprite sederhana → sprite animasi), bukan keberadaannya. Jalur ini
+   berjalan SETELAH layer tanah/objek/rumah, jadi titik tidak pernah
+   tertutup pohon atau hutan. */
+function drawEntityDot(g: CanvasRenderingContext2D, e: Entity): void {
+  var cfg = SPECIES[e.sp];
+  var px = e.x*CELL+4, py = e.y*CELL+4;
+  var baby = e.age<3;
+  var r = Math.max(2.7, 4.3/camZoom) * (baby ? 0.68 : 1);
+  g.beginPath(); g.arc(px, py, r + 1.1/camZoom, 0, Math.PI*2);
+  g.fillStyle = 'rgba(8,12,8,.62)'; g.fill();
+  g.beginPath(); g.arc(px, py, r, 0, Math.PI*2);
+  g.fillStyle = cfg.color; g.fill();
+  g.beginPath(); g.arc(px - r*0.3, py - r*0.3, Math.max(0.7, r*0.34), 0, Math.PI*2);
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.fill();
+  if(e.poison>0 || e.sickId>0){ g.fillStyle='rgba(140,220,80,.95)'; g.beginPath(); g.arc(px+r*0.8, py-r*0.9, Math.max(0.8, r*0.36), 0, Math.PI*2); g.fill(); }
+}
 /* Gambar SATU makhluk (dipakai jalur datar LOD 0/1 dan jalur urut
    baris LOD 2 — TAHAP 4). Isi sama persis dengan gambar makhluk lama. */
 function drawOneEntity(g: CanvasRenderingContext2D, e: Entity, detail: boolean): void {
@@ -443,10 +464,14 @@ function render(): void {
     drawAmbientCritters(ctx, nowObj, vr);
   } else {
     // entities jalur datar (di-cull: hanya yang masuk area terlihat + margin 2 tile)
+    // zoom < 2 → titik warna spesies ukuran layar konstan (selalu terlihat);
+    // zoom 2–<3,5 → sprite sederhana/blok seperti sebelumnya.
+    var farDots = camZoom < 2;
     entities.forEach(function(e){
       if(e.x < vr.x0-2 || e.x > vr.x1+2 || e.y < vr.y0-2 || e.y > vr.y1+2){ perfEntCulled++; return; }
       perfEntDrawn++;
-      drawOneEntity(ctx, e, detail);
+      if(farDots) drawEntityDot(ctx, e);
+      else drawOneEntity(ctx, e, detail);
     });
   }
   // village labels (ukuran dikecilkan relatif saat zoom supaya tetap terbaca)
