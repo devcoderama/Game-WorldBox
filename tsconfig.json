@@ -1,0 +1,32 @@
+{
+  // WorldBox Mini — konfigurasi TypeScript untuk struktur modular.
+  // Semua file di src/ adalah global script (tanpa import/export):
+  // mereka di-compile BERSAMA, urut sesuai daftar "files" di bawah,
+  // dan hasilnya (satu .js per .ts) ditulis ke folder js/ lalu
+  // dimuat berurutan oleh index.html sebagai classic script.
+  //
+  // Compile:  tsc -p tsconfig.json        (dari folder root project ini)
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": ["ES2020", "DOM"],
+    "module": "none",
+    "strict": true,
+    "rootDir": "src",
+    "outDir": "js",
+    "forceConsistentCasingInFileNames": true
+  },
+  "files": [
+    "src/core/types.ts",
+    "src/core/utils.ts",
+    "src/world/generator.ts",
+    "src/world/tiles.ts",
+    "src/entities/species.ts",
+    "src/entities/villages.ts",
+    "src/simulation/simulation.ts",
+    "src/render/renderer.ts",
+    "src/tools/tools.ts",
+    "src/ui/ui.ts",
+    "src/ui/stats.ts",
+    "src/main.ts"
+  ]
+}
