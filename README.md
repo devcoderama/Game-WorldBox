@@ -280,6 +280,28 @@ apakah FPS-nya tetap lancar. Laporan panjang Aturan Dunia yang dulu
 tampil di dalam game sudah dihapus dari tampilan — laporan cukup di chat
 dan README ini, bukan di halaman game.
 
+## Tampilan ala WorldBox
+
+Buka game langsung **peta fullscreen** — tidak ada lagi panel samping
+kiri/kanan permanen dan header besar. Peta memenuhi seluruh layar;
+semua informasi lain muncul lewat ikon di dock bawah, ala WorldBox.
+
+- **HUD tipis di atas peta:** pill tahun (📅), populasi (👥), desa
+  (🏘️), kecepatan (⚡), zoom (🔍), dan seed (🌱).
+- **Dock bawah (ikon menu):** 📊 Info, 🏘️ Desa, 👑 Kerajaan,
+  🪙 Ekonomi, 🗣️ Bahasa, ⛪ Agama, 🤝 Diplomasi, ⚖️ Hukum,
+  📜 Kronik, 🔍 Inspeksi, 🛠️ Alat, 💾 Simpan, 🗺️ Dunia, 🎨 Atur,
+  ❓ Bantuan, 📸 PNG (simpan gambar), ⛶ Layar Penuh. Setiap ikon
+  menu membuka panelnya sebagai **overlay popup** di atas peta, yang
+  bisa ditutup lagi — peta tetap terlihat di belakangnya.
+- **Toolbar perkakas dewa** tetap di bawah peta (permanen, tidak lagi
+  menunggu zoom ≥160%): tab Semua / Alam / Kehidupan / Kekuatan Dewa,
+  29 alat, pilihan kuas, dan mode Lukis / Geser.
+- Perubahan engine kecil di `src/ui/ui.ts`: `fitCanvasToStage` kini
+  selalu me-resize canvas mengikuti ukuran tampil (seperti mode layar
+  penuh), listener `resize` selalu refit, dan dock dewa selalu
+  terlihat (`aria-hidden="false"`).
+
 ## Cara edit & compile ulang
 
 Prasyarat: [Node.js](https://nodejs.org/) + TypeScript.

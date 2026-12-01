@@ -122,20 +122,19 @@ function refreshFullscreenUI(): void {
   document.body.classList.toggle('fs-lock', fsFallback);
   if(btnFullscreen) btnFullscreen.textContent = on ? '✕ Keluar' : '⛶ Layar Penuh';
   if(btnFullscreen2) btnFullscreen2.textContent = on ? '✕ Keluar Layar Penuh' : '⛶ Layar Penuh';
-  zoomDock.setAttribute('aria-hidden', (on || camZoom >= 1.6) ? 'false' : 'true');
+  zoomDock.setAttribute('aria-hidden', 'false'); // dock dewa sekarang permanen di bawah peta
 }
 function fitCanvasToStage(): void {
-  if(isFullscreenActive()){
-    var w = stageBox.clientWidth, h = stageBox.clientHeight;
-    if(w > 10 && h > 10){
-      var scale = Math.min(window.devicePixelRatio || 1, 2);
-      var bw = Math.round(w * scale), bh = Math.round(h * scale);
-      var cap = 2048 / Math.max(bw, bh);
-      if(cap < 1){ bw = Math.round(bw * cap); bh = Math.round(bh * cap); }
-      if(canvas.width !== bw || canvas.height !== bh){ canvas.width = bw; canvas.height = bh; }
-    }
-  } else if(canvas.width !== 1152 || canvas.height !== 768){
-    canvas.width = 1152; canvas.height = 768;
+  // Tata letak ala WorldBox: peta SELALU memenuhi area tampil (bukan cuma saat
+  // fullscreen), jadi canvas selalu di-resize mengikuti ukuran tampilnya —
+  // kamera memotong dunia seperti di mode layar penuh, tanpa distorsi.
+  var w = canvas.clientWidth, h = canvas.clientHeight;
+  if(w > 10 && h > 10){
+    var scale = Math.min(window.devicePixelRatio || 1, 2);
+    var bw = Math.round(w * scale), bh = Math.round(h * scale);
+    var cap = 2048 / Math.max(bw, bh);
+    if(cap < 1){ bw = Math.round(bw * cap); bh = Math.round(bh * cap); }
+    if(canvas.width !== bw || canvas.height !== bh){ canvas.width = bw; canvas.height = bh; }
   }
   clampCam();
   refreshZoomUI();
@@ -194,7 +193,7 @@ function refreshZoomUI(): void {
   stageBox.classList.toggle('is-zoomed', zoomed);
   stageBox.classList.toggle('is-detail', detail);
   stageBox.classList.toggle('is-panning', panning);
-  zoomDock.setAttribute('aria-hidden', (zoomed || isFullscreenActive()) ? 'false' : 'true');
+  zoomDock.setAttribute('aria-hidden', 'false'); // dock dewa sekarang permanen di bawah peta
   zoomModeChip.innerHTML = detail
     ? '⛏️ <b>Mode Blok Minecraft</b> — ' + pct + '% · toolbar dewa ada di bawah peta'
     : (zoomed ? '🔍 <b>Zoom ' + pct + '%</b> — zoom lebih dekat lagi buat mode blok' : (isFullscreenActive() ? '⛶ <b>Layar Penuh</b> — ✕ Keluar / Esc buat kembali' : '🗺️ <b>Peta Jauh</b> — scroll / cubit buat zoom'));
@@ -248,7 +247,7 @@ document.addEventListener('fullscreenchange', function(){
   requestAnimationFrame(fitCanvasToStage);
   setTimeout(fitCanvasToStage, 120);
 });
-window.addEventListener('resize', function(){ if(isFullscreenActive()) fitCanvasToStage(); });
+window.addEventListener('resize', function(){ fitCanvasToStage(); });
 zoomRange.addEventListener('input', function(){
   var target = parseInt(zoomRange.value, 10) / 100;
   var c = { x: camCX, y: camCY };

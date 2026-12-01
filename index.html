@@ -29,125 +29,67 @@
       }
       html,body{ height:100%; }
       body{
-        margin:0; background:var(--bg); color:var(--ink);
+        margin:0; background:var(--bg); color:var(--ink); overflow:hidden;
         font-family:"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
         -webkit-font-smoothing:antialiased;
       }
-      .app{ max-width:1560px; margin:0 auto; padding:14px 14px 22px; display:flex; flex-direction:column; gap:12px; min-height:100%; }
+      .app{ height:100dvh; display:flex; flex-direction:column; }
 
-      /* ---------- Header / stats ---------- */
-      header.topbar{
-        display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px;
-        background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
-        padding:10px 14px; box-shadow:var(--shadow);
-      }
-      .brand{ display:flex; align-items:center; gap:11px; min-width:0; }
-      .brand .globe{ font-size:30px; line-height:1; }
-      .brand h1{
-        margin:0; font-family:"Bricolage Grotesque","Plus Jakarta Sans",sans-serif;
-        font-size:clamp(19px,2.4vw,26px); font-weight:800; letter-spacing:.2px; line-height:1.05;
-      }
-      .brand p{ margin:2px 0 0; font-size:12px; color:var(--muted); font-weight:600; }
-      .stats{ display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }
-      .stat{
-        background:var(--chip); border:1px solid var(--line); border-radius:999px;
-        padding:6px 12px; font-size:12.5px; font-weight:700; display:flex; gap:6px; align-items:center; white-space:nowrap;
-      }
-      .stat span{ color:var(--muted); font-weight:600; }
-      .stat b{ font-variant-numeric:tabular-nums; }
-
-      /* ---------- Layout ---------- */
-      .layout{ display:grid; grid-template-columns:248px minmax(0,1fr) 252px; gap:12px; align-items:start; }
-      .panel{
-        background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
-        padding:12px; box-shadow:var(--shadow);
-      }
-      .panel h2{
-        margin:0 0 4px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); font-weight:800;
-      }
-      .panel h2:not(:first-child){ margin-top:16px; }
-      .panel .hint{ font-size:12px; color:var(--muted); line-height:1.5; margin:4px 0 10px; }
-
-      /* ---------- Tools ---------- */
-      .tool-grid{ display:grid; grid-template-columns:1fr 1fr; gap:7px; }
-      .tool{
-        display:flex; align-items:center; gap:8px; text-align:left; cursor:pointer;
-        background:var(--panel2); color:var(--ink); border:1.5px solid var(--line);
-        border-radius:12px; padding:8px 10px; font:inherit; font-size:13px; font-weight:700;
-        transition:border-color .12s, background .12s, transform .08s;
-      }
-      .tool:hover{ border-color:var(--gold); }
-      .tool:active{ transform:scale(.97); }
-      .tool.active{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
-      .tool .ic{ font-size:18px; line-height:1; flex:none; }
-      .tool-desc{
-        margin-top:10px; font-size:12.5px; line-height:1.55; color:var(--muted);
-        background:var(--chip); border:1px dashed var(--line); border-radius:12px; padding:9px 11px; min-height:58px;
-      }
-      .tool-desc b{ color:var(--ink); }
-
-      .seg{ display:flex; gap:6px; flex-wrap:wrap; }
-      .seg button{
-        flex:1; cursor:pointer; font:inherit; font-size:12.5px; font-weight:800;
-        background:var(--panel2); color:var(--ink); border:1.5px solid var(--line); border-radius:10px; padding:7px 6px;
-      }
-      .seg button.active{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
-      .seg button:hover{ border-color:var(--gold); }
-
-      .btn{
-        width:100%; cursor:pointer; font:inherit; font-size:13px; font-weight:800;
-        background:var(--panel2); color:var(--ink); border:1.5px solid var(--line);
-        border-radius:12px; padding:9px 10px; display:flex; align-items:center; justify-content:center; gap:8px;
-      }
-      .btn:hover{ border-color:var(--gold); }
-      .btn.gold{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
-      a.btn{ text-decoration:none; }
-      .btn.danger:hover{ border-color:var(--red); color:var(--red); }
-      .btn + .btn{ margin-top:7px; }
-
-      /* ---------- Stage ---------- */
-      .stage-col{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+      /* ---------- Panggung: peta selalu memenuhi layar (ala WorldBox) ---------- */
       .stage{
-        position:relative; border-radius:20px; overflow:hidden; border:1px solid var(--line);
-        box-shadow:var(--shadow); background:#79a6ff; line-height:0;
+        position:relative; flex:1; min-height:0;
+        display:flex; flex-direction:column;
+        background:#79a6ff; overflow:hidden;
       }
-      canvas#world{ width:100%; height:auto; display:block; touch-action:none; cursor:crosshair; }
-      .stage .badge{
-        position:absolute; left:12px; bottom:12px; line-height:1.35;
-        background:rgba(10,16,12,.78); color:#eaf5ec; backdrop-filter:blur(6px);
-        font-size:12px; font-weight:700; padding:7px 11px; border-radius:999px; pointer-events:none;
-        max-width:calc(100% - 24px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      .map-wrap{ position:relative; flex:1; min-height:0; overflow:hidden; line-height:0; }
+      canvas#world{
+        position:absolute; inset:0; width:100%; height:100%; display:block;
+        touch-action:none; cursor:crosshair;
       }
-      .stage .badge b{ color:var(--gold); }
-
-      /* ---------- Zoom camera ---------- */
-      canvas#world{ image-rendering:auto; }
       .stage.is-detail canvas#world{ image-rendering:pixelated; }
       .stage.is-zoomed canvas#world{ cursor:grab; }
       .stage.is-panning canvas#world{ cursor:grabbing !important; }
-      .stage.is-zoomed .badge{ bottom:132px; }
-      .zoom-ui{
-        position:absolute; top:10px; right:10px; z-index:5; line-height:1;
-        display:flex; align-items:center; gap:5px;
-        background:rgba(10,16,12,.82); backdrop-filter:blur(6px);
-        border:1px solid rgba(255,255,255,.16); border-radius:999px; padding:5px 6px;
+      .stage.is-fullscreen{
+        position:fixed; inset:0; z-index:9999; width:100%; height:100dvh; background:#14406e;
       }
-      .zoom-ui button{
-        cursor:pointer; font:inherit; font-size:14px; font-weight:800; color:#eaf5ec;
-        background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.14);
-        border-radius:999px; min-width:32px; min-height:32px; padding:4px 9px;
+      .stage:fullscreen{ background:#14406e; width:100%; height:100%; }
+      body.fs-lock{ overflow:hidden; }
+
+      /* ---------- HUD tipis di atas peta: kalender & statistik ringkas ---------- */
+      .hud{
+        position:absolute; top:8px; left:8px; right:8px; z-index:6; line-height:1.2;
+        display:flex; flex-wrap:wrap; gap:6px; pointer-events:none;
       }
-      .zoom-ui button:hover{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
-      .zoom-ui #zoomPct{ color:#fff; font-size:12.5px; font-weight:800; min-width:46px; text-align:center; font-variant-numeric:tabular-nums; }
+      .hud-pill{
+        background:rgba(10,16,12,.78); color:#cfe0c6; backdrop-filter:blur(6px);
+        border:1px solid rgba(255,255,255,.14); border-radius:999px;
+        padding:5px 11px; font-size:12px; font-weight:600; white-space:nowrap;
+        display:flex; gap:5px; align-items:center;
+      }
+      .hud-pill b{ color:#fff; font-weight:800; font-variant-numeric:tabular-nums; }
+      .hud-cal{ overflow:hidden; text-overflow:ellipsis; }
+      @media (max-width:640px){
+        .hud-opt{ display:none; }
+        .hud-pill{ font-size:11px; padding:4px 9px; }
+      }
+
+      /* ---------- Lencana info di atas peta ---------- */
+      .badge{
+        position:absolute; left:10px; bottom:10px; z-index:5; line-height:1.35;
+        background:rgba(10,16,12,.78); color:#eaf5ec; backdrop-filter:blur(6px);
+        font-size:12px; font-weight:700; padding:7px 11px; border-radius:999px; pointer-events:none;
+        max-width:calc(100% - 20px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      }
+      .badge b{ color:var(--gold); }
       .zoom-mode-chip{
-        position:absolute; top:10px; left:10px; z-index:5; line-height:1.3; pointer-events:none;
+        position:absolute; left:10px; bottom:52px; z-index:5; line-height:1.3; pointer-events:none;
         background:rgba(10,16,12,.82); color:#eaf5ec; backdrop-filter:blur(6px);
         font-size:12px; font-weight:800; padding:7px 11px; border-radius:999px;
+        max-width:calc(100% - 20px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
       }
       .zoom-mode-chip b{ color:var(--gold); }
-      /* ---------- Panel performa (Visual Zoom Tahap 1, tombol P) ---------- */
       .fps-panel{
-        position:absolute; top:58px; left:10px; z-index:7; line-height:1.5;
+        position:absolute; top:52px; right:10px; z-index:7; line-height:1.5;
         background:rgba(8,14,10,.88); color:#cfe8d2; backdrop-filter:blur(6px);
         border:1px solid rgba(255,255,255,.16); border-radius:12px; padding:9px 12px;
         font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -155,41 +97,75 @@
         max-width:calc(100% - 20px);
       }
       .fps-panel[hidden]{ display:none; }
-      input[type="range"].zoom-range{ width:130px; accent-color:var(--gold); cursor:pointer; }
 
-      /* ---------- Layar penuh (fullscreen peta ala WorldBox) ---------- */
-      .stage.is-fullscreen{
-        position:fixed; inset:0; z-index:9999; width:100%; height:100dvh;
-        border-radius:0; border:none; background:#14406e;
+      /* ---------- Kontrol zoom: kolom vertikal di tepi kanan peta ---------- */
+      .zoom-ui{
+        position:absolute; top:50%; right:8px; transform:translateY(-50%); z-index:6; line-height:1;
+        display:flex; flex-direction:column; align-items:stretch; gap:5px;
+        background:rgba(10,16,12,.82); backdrop-filter:blur(6px);
+        border:1px solid rgba(255,255,255,.16); border-radius:18px; padding:6px;
       }
-      .stage:fullscreen{ border-radius:0; border:none; background:#14406e; width:100%; height:100%; }
-      body.fs-lock{ overflow:hidden; }
-      .stage.is-fullscreen canvas#world, .stage:fullscreen canvas#world{ width:100%; height:100%; }
-      .stage.is-fullscreen .zoom-dock{ transform:translateY(0); padding-bottom:max(8px, env(safe-area-inset-bottom)); }
-      .stage.is-fullscreen .badge{ display:none; }
+      .zoom-ui button{
+        cursor:pointer; font:inherit; font-size:14px; font-weight:800; color:#eaf5ec;
+        background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.14);
+        border-radius:999px; min-width:38px; min-height:34px; padding:4px 9px;
+      }
+      .zoom-ui button:hover{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+      .zoom-ui #zoomPct{ color:#fff; font-size:12.5px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums; padding:1px 0; }
       .zoom-ui button.fs-btn{
         background:var(--gold); color:var(--gold-ink); border-color:var(--gold);
-        font-size:12.5px; white-space:nowrap;
+        font-size:11.5px; white-space:nowrap;
       }
       .zoom-ui button.fs-btn:hover{ background:#f3cd6b; color:var(--gold-ink); }
+      input[type="range"].zoom-range{ flex:1; min-width:0; accent-color:var(--gold); cursor:pointer; }
 
-      /* ---------- Bottom god-toolbar (muncul saat zoom) ---------- */
-      .zoom-dock{
-        position:absolute; left:0; right:0; bottom:0; z-index:6; line-height:1.25;
+      /* ---------- Dock bawah ala WorldBox ---------- */
+      .dock{
+        flex:none; z-index:8; position:relative;
         background:linear-gradient(180deg,#454d3c,#333b2d);
         border-top:3px solid #20261e;
         box-shadow:0 -12px 30px rgba(0,0,0,.45);
-        transform:translateY(110%); transition:transform .28s ease;
-        padding:0 8px 8px;
       }
-      .stage.is-zoomed .zoom-dock{ transform:translateY(0); }
-      .dock-tabs{ display:flex; align-items:flex-end; gap:4px; flex-wrap:wrap; margin-top:-14px; }
+      /* Baris menu: waktu + ikon-ikon panel */
+      .menu-row{ display:flex; align-items:center; gap:6px; padding:7px 8px 3px; }
+      .menu-pause{
+        flex:0 0 auto; cursor:pointer; font:inherit; font-size:12.5px; font-weight:800; white-space:nowrap;
+        background:#232a1f; color:#eef5ee; border:2px solid #171d14; border-radius:10px;
+        min-height:54px; padding:6px 12px;
+      }
+      .menu-pause:hover{ border-color:#8fa383; }
+      .menu-pause.active{ background:var(--gold); color:var(--gold-ink); border-color:#8a6410; }
+      .speed-btn{
+        flex:0 0 auto; cursor:pointer; font:inherit; font-size:12px; font-weight:800;
+        min-width:38px; min-height:54px; padding:6px 4px;
+        background:#232a1f; color:#eef5ee; border:2px solid #171d14; border-radius:10px;
+      }
+      .speed-btn:hover{ border-color:#8fa383; }
+      .speed-btn.active{ background:var(--gold); color:var(--gold-ink); border-color:#8a6410; }
+      .menu-tiles{
+        display:flex; gap:6px; overflow-x:auto; flex:1; min-width:0; padding:2px 1px;
+        scrollbar-width:thin; scrollbar-color:#20261e transparent;
+      }
+      .menu-tile{
+        flex:0 0 auto; width:58px; min-height:54px; cursor:pointer; font:inherit;
+        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+        background:#232a1f; color:#eef5ee; border:2px solid #171d14; border-radius:10px;
+        padding:5px 2px; font-size:10px; font-weight:700; line-height:1.15; text-align:center;
+      }
+      .menu-tile .ic{ font-size:21px; line-height:1.1; }
+      .menu-tile:hover{ border-color:#8fa383; }
+      .menu-tile.active{ background:var(--gold); color:var(--gold-ink); border-color:#8a6410; }
+      .menu-tile.wide{ width:auto; padding:5px 12px; font-size:11.5px; }
+
+      /* Baris perkakas dewa (tab + alat + kuas/mode) — selalu tampil */
+      .zoom-dock{ position:relative; line-height:1.25; padding:0 8px max(8px, env(safe-area-inset-bottom)); }
+      .dock-tabs{ display:flex; align-items:flex-end; gap:4px; flex-wrap:wrap; padding-top:5px; }
       .dock-tab{
         cursor:pointer; font:inherit; font-size:12px; font-weight:800; color:#dfe8d8;
-        background:#2b3325; border:1px solid #20261e; border-bottom:none;
-        border-radius:9px 9px 0 0; padding:7px 12px 9px;
+        background:#2b3325; border:1px solid #20261e;
+        border-radius:9px; padding:7px 12px;
       }
-      .dock-tab.active{ background:#454d3c; color:#fff; box-shadow:inset 0 2px 0 var(--gold); }
+      .dock-tab.active{ background:#4a5340; color:#fff; box-shadow:inset 0 2px 0 var(--gold); }
       .dock-current{ margin-left:auto; font-size:12px; color:#cfe0c6; font-weight:700; padding-bottom:4px; }
       .dock-current b{ color:#fff; }
       .dock-exit{
@@ -218,21 +194,109 @@
       }
       .dock-foot button.active{ background:var(--gold); color:var(--gold-ink); border-color:#8a6410; }
       .dock-foot .dock-hint{ margin-left:auto; font-size:11px; color:#aebfa4; font-weight:600; }
-      .controls{
-        display:flex; flex-wrap:wrap; gap:10px; align-items:center;
-        background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:10px 12px; box-shadow:var(--shadow);
+      /* Tombol keluar zoom hanya relevan saat peta sedang di-zoom / layar penuh */
+      .stage:not(.is-zoomed):not(.is-fullscreen) .dock-exit{ display:none; }
+      @media (max-width:720px){
+        .dock-foot .dock-hint{ display:none; }
+        .dock-current{ display:none; }
+        /* Kolom zoom di tepi kanan peta dibuat ramping di HP */
+        .zoom-ui{ padding:5px; border-radius:16px; }
+        .zoom-ui button{ min-width:34px; }
+        .zoom-ui button.fs-btn{ white-space:normal; line-height:1.2; max-width:76px; }
+        /* HP sempit: baris menu jadi 2 baris — waktu + layar penuh di atas,
+           strip ikon panel (bisa di-scroll) + PNG di bawahnya. */
+        .menu-row{ flex-wrap:wrap; }
+        .menu-pause{ min-height:50px; padding:6px 9px; font-size:11.5px; }
+        .speed-btn{ min-width:32px; min-height:50px; font-size:11px; padding:4px 2px; }
+        .menu-tile{ min-height:50px; }
+        .menu-tile.wide{ width:78px; white-space:normal; font-size:10.5px; line-height:1.2; }
+        .menu-tiles{ order:9; flex:1 1 calc(100% - 64px); }
+        #btnShot{ order:10; }
       }
-      .controls .group{ display:flex; align-items:center; gap:6px; }
-      .controls .lbl{ font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); margin-right:2px; }
-      .controls .spacer{ flex:1; }
-      .ctl-btn{
-        cursor:pointer; font:inherit; font-size:13px; font-weight:800; min-width:42px;
+
+      /* ---------- Panel overlay (popup) di atas peta ---------- */
+      .popup{
+        position:absolute; z-index:20; left:10px; top:52px; bottom:10px;
+        width:min(410px, calc(100% - 96px));
+        background:var(--panel); border:1px solid var(--line); border-radius:16px;
+        box-shadow:var(--shadow); display:flex; flex-direction:column; overflow:hidden;
+        line-height:1.45;
+      }
+      .popup[hidden]{ display:none; }
+      .pop-head{
+        flex:none; display:flex; align-items:center; gap:8px;
+        padding:9px 12px; border-bottom:1px solid var(--line); background:var(--panel2);
+      }
+      .pop-head h3{
+        margin:0; flex:1; font-family:"Bricolage Grotesque","Plus Jakarta Sans",sans-serif;
+        font-size:15px; font-weight:800; letter-spacing:.2px;
+      }
+      .pop-close{
+        cursor:pointer; font:inherit; font-size:14px; font-weight:800;
+        width:34px; min-height:34px; border-radius:9px; flex:none;
+        background:var(--chip); color:var(--ink); border:1.5px solid var(--line);
+      }
+      .pop-close:hover{ border-color:var(--red); color:var(--red); }
+      .pop-body{ overflow-y:auto; padding:12px; min-height:0; }
+      .pop-body h2{
+        margin:0 0 4px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); font-weight:800;
+      }
+      .pop-body h2:not(:first-child){ margin-top:16px; }
+      .pop-body .hint{ font-size:12px; color:var(--muted); line-height:1.5; margin:4px 0 10px; }
+      .pop-body p.txt{ font-size:12.5px; line-height:1.65; color:var(--muted); margin:0 0 10px; }
+      .pop-body p.txt b{ color:var(--ink); }
+      @media (max-width:720px){
+        .popup{ left:8px; right:8px; top:auto; bottom:8px; width:auto; max-height:62%; }
+      }
+
+      /* ---------- Isi panel: perkakas, tombol, daftar (dipakai di dalam popup) ---------- */
+      .tool-grid{ display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+      .tool{
+        display:flex; align-items:center; gap:8px; text-align:left; cursor:pointer;
+        background:var(--panel2); color:var(--ink); border:1.5px solid var(--line);
+        border-radius:12px; padding:8px 10px; font:inherit; font-size:13px; font-weight:700;
+        transition:border-color .12s, background .12s, transform .08s;
+      }
+      .tool:hover{ border-color:var(--gold); }
+      .tool:active{ transform:scale(.97); }
+      .tool.active{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+      .tool .ic{ font-size:18px; line-height:1; flex:none; }
+      .tool-desc{
+        margin-top:10px; font-size:12.5px; line-height:1.55; color:var(--muted);
+        background:var(--chip); border:1px dashed var(--line); border-radius:12px; padding:9px 11px; min-height:58px;
+      }
+      .tool-desc b{ color:var(--ink); }
+      .seg{ display:flex; gap:6px; flex-wrap:wrap; }
+      .seg button{
+        flex:1; cursor:pointer; font:inherit; font-size:12.5px; font-weight:800;
+        background:var(--panel2); color:var(--ink); border:1.5px solid var(--line); border-radius:10px; padding:7px 6px;
+      }
+      .seg button.active{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+      .seg button:hover{ border-color:var(--gold); }
+      .btn{
+        width:100%; cursor:pointer; font:inherit; font-size:13px; font-weight:800;
+        background:var(--panel2); color:var(--ink); border:1.5px solid var(--line);
+        border-radius:12px; padding:9px 10px; display:flex; align-items:center; justify-content:center; gap:8px;
+      }
+      .btn:hover{ border-color:var(--gold); }
+      .btn.gold{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+      .btn.active{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+      a.btn{ text-decoration:none; }
+      .btn.danger:hover{ border-color:var(--red); color:var(--red); }
+      .btn + .btn{ margin-top:7px; }
+      label.btn + .btn{ margin-top:7px; }
+      .set-select{
+        width:100%; font:inherit; font-size:13px; font-weight:700;
+        background:var(--panel2); color:var(--ink); border:1.5px solid var(--line);
+        border-radius:12px; padding:9px 10px; cursor:pointer;
+      }
+      .set-zoom{ display:flex; align-items:center; gap:8px; }
+      .set-zoom .zbtn{
+        flex:none; cursor:pointer; font:inherit; font-size:15px; font-weight:800; min-width:42px;
         background:var(--panel2); color:var(--ink); border:1.5px solid var(--line); border-radius:10px; padding:7px 10px;
       }
-      .ctl-btn.active{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
-      .ctl-btn:hover{ border-color:var(--gold); }
+      .set-zoom .zbtn:hover{ border-color:var(--gold); }
 
-      /* ---------- Right panel ---------- */
       .species-row{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; padding:5px 0; }
       .species-row .dot{ width:11px; height:11px; border-radius:4px; flex:none; border:1px solid rgba(0,0,0,.25); }
       .species-row .n{ margin-left:auto; font-variant-numeric:tabular-nums; background:var(--chip); border:1px solid var(--line); padding:1px 8px; border-radius:999px; font-size:12px; }
@@ -251,9 +315,7 @@
       #inspectBox{ font-size:12.5px; line-height:1.6; color:var(--muted); }
       #inspectBox b{ color:var(--ink); }
 
-      footer.note{ text-align:center; font-size:12px; color:var(--faint); line-height:1.6; padding:2px 10px 0; }
-
-      /* ---------- Panel Aturan Dunia (Fase 6/7) ---------- */
+      /* ---------- Panel Aturan Dunia ---------- */
       .laws-wrap{ display:flex; flex-wrap:wrap; gap:6px; }
       .law-btn{
         cursor:pointer; font:inherit; font-size:12px; font-weight:700;
@@ -265,157 +327,93 @@
       .panel-row{ font-size:12.5px; line-height:1.55; padding:7px 0; border-bottom:1px dashed var(--line); }
       .panel-row:last-child{ border-bottom:none; }
       .panel-row span{ color:var(--muted); }
-
-      @media (max-width:1080px){
-        .layout{ grid-template-columns:210px minmax(0,1fr); }
-        .panel.right{ grid-column:1 / -1; }
-        .right-grid{ display:grid; grid-template-columns:1fr 1fr; gap:0 22px; }
-      }
-      @media (max-width:720px){
-        .app{ padding:10px 10px 18px; }
-        .layout{ grid-template-columns:1fr; }
-        .stage-col{ order:-1; }
-        .tool-grid{ grid-template-columns:repeat(4,1fr); }
-        .tool{ flex-direction:column; gap:4px; text-align:center; font-size:11px; padding:8px 4px; }
-        .tool .ic{ font-size:20px; }
-        .right-grid{ display:block; }
-        .stats{ margin-left:0; }
-        .brand p{ display:none; }
-        .zoom-mode-chip{ top:58px; }
-      }
     </style>
   </head>
   <body>
     <div class="app">
-      <header class="topbar">
-        <div class="brand">
-          <div class="globe" aria-hidden="true">🌍</div>
-          <div>
-            <h1>WorldBox Mini</h1>
-            <p>Game dewa dunia — bentuk bumi, ciptakan peradaban, atau hancurkan semuanya. <b>Zoom peta sampai dekat</b> buat lihat dunia jadi blok-blok ala Minecraft. Ditulis dengan <b>TypeScript modular</b>: satu folder &amp; file per sistem, seperti framework.</p>
-          </div>
-        </div>
-        <div class="stats" aria-live="polite">
-          <div class="stat"><span>📅 Tahun</span><b id="statYear">1</b></div>
-          <div class="stat"><span>👥 Populasi</span><b id="statPop">0</b></div>
-          <div class="stat"><span>🏘️ Desa</span><b id="statVillage">0</b></div>
-          <div class="stat"><span>⚡ Status</span><b id="statSpeed">Jalan 1×</b></div>
-          <div class="stat"><span>🔍 Zoom</span><b id="statZoom">100% · Peta</b></div>
-          <div class="stat"><span>🌱 Seed</span><b id="statSeed">—</b></div>
-          <div class="stat"><span>🧩 Engine</span><b>TypeScript · 37 modul</b></div>
-        </div>
-      </header>
+      <div class="stage" id="stageBox">
+        <div class="map-wrap" id="mapWrap">
+          <canvas id="world" width="1152" height="768"></canvas>
 
-      <div class="layout">
-        <!-- Tools -->
-        <aside class="panel" aria-label="Perkakas dewa">
-          <h2>🌋 Alam &amp; Medan</h2>
-          <div class="tool-grid" id="toolsTerrain"></div>
-          <h2>🐾 Kehidupan</h2>
-          <div class="tool-grid" id="toolsLife"></div>
-          <h2>⚡ Kekuatan Dewa</h2>
-          <div class="tool-grid" id="toolsPower"></div>
-          <div class="tool-desc" id="toolDesc"></div>
-          <h2>🖌️ Ukuran Kuas</h2>
-          <div class="seg" id="brushSeg">
-            <button type="button" data-brush="0">Kecil</button>
-            <button type="button" data-brush="1" class="active">Sedang</button>
-            <button type="button" data-brush="2">Besar</button>
-            <button type="button" data-brush="4">Raksasa</button>
+          <!-- HUD tipis: kalender (tahun · bulan · musim · era) + statistik ringkas -->
+          <div class="hud" aria-live="polite">
+            <div class="hud-pill hud-cal">📅 <b id="statYear">1</b></div>
+            <div class="hud-pill">👥 <b id="statPop">0</b></div>
+            <div class="hud-pill">🏘️ <b id="statVillage">0</b></div>
+            <div class="hud-pill hud-opt">⚡ <b id="statSpeed">Jalan 1×</b></div>
+            <div class="hud-pill hud-opt">🔍 <b id="statZoom">100% · Peta</b></div>
+            <div class="hud-pill hud-opt">🌱 Seed <b id="statSeed">—</b></div>
           </div>
-        </aside>
 
-        <!-- Stage -->
-        <div class="stage-col">
-          <div class="stage" id="stageBox">
-            <canvas id="world" width="1152" height="768"></canvas>
-            <div class="fps-panel" id="fpsPanel" hidden></div>
-            <div class="zoom-mode-chip" id="zoomModeChip">🗺️ <b>Peta Jauh</b> — scroll / cubit buat zoom</div>
-            <div class="zoom-ui" aria-label="Kontrol zoom peta">
-              <button type="button" id="btnZoomOut" title="Zoom out">−</button>
-              <span id="zoomPct">100%</span>
-              <button type="button" id="btnZoomIn" title="Zoom in — makin dekat makin blok ala Minecraft">+</button>
-              <button type="button" id="btnZoomReset" title="Kembali lihat seluruh peta">⟲ Penuh</button>
-              <button type="button" id="btnFullscreen" class="fs-btn" title="Tampilkan peta layar penuh seperti WorldBox — toolbar dewa tetap di bawah. Tekan Esc atau tombol Keluar untuk kembali.">⛶ Layar Penuh</button>
-            </div>
-            <div class="badge" id="stageBadge">Pilih alat di panel, lalu <b>klik / seret</b> di dunia untuk menggunakannya.</div>
-            <!-- Toolbar dewa ala WorldBox: meluncur dari bawah peta HANYA saat peta di-zoom -->
-            <div class="zoom-dock" id="zoomDock" aria-hidden="true">
-              <div class="dock-tabs">
-                <button type="button" class="dock-tab active" data-dockcat="all">Semua</button>
-                <button type="button" class="dock-tab" data-dockcat="terrain">⛰️ Alam</button>
-                <button type="button" class="dock-tab" data-dockcat="life">🐾 Kehidupan</button>
-                <button type="button" class="dock-tab" data-dockcat="power">⚡ Kekuatan Dewa</button>
-                <span class="dock-current">Alat aktif: <b id="dockToolName">🧑 Manusia</b></span>
-                <button type="button" class="dock-exit" id="btnExitZoom">✕ Keluar Zoom</button>
-              </div>
-              <div class="dock-tools" id="dockTools" aria-label="Pilihan alam, kehidupan, dan kekuatan dewa"></div>
-              <div class="dock-foot">
-                <span class="lbl">Kuas</span>
-                <button type="button" class="dock-brush" data-brush="0">Kecil</button>
-                <button type="button" class="dock-brush active" data-brush="1">Sedang</button>
-                <button type="button" class="dock-brush" data-brush="2">Besar</button>
-                <button type="button" class="dock-brush" data-brush="4">Raksasa</button>
-                <span class="lbl" style="margin-left:8px">Tangan</span>
-                <button type="button" class="mode-btn active" data-mode="paint">🖌️ Lukis</button>
-                <button type="button" class="mode-btn" data-mode="pan">✋ Geser Peta</button>
-                <span class="dock-hint">Cubit / seret 2 jari buat geser &amp; zoom · mode Geser: seret peta pakai 1 jari / mouse</span>
-              </div>
-            </div>
+          <div class="fps-panel" id="fpsPanel" hidden></div>
+          <div class="zoom-mode-chip" id="zoomModeChip">🗺️ <b>Peta Jauh</b> — scroll / cubit buat zoom</div>
+          <div class="zoom-ui" aria-label="Kontrol zoom peta">
+            <button type="button" id="btnZoomOut" title="Zoom out">−</button>
+            <span id="zoomPct">100%</span>
+            <button type="button" id="btnZoomIn" title="Zoom in — makin dekat makin blok ala Minecraft">+</button>
+            <button type="button" id="btnZoomReset" title="Kembali lihat seluruh peta">⟲ Penuh</button>
+            <button type="button" id="btnFullscreen" class="fs-btn" title="Tampilkan peta layar penuh seperti WorldBox — toolbar dewa tetap di bawah. Tekan Esc atau tombol Keluar untuk kembali.">⛶ Layar Penuh</button>
           </div>
-          <div class="controls">
-            <div class="group">
-              <span class="lbl">Waktu</span>
-              <button type="button" class="ctl-btn" id="btnPause" title="Jeda / lanjut">⏸️ Jeda</button>
-              <button type="button" class="ctl-btn speed-btn active" data-speed="1">1×</button>
-              <button type="button" class="ctl-btn speed-btn" data-speed="2">2×</button>
-              <button type="button" class="ctl-btn speed-btn" data-speed="4">4×</button>
-              <button type="button" class="ctl-btn speed-btn" data-speed="8">8×</button>
-              <button type="button" class="ctl-btn speed-btn" data-speed="16">16×</button>
-            </div>
-            <div class="group">
-              <span class="lbl">🔍 Zoom</span>
-              <button type="button" class="ctl-btn" id="btnZoomOut2" title="Zoom out">−</button>
-              <input type="range" class="zoom-range" id="zoomRange" min="100" max="700" step="10" value="100" aria-label="Tingkat zoom peta (100% sampai 700%)" />
-              <button type="button" class="ctl-btn" id="btnZoomIn2" title="Zoom in">+</button>
-              <button type="button" class="mode-btn ctl-btn active" data-mode="paint">🖌️ Lukis</button>
-              <button type="button" class="mode-btn ctl-btn" data-mode="pan">✋ Geser</button>
-            </div>
-            <div class="group">
-              <span class="lbl">🎨 Kualitas</span>
-              <select id="qualitySel" class="ctl-btn" aria-label="Kualitas grafis" title="Kualitas grafis: Otomatis menyesuaikan dengan kecepatan perangkat; Rendah/Sedang memangkas efek demi kelancaran">
-                <option value="otomatis">Otomatis</option>
-                <option value="tinggi">Tinggi</option>
-                <option value="sedang">Sedang</option>
-                <option value="rendah">Rendah</option>
-              </select>
-              <button type="button" class="ctl-btn active" id="btnDayNight" title="Saklar siklus terang–gelap lembut di peta">🌗 Siang–Malam</button>
-            </div>
-            <div class="spacer"></div>
-            <div class="group">
-              <button type="button" class="ctl-btn" id="btnFullscreen2" title="Tampilkan peta layar penuh seperti WorldBox — tekan Esc atau tombol Keluar untuk kembali">⛶ Layar Penuh</button>
-              <button type="button" class="ctl-btn" id="btnCiv">🏛️ Lahirkan Peradaban</button>
-              <button type="button" class="ctl-btn" id="btnShot">📸 Simpan Gambar</button>
-            </div>
-          </div>
-        </div>
+          <div class="badge" id="stageBadge">Pilih alat di dock bawah, lalu <b>klik / seret</b> di dunia untuk menggunakannya.</div>
 
-        <!-- Right panel -->
-        <aside class="panel right" aria-label="Info dunia">
-          <div class="right-grid">
-            <div>
+          <!-- ===== Panel overlay: dibuka dari ikon-ikon dock bawah ===== -->
+          <section class="popup" id="pop-info" hidden aria-label="Info dunia">
+            <div class="pop-head"><h3>📊 Info Dunia</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
               <h2>👥 Populasi per Spesies</h2>
               <div id="speciesStats"></div>
               <h2>📈 Grafik Populasi</h2>
               <canvas id="popChart" width="440" height="88"></canvas>
-              <h2>🏘️ Desa &amp; Peradaban</h2>
+            </div>
+          </section>
+
+          <section class="popup" id="pop-desa" hidden aria-label="Desa dan peradaban">
+            <div class="pop-head"><h3>🏘️ Desa &amp; Peradaban</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
+              <button type="button" class="btn gold" id="btnCiv">🏛️ Lahirkan Peradaban</button>
+              <p class="hint">Menurunkan manusia, elf, orc, dwarf, domba, dan serigala di titik-titik subur dunia. Desa juga lahir sendiri saat 6 makhluk sejenis berkumpul berdekatan.</p>
+              <h2>🏘️ Daftar Permukiman</h2>
               <ul class="village-list" id="villageList"></ul>
               <div class="empty" id="villageEmpty">Belum ada desa. Kumpulkan 6 makhluk sejenis berdekatan, atau tekan “Lahirkan Peradaban”.</div>
             </div>
-            <div>
-              <h2>🔍 Inspeksi</h2>
-              <div id="inspectBox">Pakai alat <b>Inspeksi</b> lalu klik titik mana pun di dunia untuk melihat isi tanah itu.</div>
-              <h2>📜 Kronik Dunia</h2>
+          </section>
+
+          <section class="popup" id="pop-kingdom" hidden aria-label="Kerajaan">
+            <div class="pop-head"><h3>👑 Kerajaan</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body"><div id="kingdomPanel"></div></div>
+          </section>
+
+          <section class="popup" id="pop-economy" hidden aria-label="Ekonomi dan mata uang">
+            <div class="pop-head"><h3>🪙 Ekonomi &amp; Mata Uang</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body"><div id="economyPanel"></div></div>
+          </section>
+
+          <section class="popup" id="pop-language" hidden aria-label="Bahasa">
+            <div class="pop-head"><h3>🗣️ Bahasa</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body"><div id="languagePanel"></div></div>
+          </section>
+
+          <section class="popup" id="pop-religion" hidden aria-label="Agama">
+            <div class="pop-head"><h3>⛪ Agama</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body"><div id="religionPanel"></div></div>
+          </section>
+
+          <section class="popup" id="pop-diplomacy" hidden aria-label="Diplomasi">
+            <div class="pop-head"><h3>🤝 Diplomasi</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body"><div id="diplomacyPanel"></div></div>
+          </section>
+
+          <section class="popup" id="pop-laws" hidden aria-label="Hukum dunia">
+            <div class="pop-head"><h3>⚖️ Hukum Dunia</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
+              <p class="hint">Saklar sistem — matikan untuk benar-benar menghentikan sistemnya. Tombol emas = sistem nyala.</p>
+              <div id="lawsPanel" class="laws-wrap"></div>
+            </div>
+          </section>
+
+          <section class="popup" id="pop-kronik" hidden aria-label="Kronik dunia">
+            <div class="pop-head"><h3>📜 Kronik Dunia</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
               <div class="seg" style="margin-bottom:6px;" id="logFilters">
                 <button type="button" data-logcat="all" class="active">Semua</button>
                 <button type="button" data-logcat="desa">Desa</button>
@@ -426,21 +424,40 @@
                 <button type="button" data-logcat="ekonomi">Ekonomi</button>
               </div>
               <ul class="log-list" id="logList"></ul>
-              <h2>🗺️ Dunia Baru</h2>
-              <p class="hint">Membuat dunia baru akan menghapus makhluk &amp; desa yang ada sekarang.</p>
-              <button type="button" class="btn" data-gen="kepulauan">🏝️ Kepulauan</button>
-              <button type="button" class="btn" data-gen="benua">🌍 Benua</button>
-              <button type="button" class="btn" data-gen="pangaea">🟢 Pangaea (satu daratan)</button>
-              <button type="button" class="btn" data-gen="dataran">🌾 Dataran Luas</button>
-              <button type="button" class="btn gold" id="btnRegen">🎲 Acak Ulang Bentuk</button>
-              <h2>🌱 Dunia dari Seed</h2>
-              <p class="hint">Seed yang sama selalu menghasilkan dunia &amp; jalannya simulasi yang sama persis (Fase 0). Seed dunia saat ini tampil di bar atas.</p>
-              <div style="display:flex; gap:7px;">
-                <input type="number" id="seedInput" placeholder="cth. 12345" aria-label="Seed dunia (angka)" style="flex:1; min-width:0; font:inherit; font-size:13px; font-weight:700; background:var(--panel2); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; padding:8px 10px;" />
-                <button type="button" class="btn" id="btnSeedWorld" style="width:auto; flex:none;">🌍 Buat</button>
+            </div>
+          </section>
+
+          <section class="popup" id="pop-inspect" hidden aria-label="Inspeksi">
+            <div class="pop-head"><h3>🔍 Inspeksi</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
+              <p class="hint">Pilih alat <b>🔍 Inspeksi</b> di dock bawah (tab Kekuatan Dewa), lalu klik titik mana pun di dunia — isi tanah, makhluk, dan desa di titik itu tampil di sini.</p>
+              <div id="inspectBox">Belum ada titik yang diinspeksi.</div>
+            </div>
+          </section>
+
+          <section class="popup" id="pop-tools" hidden aria-label="Perkakas dewa">
+            <div class="pop-head"><h3>🛠️ Perkakas Dewa</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
+              <h2>🌋 Alam &amp; Medan</h2>
+              <div class="tool-grid" id="toolsTerrain"></div>
+              <h2>🐾 Kehidupan</h2>
+              <div class="tool-grid" id="toolsLife"></div>
+              <h2>⚡ Kekuatan Dewa</h2>
+              <div class="tool-grid" id="toolsPower"></div>
+              <div class="tool-desc" id="toolDesc"></div>
+              <h2>🖌️ Ukuran Kuas</h2>
+              <div class="seg" id="brushSeg">
+                <button type="button" data-brush="0">Kecil</button>
+                <button type="button" data-brush="1" class="active">Sedang</button>
+                <button type="button" data-brush="2">Besar</button>
+                <button type="button" data-brush="4">Raksasa</button>
               </div>
-              <button type="button" class="btn danger" id="btnWipe">☠️ Musnahkan Semua Makhluk</button>
-              <h2>💾 Simpan / Muat Dunia</h2>
+            </div>
+          </section>
+
+          <section class="popup" id="pop-save" hidden aria-label="Simpan dan muat dunia">
+            <div class="pop-head"><h3>💾 Simpan / Muat Dunia</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
               <p class="hint">Simpan seluruh dunia (seed, RNG, semua sistem) ke file JSON, muat lagi kapan pun — lanjutannya identik. Ada juga simpan cepat untuk sesi ini.</p>
               <button type="button" class="btn gold" id="btnSaveFile">💾 Ekspor ke File</button>
               <label class="btn" for="importFile" style="cursor:pointer;">📂 Impor dari File</label>
@@ -448,44 +465,129 @@
               <button type="button" class="btn" id="btnQuickSave">⚡ Simpan Cepat</button>
               <button type="button" class="btn" id="btnQuickLoad">↩️ Muat Simpan Cepat</button>
             </div>
+          </section>
+
+          <section class="popup" id="pop-world" hidden aria-label="Dunia baru">
+            <div class="pop-head"><h3>🗺️ Dunia Baru</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
+              <p class="hint">Membuat dunia baru akan menghapus makhluk &amp; desa yang ada sekarang.</p>
+              <button type="button" class="btn" data-gen="kepulauan">🏝️ Kepulauan</button>
+              <button type="button" class="btn" data-gen="benua">🌍 Benua</button>
+              <button type="button" class="btn" data-gen="pangaea">🟢 Pangaea (satu daratan)</button>
+              <button type="button" class="btn" data-gen="dataran">🌾 Dataran Luas</button>
+              <button type="button" class="btn gold" id="btnRegen">🎲 Acak Ulang Bentuk</button>
+              <h2>🌱 Dunia dari Seed</h2>
+              <p class="hint">Seed yang sama selalu menghasilkan dunia &amp; jalannya simulasi yang sama persis. Seed dunia saat ini tampil di bar atas peta.</p>
+              <div style="display:flex; gap:7px;">
+                <input type="number" id="seedInput" placeholder="cth. 12345" aria-label="Seed dunia (angka)" style="flex:1; min-width:0; font:inherit; font-size:13px; font-weight:700; background:var(--panel2); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; padding:8px 10px;" />
+                <button type="button" class="btn" id="btnSeedWorld" style="width:auto; flex:none;">🌍 Buat</button>
+              </div>
+              <h2>☠️ Musnahkan</h2>
+              <button type="button" class="btn danger" id="btnWipe">☠️ Musnahkan Semua Makhluk</button>
+            </div>
+          </section>
+
+          <section class="popup" id="pop-settings" hidden aria-label="Pengaturan">
+            <div class="pop-head"><h3>🎨 Pengaturan</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
+              <h2>🎨 Kualitas Grafis</h2>
+              <select id="qualitySel" class="set-select" aria-label="Kualitas grafis" title="Kualitas grafis: Otomatis menyesuaikan dengan kecepatan perangkat; Rendah/Sedang memangkas efek demi kelancaran">
+                <option value="otomatis">Otomatis</option>
+                <option value="tinggi">Tinggi</option>
+                <option value="sedang">Sedang</option>
+                <option value="rendah">Rendah</option>
+              </select>
+              <p class="hint">Otomatis menyesuaikan efek dengan kecepatan perangkatmu; Sedang mematikan awan &amp; goyang rumput; Rendah bikin pohon statis &amp; air 2 frame — semua demi tetap lancar di HP.</p>
+              <h2>🌗 Siang – Malam</h2>
+              <button type="button" class="btn active" id="btnDayNight" title="Saklar siklus terang–gelap lembut di peta">🌗 Siang–Malam</button>
+              <h2>📊 Panel Performa</h2>
+              <button type="button" class="btn" id="btnFpsToggle">📊 Tampilkan / Sembunyikan Panel FPS</button>
+              <p class="hint">Panel FPS juga bisa dibuka-tutup kapan pun dengan tombol <b>P</b> di keyboard.</p>
+              <h2>🔍 Zoom Peta</h2>
+              <div class="set-zoom">
+                <button type="button" class="zbtn" id="btnZoomOut2" title="Zoom out">−</button>
+                <input type="range" class="zoom-range" id="zoomRange" min="100" max="700" step="10" value="100" aria-label="Tingkat zoom peta (100% sampai 700%)" />
+                <button type="button" class="zbtn" id="btnZoomIn2" title="Zoom in">+</button>
+              </div>
+              <h2>✋ Mode Tangan</h2>
+              <div class="seg">
+                <button type="button" class="mode-btn active" data-mode="paint">🖌️ Lukis</button>
+                <button type="button" class="mode-btn" data-mode="pan">✋ Geser Peta</button>
+              </div>
+              <p class="hint">Pintasan keyboard: <b>Spasi</b> = jeda, <b>F</b> = layar penuh, <b>P</b> = panel FPS, <b>+ / −</b> = zoom, <b>0</b> = reset zoom, <b>panah</b> = geser peta.</p>
+            </div>
+          </section>
+
+          <section class="popup" id="pop-help" hidden aria-label="Cara main dan bantuan">
+            <div class="pop-head"><h3>❓ Cara Main</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
+              <p class="txt"><b>WorldBox Mini</b> — game dewa dunia: bentuk bumi, ciptakan peradaban, atau hancurkan semuanya. Ciptakan daratan &amp; hutan, turunkan manusia / elf / orc / dwarf — mereka akan berburu, makan, berkelahi, beranak, dan mendirikan desa sendiri. Gunakan petir, meteor, dan bom dengan bijak… atau tidak. Kamu dewanya. 👑</p>
+              <p class="txt">🛠️ <b>Perkakas dewa</b> selalu ada di dock bawah peta: tab <b>Semua / Alam / Kehidupan / Kekuatan Dewa</b>, ukuran kuas, dan mode 🖌️ Lukis / ✋ Geser. Ikon-ikon di baris atas dock membuka panel Info, Desa, Kerajaan, Ekonomi, Bahasa, Agama, Diplomasi, Hukum Dunia, Kronik, Inspeksi, Simpan, Dunia Baru, dan Pengaturan sebagai jendela di atas peta.</p>
+              <p class="txt">🔍 <b>Zoom peta:</b> scroll mouse, cubit 2 jari, tombol +/− di tepi kanan peta, atau geser slider di Pengaturan sampai 700% — makin dekat, tile berubah jadi <b>blok-blok kotak ala Minecraft</b> (blok rumput-tanah, pohon balok, rumah &amp; makhluk kotak). Pakai mode ✋ Geser atau seret 2 jari buat keliling peta pas lagi zoom.</p>
+              <p class="txt">⛶ <b>Layar penuh:</b> tekan tombol emas <b>⛶ Layar Penuh</b> di tepi kanan peta (atau tombol F di keyboard) — peta memenuhi seluruh layar lengkap dengan dock dewa di bawah. Tekan <b>✕ Keluar</b> atau <b>Esc</b> buat kembali.</p>
+              <p class="txt">⚖️ <b>Aturan Dunia:</b> dunia hidup dengan kalender &amp; musim, permukiman bertingkat, kerajaan, mata uang, bahasa yang bergeser, agama yang lahir dari perbuatanmu, perang, penyakit, bencana, dan era — atur semuanya dari panel <b>⚖️ Hukum Dunia</b>, dan simpan duniamu ke file JSON untuk dilanjutkan kapan pun.</p>
+              <p class="txt">🌤️ <b>Atmosfer &amp; kualitas:</b> bayangan awan melintas, siklus siang–malam perlahan menggelapkan lalu menerangkan peta (tombol 🌗 di Pengaturan), rona musim &amp; era mewarnai cahaya, hujan &amp; salju mengikuti cuaca dunia, kupu-kupu beterbangan di padang, kunang-kunang berkelip pas gelap, dan burung sesekali melintas. Di zoom ≥ 350% makhluk tampil sebagai sprite piksel animasi (jalan, makan, menyerang, berenang), pohon &amp; rumah berlapis urut baris dengan kanopi bergoyang angin, dan api menyala 4 frame dengan bara &amp; asap.</p>
+              <p class="txt">📊 <b>Panel performa:</b> tekan tombol <b>P</b> buat lihat FPS, waktu render, LOD, dan statistik culling/chunk saat main.</p>
+              <p class="txt">Engine: TypeScript modular (37 file: core · world · entities · society · events · simulation · render · tools · ui) + HTML5 Canvas — tanpa install, langsung main di browser.</p>
+            </div>
+          </section>
+        </div><!-- /map-wrap -->
+
+        <!-- ===== Dock bawah ala WorldBox: baris ikon menu + toolbar perkakas dewa ===== -->
+        <div class="dock" id="mainDock">
+          <div class="menu-row">
+            <button type="button" class="menu-pause" id="btnPause" title="Jeda / lanjut (Spasi)">⏸️ Jeda</button>
+            <button type="button" class="speed-btn active" data-speed="1" title="Kecepatan 1×">1×</button>
+            <button type="button" class="speed-btn" data-speed="2" title="Kecepatan 2×">2×</button>
+            <button type="button" class="speed-btn" data-speed="4" title="Kecepatan 4×">4×</button>
+            <button type="button" class="speed-btn" data-speed="8" title="Kecepatan 8×">8×</button>
+            <button type="button" class="speed-btn" data-speed="16" title="Kecepatan 16×">16×</button>
+            <div class="menu-tiles" role="toolbar" aria-label="Menu panel dunia">
+              <button type="button" class="menu-tile" data-pop="pop-info"><span class="ic">📊</span>Info</button>
+              <button type="button" class="menu-tile" data-pop="pop-desa"><span class="ic">🏘️</span>Desa</button>
+              <button type="button" class="menu-tile" data-pop="pop-kingdom"><span class="ic">👑</span>Kerajaan</button>
+              <button type="button" class="menu-tile" data-pop="pop-economy"><span class="ic">🪙</span>Ekonomi</button>
+              <button type="button" class="menu-tile" data-pop="pop-language"><span class="ic">🗣️</span>Bahasa</button>
+              <button type="button" class="menu-tile" data-pop="pop-religion"><span class="ic">⛪</span>Agama</button>
+              <button type="button" class="menu-tile" data-pop="pop-diplomacy"><span class="ic">🤝</span>Diplomasi</button>
+              <button type="button" class="menu-tile" data-pop="pop-laws"><span class="ic">⚖️</span>Hukum</button>
+              <button type="button" class="menu-tile" data-pop="pop-kronik"><span class="ic">📜</span>Kronik</button>
+              <button type="button" class="menu-tile" data-pop="pop-inspect"><span class="ic">🔍</span>Inspeksi</button>
+              <button type="button" class="menu-tile" data-pop="pop-tools"><span class="ic">🛠️</span>Alat</button>
+              <button type="button" class="menu-tile" data-pop="pop-save"><span class="ic">💾</span>Simpan</button>
+              <button type="button" class="menu-tile" data-pop="pop-world"><span class="ic">🗺️</span>Dunia</button>
+              <button type="button" class="menu-tile" data-pop="pop-settings"><span class="ic">🎨</span>Atur</button>
+              <button type="button" class="menu-tile" data-pop="pop-help"><span class="ic">❓</span>Bantuan</button>
+            </div>
+            <button type="button" class="menu-tile" id="btnShot" title="Simpan gambar dunia sebagai PNG"><span class="ic">📸</span>PNG</button>
+            <button type="button" class="menu-tile wide" id="btnFullscreen2" title="Tampilkan peta layar penuh seperti WorldBox — tekan Esc atau tombol Keluar untuk kembali">⛶ Layar Penuh</button>
           </div>
-        </aside>
+
+          <!-- Toolbar perkakas dewa: tab kategori + alat + kuas/mode (selalu tampil di dock) -->
+          <div class="zoom-dock" id="zoomDock" aria-hidden="false">
+            <div class="dock-tabs">
+              <button type="button" class="dock-tab active" data-dockcat="all">Semua</button>
+              <button type="button" class="dock-tab" data-dockcat="terrain">⛰️ Alam</button>
+              <button type="button" class="dock-tab" data-dockcat="life">🐾 Kehidupan</button>
+              <button type="button" class="dock-tab" data-dockcat="power">⚡ Kekuatan Dewa</button>
+              <span class="dock-current">Alat aktif: <b id="dockToolName">🧑 Manusia</b></span>
+              <button type="button" class="dock-exit" id="btnExitZoom">✕ Keluar Zoom</button>
+            </div>
+            <div class="dock-tools" id="dockTools" aria-label="Pilihan alam, kehidupan, dan kekuatan dewa"></div>
+            <div class="dock-foot">
+              <span class="lbl">Kuas</span>
+              <button type="button" class="dock-brush" data-brush="0">Kecil</button>
+              <button type="button" class="dock-brush active" data-brush="1">Sedang</button>
+              <button type="button" class="dock-brush" data-brush="2">Besar</button>
+              <button type="button" class="dock-brush" data-brush="4">Raksasa</button>
+              <span class="lbl" style="margin-left:8px">Tangan</span>
+              <button type="button" class="mode-btn active" data-mode="paint">🖌️ Lukis</button>
+              <button type="button" class="mode-btn" data-mode="pan">✋ Geser Peta</button>
+              <span class="dock-hint">Cubit / seret 2 jari buat geser &amp; zoom · mode Geser: seret peta pakai 1 jari / mouse</span>
+            </div>
+          </div>
+        </div>
       </div>
-
-      <section aria-label="Panel Aturan Dunia" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px;">
-        <div class="panel">
-          <h2>⚖️ Hukum Dunia</h2>
-          <p class="hint">Saklar sistem — matikan untuk benar-benar menghentikan sistemnya. Tombol emas = sistem nyala.</p>
-          <div id="lawsPanel" class="laws-wrap"></div>
-        </div>
-        <div class="panel">
-          <h2>👑 Kerajaan</h2>
-          <div id="kingdomPanel"></div>
-        </div>
-        <div class="panel">
-          <h2>🪙 Ekonomi &amp; Mata Uang</h2>
-          <div id="economyPanel"></div>
-        </div>
-        <div class="panel">
-          <h2>🗣️ Bahasa</h2>
-          <div id="languagePanel"></div>
-        </div>
-        <div class="panel">
-          <h2>⛪ Agama</h2>
-          <div id="religionPanel"></div>
-        </div>
-        <div class="panel">
-          <h2>🤝 Diplomasi</h2>
-          <div id="diplomacyPanel"></div>
-        </div>
-      </section>
-
-      <footer class="note">
-        Cara main: ciptakan daratan &amp; hutan, turunkan manusia / elf / orc / dwarf — mereka akan berburu, makan, berkelahi, beranak, dan mendirikan desa sendiri.
-        Gunakan petir, meteor, dan bom dengan bijak… atau tidak. Kamu dewanya. 👑<br />
-        🔍 <b>Zoom peta:</b> scroll mouse, cubit 2 jari, tombol +/−, atau geser slider sampai 700% — makin dekat, tile berubah jadi <b>blok-blok kotak ala Minecraft</b> (blok rumput-tanah, pohon balok, rumah &amp; makhluk kotak) dan <b>toolbar Alam · Kehidupan · Kekuatan Dewa muncul di bawah peta</b>, persis kayak di WorldBox. Pakai mode ✋ Geser atau seret 2 jari buat keliling peta pas lagi zoom.<br />
-        ⛶ <b>Layar penuh:</b> tekan tombol emas <b>⛶ Layar Penuh</b> di pojok kanan atas peta (atau tombol F di keyboard) — peta memenuhi seluruh layar kayak WorldBox, lengkap dengan toolbar dewa di bawah. Tekan <b>✕ Keluar</b> atau <b>Esc</b> buat kembali.<br />⚖️ <b>Aturan Dunia:</b> dunia kini hidup dengan kalender &amp; musim, permukiman bertingkat, kerajaan, mata uang, bahasa yang bergeser, agama yang lahir dari perbuatanmu, perang, penyakit, bencana, dan era — atur semuanya dari panel <b>Hukum Dunia</b>, dan simpan duniamu ke file JSON untuk dilanjutkan kapan pun.<br />Engine: TypeScript modular (37 file: core · world · entities · society · events · simulation · render · tools · ui) + HTML5 Canvas — tanpa install, langsung main di browser.<br />🌤️ <b>Atmosfer &amp; kualitas (Visual Zoom Tahap 6 — tahap terakhir):</b> dunia sekarang bernafas — <b>bayangan awan</b> lembut melintas, <b>siklus siang–malam</b> perlahan menggelapkan lalu menerangkan peta (bisa dimatikan pakai tombol 🌗), rona <b>musim &amp; era</b> mewarnai cahaya, <b>hujan &amp; salju</b> turun mengikuti cuaca dunia, <b>kupu-kupu</b> beterbangan di padang, <b>kunang-kunang</b> berkelip pas gelap, dan <b>burung</b> sesekali melintas. Pilih <b>🎨 Kualitas</b> di bar kontrol: <b>Otomatis</b> menyesuaikan efek dengan kecepatan perangkatmu, Sedang mematikan awan &amp; goyang rumput, Rendah bikin pohon statis &amp; air 2 frame — semua demi tetap lancar di HP.<br />🐾 <b>Makhluk hidup (Visual Zoom Tahap 5):</b> di zoom ≥ 350% tiap makhluk tampil sebagai <b>sprite piksel animasi</b> — jalan 4 frame, diam bernapas, menyerang dengan ayunan &amp; lunge, makan menunduk merumput, menghadap arah tujuannya, anak-anak lebih kecil berkepala besar, dan yang tercebur <b>berenang setengah badan</b> dengan riak. Statusnya terbaca sekilas: <b>gelembung ikon</b> di atas kepala menandai yang lapar 🍞, bertarung ⚔️, atau kena wabah ✚; yang kena pukul <b>berkedip putih</b>, yang berjalan di pasir meninggalkan <b>debu langkah</b>, dan yang mati <b>memudar perlahan</b>. Pas game dijeda, semua makhluk ikut membeku.<br />🔥 <b>Api &amp; bekas bakar (Visual Zoom Tahap 5):</b> api sekarang <b>nyala animasi 4 frame</b> dengan pendar jingga, <b>bara beterbangan</b> dan <b>asap naik</b>; bekasnya tertinggal sebagai <b>tanah hangus &amp; tunggul</b> yang memudar dalam ±20 detik. Semua partikel efek memakai pool tetap (maks 200) dan hanya digambar di area yang terlihat.<br />🌳 <b>Pohon, batu &amp; rumah hidup (Visual Zoom Tahap 4):</b> di zoom ≥ 350% pohon (bulat hijau/jingga, pinus, palem, pohon mati, semak), batu gunung berundak, dan rumah 3 variasi per spesies tampil sebagai <b>sprite berlapis urut baris</b> — makhluk bisa <b>bersembunyi di balik kanopi</b> dan muncul di depan pangkal pohon; kanopi <b>bergoyang angin</b> yang merambat dari tile ke tile, pohon dekat ledakan <b>bergetar &amp; merontokkan daun</b>, cerobong rumah <b>berasap</b>, bendera desa <b>berkibar</b>, dan ada <b>api unggun</b> di pusat desa. Arahkan kursor ke pohon yang menutupi makhluk — pohonnya jadi <b>transparan</b> supaya makhluknya kelihatan. Di zoom 200–350% objek yang sama tampil statis ter-bake biar tetap ringan.<br />🌊 <b>Air &amp; pantai (Visual Zoom Tahap 3):</b> di zoom ≥ 200% air hidup — <b>5 nada kedalaman</b> dari tepi pantai sampai laut dalam (batasnya bergerigi halus), <b>ombak &amp; kilau bergerak</b> 4 frame, <b>buih putih maju-mundur</b> di garis pantai, sesekali ada <b>riak atau ikan melompat</b>; lukis darat/laut pakai alat dewa dan air di sekitarnya langsung menyesuaikan. Pas game dijeda, air tetap bergerak pelan.<br />🎨 <b>Tanah detail (Visual Zoom Tahap 2):</b> di zoom ≥ 200% tanah tampil bertekstur dari <b>atlas sprite buatan kode</b> — rumpun rumput, bunga berkelompok, jamur di tepi hutan, kerang &amp; ranting di pasir, pita pasir basah, undakan tanah antar medan, plus bercak tanah &amp; jalur antar rumah; di zoom ≥ 350% lapisan dekorasinya tampil penuh (peralihan LOD-nya memudar halus).<br />📊 <b>Panel performa:</b> tekan tombol <b>P</b> buat lihat FPS, waktu render, LOD, dan statistik culling/chunk saat main.
-      </footer>
     </div>
 
     <!-- Engine game — struktur MODULAR (seperti framework):
@@ -529,5 +631,68 @@
     <script src="js/ui/panels.js"></script>
     <script src="js/ui/stats.js"></script>
     <script src="js/main.js"></script>
+
+    <!-- Tata letak ala WorldBox: panel-panel dibuka sebagai overlay dari ikon dock.
+         Script klasik kecil ini hanya mengurus buka/tutup popup + refit canvas;
+         semua logika game tetap di modul engine di atas. -->
+    <script>
+      (function () {
+        var tiles = Array.prototype.slice.call(document.querySelectorAll('.menu-tile[data-pop]'));
+        var popups = Array.prototype.slice.call(document.querySelectorAll('.popup'));
+        function markTiles(openPop) {
+          tiles.forEach(function (t) { t.classList.toggle('active', !!openPop && t.getAttribute('data-pop') === openPop.id); });
+        }
+        function closeAll() {
+          popups.forEach(function (p) { p.hidden = true; });
+          markTiles(null);
+        }
+        function openPop(p) {
+          popups.forEach(function (x) { x.hidden = x !== p; });
+          markTiles(p);
+        }
+        tiles.forEach(function (t) {
+          t.addEventListener('click', function () {
+            var p = document.getElementById(t.getAttribute('data-pop'));
+            if (!p) return;
+            if (p.hidden) openPop(p); else closeAll();
+          });
+        });
+        document.querySelectorAll('[data-close]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var p = b.closest ? b.closest('.popup') : null;
+            if (p) p.hidden = true;
+            markTiles(null);
+          });
+        });
+        document.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Escape') closeAll();
+        });
+        var fpsBtn = document.getElementById('btnFpsToggle');
+        if (fpsBtn) fpsBtn.addEventListener('click', function () {
+          if (typeof toggleFpsPanel === 'function') toggleFpsPanel();
+        });
+        // Memilih alat Inspeksi (dari dock / panel Alat) ikut membuka panel hasilnya.
+        document.querySelectorAll('[data-tool="inspect"]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var p = document.getElementById('pop-inspect');
+            if (p && p.hidden) openPop(p);
+          });
+        });
+        // Dunia baru selesai dibuat → tutup popup supaya peta langsung terlihat.
+        document.querySelectorAll('[data-gen]').forEach(function (b) {
+          b.addEventListener('click', closeAll);
+        });
+        ['btnRegen', 'btnSeedWorld'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.addEventListener('click', closeAll);
+        });
+        // Canvas mengikuti ukuran area peta (peta selalu memenuhi layar).
+        function refit() { if (typeof fitCanvasToStage === 'function') fitCanvasToStage(); }
+        refit();
+        window.addEventListener('load', refit);
+        window.addEventListener('orientationchange', function () { setTimeout(refit, 150); });
+        setTimeout(refit, 350);
+      })();
+    </script>
   </body>
 </html>
