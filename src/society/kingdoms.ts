@@ -96,6 +96,9 @@ function formKingdom(v: Village): Kingdom {
   v.tier = 4; // ibu kota
   v.flags.palace = true;
   if (ruler) (ruler as Entity).clanId = clan.id;
+  // FASE 10: pendiri kerajaan langsung memegang role penguasanya
+  // (sinkronisasi tahunan di roles.ts menjaganya tetap tepat satu).
+  if (ruler && WORLD_LAWS.roles) grantRole(ruler as Entity, rulerRoleFor((ruler as Entity).sp));
   // permukiman sejenis merdeka di sekitar ikut bergabung
   villages.forEach(function (o) {
     if (o !== v && !o.ruin && o.kingdomId < 0 && o.sp === v.sp && dist2(o.x, o.y, v.x, v.y) < 900) {

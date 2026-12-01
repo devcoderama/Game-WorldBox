@@ -106,6 +106,10 @@ function formKingdom(v) {
     v.flags.palace = true;
     if (ruler)
         ruler.clanId = clan.id;
+    // FASE 10: pendiri kerajaan langsung memegang role penguasanya
+    // (sinkronisasi tahunan di roles.ts menjaganya tetap tepat satu).
+    if (ruler && WORLD_LAWS.roles)
+        grantRole(ruler, rulerRoleFor(ruler.sp));
     // permukiman sejenis merdeka di sekitar ikut bergabung
     villages.forEach(function (o) {
         if (o !== v && !o.ruin && o.kingdomId < 0 && o.sp === v.sp && dist2(o.x, o.y, v.x, v.y) < 900) {

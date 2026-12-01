@@ -265,6 +265,13 @@ function drawEntityDot(g: CanvasRenderingContext2D, e: Entity): void {
   g.beginPath(); g.arc(px - r*0.3, py - r*0.3, Math.max(0.7, r*0.34), 0, Math.PI*2);
   g.fillStyle = 'rgba(255,255,255,.55)'; g.fill();
   if(e.poison>0 || e.sickId>0){ g.fillStyle='rgba(140,220,80,.95)'; g.beginPath(); g.arc(px+r*0.8, py-r*0.9, Math.max(0.8, r*0.36), 0, Math.PI*2); g.fill(); }
+  // FASE 10: cincin tipis role penting di peta jauh (emas penguasa,
+  // putih santo, merah panglima) — ukuran konstan di layar seperti titiknya.
+  var ringC = roleRingColor(e);
+  if(ringC){
+    g.beginPath(); g.arc(px, py, r + 2.3/camZoom, 0, Math.PI*2);
+    g.strokeStyle = ringC; g.lineWidth = Math.max(0.9, 1.7/camZoom); g.stroke();
+  }
 }
 /* Gambar SATU makhluk (dipakai jalur datar LOD 0/1 dan jalur urut
    baris LOD 2 — TAHAP 4). Isi sama persis dengan gambar makhluk lama. */
@@ -297,6 +304,11 @@ function drawOneEntity(g: CanvasRenderingContext2D, e: Entity, detail: boolean):
     if(e.sp==='orc'){ g.fillStyle='#5d1f16'; g.fillRect(px-2.4*s, py+0.4*s, 1.4*s, 3*s); g.fillRect(px+1*s, py+0.4*s, 1.4*s, 3*s); }
   }
   if(e.poison>0 || e.sickId>0){ g.fillStyle='rgba(140,220,80,.9)'; g.beginPath(); g.arc(px+3, py-5, 1.4, 0, Math.PI*2); g.fill(); }
+  // FASE 10: penanda role zoom menengah — kotak kecil warna kelas di atas kepala
+  if(e.role){
+    var rd4 = roleDefOf(e.role);
+    if(rd4){ g.fillStyle = ROLE_CLASS_COLOR[rd4.kelas]; g.fillRect(px-1.3*s, py-8.6*s+bob*0.3, 2.6*s, 2.6*s); }
+  }
   if(e.hp < e.maxHp*0.55){
     g.fillStyle='rgba(0,0,0,.45)'; g.fillRect(px-3.5, py-7.5, 7, 1.8);
     g.fillStyle = e.hp < e.maxHp*0.28 ? '#e0483e' : '#e9b949';

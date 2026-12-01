@@ -42,6 +42,14 @@ interface WorldRules {
   heroPerPop: number;         // maksimum 1 pahlawan per sekian populasi global
   rulerVacancyMaxYears: number; // batas tahun kerajaan boleh tanpa penguasa sebelum krisis memaksa suksesi
   minorityLoyaltyPenalty: number; // penalti loyalitas dasar permukiman ras minoritas di kerajaan multi-ras
+  // ----- FASE 10: angka sistem role (penetapan, promosi, gaji) -----
+  prajuritRasioPerang: number; // kuota prajurit saat kerajaan berperang (menggantikan rasio damai 0,15 di ROLE_DEFS)
+  roleBobotNihil: number;      // bobot "tetap tanpa role" pada undian penetapan tahunan (menahan laju pengangkatan)
+  roleXpBunuh: number;         // XP role dari menumbangkan musuh dalam pertempuran (perbuatan nyata)
+  roleXpTugas: number;         // XP role per tahun menjalankan tugas (pikulan dasar promosi)
+  rolePromosiPeluang: number;  // peluang per tahun pemegang tingkat cukup DIPROMOSIKAN ke role penerus (naikDari)
+  roleDesersiPeluang: number;  // peluang pemegang role militer desersi per tahun saat gajinya tak terbayar
+  roleLoyalitasKasKosong: number; // poin loyalitas yang hilang per permukiman per tahun saat kas tak mampu membayar gaji role
 }
 
 const WORLD_RULES: WorldRules = {
@@ -80,7 +88,15 @@ const WORLD_RULES: WorldRules = {
   saintMiracleGapYears: 10,
   heroPerPop: 100,
   rulerVacancyMaxYears: 2,
-  minorityLoyaltyPenalty: 10
+  minorityLoyaltyPenalty: 10,
+  // FASE 10: nilai awal sistem role — kalibrasi lewat uji rasio role, ubah di sini saja
+  prajuritRasioPerang: 0.30,
+  roleBobotNihil: 6,
+  roleXpBunuh: 25,
+  roleXpTugas: 6,
+  rolePromosiPeluang: 0.5,
+  roleDesersiPeluang: 0.25,
+  roleLoyalitasKasKosong: 6
 };
 
 /** Saklar Hukum Dunia (Bagian 19) — semua default nyala kecuali duniaDamai.

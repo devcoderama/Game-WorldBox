@@ -32,6 +32,7 @@ function inspect(cx: number, cy: number): void {
       '<br>&nbsp;&nbsp;Usia ' + Math.floor(ne.age) + ' th (' + ageStage(ne) + ') · HP ' + Math.ceil(ne.hp) + '/' + ne.maxHp + ' · lapar ' + Math.round(ne.hunger) +
       (ne.traits.length ? '<br>&nbsp;&nbsp;Sifat: ' + ne.traits.map(function(tr){ return TRAIT_NAME[tr]; }).join(', ') : '') +
       (ne.job !== 'takada' ? '<br>&nbsp;&nbsp;Pekerjaan: ' + ne.job : '') +
+      (ne.role ? roleInspectHtml(ne) : '') +
       (lang ? '<br>&nbsp;&nbsp;Bahasa: ' + lang.name : '') +
       (rel ? '<br>&nbsp;&nbsp;Iman: ' + rel.symbol + ' ' + rel.name : '') +
       (ne.sickId > 0 ? '<br>&nbsp;&nbsp;<b style="color:#e0483e">🦠 Sakit: ' + DISEASES[ne.sickId].name + '</b>' : '') +

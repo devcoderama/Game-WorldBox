@@ -19,6 +19,9 @@ function combatDamageMult(att: Entity, def: Entity): number {
   var dt2 = tileAt(Math.round(def.x), Math.round(def.y));
   if (dt2 === FOREST || dt2 === MOUNT) m *= 0.85; // pertahanan medan
   if (hasTrait(att, 'kuat')) m *= 1.2;
+  // FASE 10: pengali serang role penyerang (statMod ROLE_DEFS) — hanya
+  // saat saklar role menyala; tanpa role pengalinya tepat 1 (ekuivalen).
+  if (WORLD_LAWS.roles && att.role) { var rdef = roleDefOf(att.role); if (rdef) m *= rdef.statMod.serang; }
   // ajaran Perang Suci: +15% lawan beda iman
   if (av && dv && av.religionId >= 0 && dv.religionId >= 0 && av.religionId !== dv.religionId) {
     var rel = religionById(av.religionId);

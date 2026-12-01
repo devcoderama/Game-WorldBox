@@ -199,6 +199,9 @@ function stepEntity(e, dt) {
             }
             if (target.hp <= 0 && !target.dead) {
                 target.dead = true;
+                // FASE 10: perbuatan nyata — pemegang role yang menumbangkan musuh dapat XP role
+                if (WORLD_LAWS.roles)
+                    onRoleKillCredit(e);
                 // catat korban perang untuk kelelahan & moral (Fase 5)
                 if (e.village >= 0 && target.village >= 0) {
                     var ev2 = villageById(e.village), tv2 = villageById(target.village);
@@ -320,6 +323,7 @@ function onYearTick() {
     tickNatureYearly();
     tickEconomyYearly();
     tickKingdomsYearly();
+    tickRolesYearly(); // FASE 10: sesudah suksesi & ekonomi — penguasa baru langsung berperan, gaji dibayar dari kas terkini
     tickLanguagesYearly();
     tickReligionYearly();
     tickCultureYearly();
@@ -340,6 +344,7 @@ function stepWorld(dt) {
             var d = entities[j];
             if (rngChance(0.10))
                 addLog('💀 Seekor ' + SPECIES[d.sp].name.toLowerCase() + ' mati ' + (d.age >= d.maxAge ? 'karena usia tua' : 'di alam liar') + '.');
+            cleanupRoleOnDeath(d); // FASE 10: pemegang role yang mati dibersihkan (tanpa RNG)
             entities.splice(j, 1);
             markVillagePopDirty();
         }

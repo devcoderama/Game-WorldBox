@@ -113,6 +113,9 @@ interface Entity {
   mana: number;           // mana saat ini (role gaib)
   manaMax: number;        // mana maksimum (bakat sihir ras × tingkat)
   abilityCd: Record<string, number>; // sisa cooldown per AbilityId, dalam TAHUN
+  // Fase 10: 3 perbuatan terakhir pemegang role (teks siap tampil untuk
+  // inspeksi; diisi roles.ts lewat addDeed — tanpa undian RNG).
+  deeds: string[];
 }
 
 /* Village dikembangkan menjadi Settlement (Bagian 19) — nama tipe

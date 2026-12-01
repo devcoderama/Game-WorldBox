@@ -43,7 +43,15 @@ const WORLD_RULES = {
     saintMiracleGapYears: 10,
     heroPerPop: 100,
     rulerVacancyMaxYears: 2,
-    minorityLoyaltyPenalty: 10
+    minorityLoyaltyPenalty: 10,
+    // FASE 10: nilai awal sistem role — kalibrasi lewat uji rasio role, ubah di sini saja
+    prajuritRasioPerang: 0.30,
+    roleBobotNihil: 6,
+    roleXpBunuh: 25,
+    roleXpTugas: 6,
+    rolePromosiPeluang: 0.5,
+    roleDesersiPeluang: 0.25,
+    roleLoyalitasKasKosong: 6
 };
 const WORLD_LAWS = {
     aging: true,

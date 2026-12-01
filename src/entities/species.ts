@@ -72,7 +72,8 @@ function spawnCritter(sp: SpeciesId, x: number, y: number, age?: number): Entity
     grazeMult: 1,
     // Fase 8: fondasi role — konstanta, SENGAJA tanpa undian RNG agar
     // urutan RNG (dan hash dunia) tidak bergeser dari baseline.
-    role: '', roleTier: 0, roleXp: 0, mana: 0, manaMax: 0, abilityCd: {}
+    role: '', roleTier: 0, roleXp: 0, mana: 0, manaMax: 0, abilityCd: {},
+    deeds: [] // Fase 10: riwayat perbuatan role (diisi roles.ts, tanpa RNG)
   };
   if (cfg.build) e.name = genPersonName(sp, -1);
   entities.push(e);

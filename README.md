@@ -86,7 +86,7 @@ sembarangan.
 │   ├── entities/
 │   │   ├── species.ts      # Config 11 spesies + state global & fungsi spawn
 │   │   ├── races.ts        # RACE_DEFS: data ras (9 ras cerdas: 4 lama + 5 baru) — stat, habitat, pemerintahan, bobot role (Fase 8–9)
-│   │   ├── roles.ts        # RoleDef + ROLE_DEFS (masih kosong, diisi Fase 10) (Fase 8)
+│   │   ├── roles.ts        # RoleDef + ROLE_DEFS 44 role (26 umum + 18 khas ras) + penetapan, kuota, promosi, gaji (Fase 8, diisi Fase 10)
 │   │   ├── abilities.ts    # AbilityDef + ABILITY_DEFS (masih kosong, diisi Fase 11) (Fase 8)
 │   │   ├── life.ts         # Siklus hidup: jenis kelamin, kehamilan, sifat, pekerjaan, kecepatan medan (Fase 1–2)
 │   │   └── villages.ts     # Sistem desa: pendirian, ekspansi rumah, keruntuhan → permukiman bertingkat (Fase 3)
@@ -427,6 +427,134 @@ paralel.
   simpan–muat (kelanjutan menyimpang dari run lurus) **terbukti bukan
   regresi** — terukur bit-per-bit sama seperti di Fase 8. Visual sprite
   ras baru di zoom 1×/3,5×/7× dan uji HP asli **tidak diuji**.
+
+## Ras & Role — Fase 10 (sistem role: penetapan, kuota, promosi)
+
+Fase 10 menghidupkan sistem role di atas fondasi Fase 8/9. Role adalah
+**lapisan peran khusus di atas pekerjaan sipil** (`life.ts`/
+`economy.ts` tidak diduplikasi): satu makhluk cerdas memegang paling
+banyak satu role; hewan tidak pernah punya role.
+
+- **`entities/roles.ts` — diisi penuh (47 → 720 baris):**
+  - `ROLE_DEFS`: **44 role** — 26 umum dari daftar spek 6.2
+    (penguasa: Raja, Bangsawan, Penasihat, Panglima; militer:
+    Prajurit, Pemanah, Ksatria, Berserker, Pengawal; gaib: Penyihir,
+    Penyihir Agung, Druid, Penyihir Hitam, Alkemis; religi: Pendeta,
+    Santo, Nabi, Inkuisitor; bayangan: Pembunuh Bayaran, Pencuri,
+    Mata-mata, Bandit; legenda: Pahlawan, Tiran; budaya: Pujangga,
+    Pandai Besi) + 18 khas per ras spek 6.4. Tiap def: kelas, syarat
+    (umur/teknologi/permukiman/sifat/ras), kuota, `statMod`, gaji,
+    jalur `naikDari`, daftar kemampuan (efeknya Fase 11), ikon.
+  - **Penetapan** (`assignRoles`, tahunan): kandidat dewasa tanpa
+    role diundi berbobot — bobot ras (`RACE_DEFS.bobotRole`, matriks
+    6.3) × sifat cocok (×1,8; penakut ×0,3 untuk militer) × kebutuhan
+    (militer ×2 saat kerajaan berperang) — melawan bobot "tetap tanpa
+    role" (`roleBobotNihil`), dengan **kuota keras** yang dicek
+    sebelum pemberian. Role ber-`naikDari` tidak pernah diundi (hanya
+    lewat promosi); santo, nabi, pahlawan, tiran adalah role peristiwa
+    (Fase 12) — definisi & kuotanya ada, penetapannya belum.
+  - **Kuota** (`roleQuotaLimit`): rasio populasi per kerajaan
+    (Prajurit 15%, saat perang 30%; Pemanah 6%; Ksatria 2%; Penyihir
+    2%; Pendeta ≤3% **dan** maks 1 per desa ≥12 warga; Pembunuh/
+    Mata-mata/Inkuisitor 0,5%; Bangsawan 3%; dst.), maks per kerajaan
+    (Penasihat 2, Pengawal 4, Penyihir Agung 1), Panglima 1 per ±40
+    pemegang peran militer. Ada **pemangkasan tahunan**
+    (`trimRolesToQuota`, demobilisasi tingkat terendah dulu) supaya
+    batas tidak terlampaui di akhir tahun mana pun — permukiman bisa
+    berpindah kerajaan (penaklukan) atau kerajaannya runtuh.
+  - **Penguasa** (`syncRulerRoles`): role penguasa mengikuti
+    `rulerName` dari sistem suksesi `kingdoms.ts` yang sudah ada —
+    tepat 1 per kerajaan; Goblin memakai `rajaGoblin`, Lupin `alfa`,
+    Drakon `tetuaNaga`, ras lain `raja` (nama tampil = gelar ras;
+    manusia betina tampil "Ratu"). Kerajaan baru langsung memberi
+    role ke pendirinya (hook di `formKingdom`).
+  - **Promosi**: XP dari perbuatan nyata — menumbangkan musuh
+    (`roleXpBunuh` 25 untuk militer) + XP tugas tahunan
+    (`roleXpTugas` 6); naik tingkat 1–5 per `roleXpPerTier` (100).
+    Pemegang tingkat ≥4 (Penyihir Agung: 5) bisa **promosi jalur** ke
+    role penerus (`naikDari`): Prajurit→Ksatria→Panglima (→Panglima
+    Perang Orc), Penyihir→Penyihir Agung/Dukun, Pemanah→Pemanah Agung,
+    Pandai Besi→Penambang/Pandai Besi Agung, Pencuri→Pencuri Ulung,
+    Alkemis→Peledak, Pembunuh→Bayangan, Penyihir Hitam→Pemintal
+    Kutukan, Ksatria saleh Manusia→Paladin. Tingkat terbawa −2.
+  - **Gaji** (`payRoleWages`): kelas penguasa & militer digaji dari
+    kas kerajaan (gaji dasar × bonus tingkat), dibayar agregat ke
+    dompet desa asal pemegang — **memindahkan** uang, bukan mencetak.
+    Hanya di era mata uang (kerajaan barter belum membayar, sama
+    seperti upah pekerjaan). Kas kurang → dibayar proporsional,
+    loyalitas semua permukiman −6, militer tak terbayar berpeluang
+    desersi 25%/tahun. Saklar `roleWages` MATI = role gratis.
+  - **Pembersihan mati** (`cleanupRoleOnDeath`, dipanggil loop
+    kematian `simulation.ts`): semua hitungan role diturunkan dari
+    entity hidup (tidak ada registry terpisah), jadi pemegang mati
+    tidak pernah tertinggal terdaftar; kematian penguasa/legenda
+    masuk kronik kategori baru `peran`.
+  - **Mana**: role gaib mendapat `manaMax` = (dasar + per tingkat) ×
+    bakat sihir ras, regenerasi tahunan; cooldown `abilityCd` menua
+    tiap tahun. Efek kemampuannya sendiri Fase 11.
+- `core/types.ts` — `Entity.deeds`: 3 perbuatan terakhir pemegang
+  role (teks siap tampil; diisi tanpa RNG). `core/save.ts` — versi
+  simpanan **2 → 3**; simpanan v1 & v2 tetap termuat (field baru
+  diisi default). `core/rules.ts` — 7 angka Fase 10 di `WORLD_RULES`
+  (rasio prajurit perang, bobot nihil, XP bunuh/tugas, peluang
+  promosi & desersi, penalti loyalitas kas kosong).
+- `society/diplomacy.ts` — `combatDamageMult` mengalikan
+  `statMod.serang` role penyerang (hanya saat saklar `roles` menyala;
+  tanpa role pengalinya tepat 1). `statMod.hp/kecepatan` tercatat di
+  def, penerapannya menyusul Fase 11 bersama kemampuan.
+- `render/` — penanda role: cincin tipis di titik peta jauh (emas =
+  penguasa, putih = santo, merah = panglima), kotak warna kelas di
+  zoom menengah, glyph piksel 5×5 per kelas di atas kepala pada
+  sprite detail (digambar dari piksel, bukan emoji).
+- `ui/ui.ts` — inspeksi individu menampilkan blok role: nama & kelas,
+  tingkat, pengalaman, mana (bila ada), daftar kemampuan + sisa
+  cooldown, gaji & sumbernya, atasan/pasukan (diturunkan, tanpa
+  menyimpan referensi entity), dan 3 perbuatan terakhir.
+- `tsconfig.json` & `index.html` **tidak berubah** — tidak ada modul
+  baru; `roles.ts` sudah terdaftar sejak Fase 8.
+- **Hasil uji Fase 10** (harness headless Node `tools/role-test.js` +
+  `tools/race-test.js` + `tools/sim-test.js`, VM uji — bukan HP asli):
+  compile `tsc` 5.9.3 `--strict` 0 error (catatan: tsc 5.9.3
+  dipakai builder saat uji; sinkronisasi proyek memverifikasi ulang
+  dengan 5.6.3); `node --check` semua file `js/` lolos; compile
+  ulang identik byte-per-byte; server lokal 83 file HTTP 200;
+  `ROLE_DEFS` = 44 role. **Ekuivalensi:** semua saklar baru MATI
+  (`newRaces`, `raceRelations`, `roles`) → seed 12345/60 thn hash
+  **1133676865**, pop **849** — identik baseline Fase 8.
+  **Determinisme role aktif:** seed 12345/60 thn 2× jalan → hash
+  **16144341**, pop **850**; 342 pemegang role di 7 kerajaan
+  (prajurit 132, pemanah 41, pengawal 27, bangsawan 24, bandit 19,
+  penasihat 8, penyihir 13, ksatria 2, raja 7, dst.); tingkat
+  maksimum tercapai: prajurit & penasihat tingkat 5. **Kuota &
+  penguasa:** seed 12345 & 777, 60 tahun, role aktif → **0
+  pelanggaran kuota**, **tepat 1 role penguasa bernama benar per
+  kerajaan hidup**, **0 pemegang mati**, **0 NaN**. **Saklar `roles`
+  MATI** sejak awal → 0 pemegang role sesudah 60 tahun.
+  **Simpan–muat:** simpanan v3 termuat dengan state tepat sesudah
+  muat identik (seed 777: hash −421433329, 113 pemegang role ikut
+  termuat); simpanan lama v1 & v2 termuat, field terisi default,
+  simulasi lanjut normal. **Gaji & invarian uang:** selisih invarian
+  seed 12345/60 thn = **271,98** dengan gaji role NYALA dan **persis
+  sama 271,98** dengan `roleWages` MATI — gaji role terbukti **tidak
+  menyumbang** penyimpangan invarian sama sekali. **Performa:**
+  overhead langsung `tickRolesYearly` ≈0,5%; A/B pop-800: role
+  NYALA 5,17 ms/step vs MATI 4,07 ms/step (selisih didominasi
+  divergensi lintasan dunia, bukan overhead kode role).
+- **Catatan jujur:** kelanjutan simpan→muat masih menyimpang di
+  skenario seed 777 (lurus hash 2079889479 vs lanjut 893761909, pop
+  sama 850) — utang lama yang sama seperti tercatat Fase 8/9; state
+  role sendiri murni di entity & ikut tersimpan penuh; tetap jatah
+  Fase 12 (kriteria 12.5). Invarian uang masih menyimpang dari
+  ekonomi lama — bukan dari gaji role (terbukti 0 kontribusi), tetap
+  utang Fase 12 (kriteria 12.4). Role peristiwa (Santo, Nabi,
+  Pahlawan, Tiran), kemampuan aktif, kontrak pembunuhan, istana &
+  dekrit, persepuluhan pendeta, dan panel "🎭 Ras & Peran" + filter
+  kronik `peran` adalah Fase 11–13 — di Fase 10 role-role itu baru
+  terdefinisi. `statMod.hp` & `statMod.kecepatan` belum diterapkan
+  (baru `statMod.serang` di jalur tempur) — menyusul Fase 11.
+  Penanda role terverifikasi dari kode dan muat penuh headless;
+  keterbacaan visual di zoom 1×/3,5×/7× dan uji HP asli **tidak
+  diuji** — hanya bisa dinilai pemilik repo.
 
 ## Cara edit & compile ulang
 

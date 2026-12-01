@@ -12,9 +12,10 @@
 // ============================================================
 
 /* Versi skema simpanan. v2 (Fase 8): entity membawa field role
-   (role, roleTier, roleXp, mana, manaMax, abilityCd). Simpanan v1
-   tetap diterima — field baru diisi default saat muat. */
-const SAVE_VERSION: number = 2;
+   (role, roleTier, roleXp, mana, manaMax, abilityCd). v3 (Fase 10):
+   entity membawa deeds (3 perbuatan terakhir pemegang role).
+   Simpanan v1 & v2 tetap diterima — field baru diisi default. */
+const SAVE_VERSION: number = 3;
 let quickSave: string = '';
 
 function serializeWorld(): string {
@@ -44,7 +45,8 @@ function serializeWorld(): string {
         sex: e.sex, preg: e.preg, traits: e.traits, name: e.name, clanId: e.clanId, job: e.job,
         sickId: e.sickId, sickPhase: e.sickPhase, sickT: e.sickT, sickWillDie: e.sickWillDie, immuneT: e.immuneT,
         grazeMult: e.grazeMult,
-        role: e.role, roleTier: e.roleTier, roleXp: e.roleXp, mana: e.mana, manaMax: e.manaMax, abilityCd: e.abilityCd
+        role: e.role, roleTier: e.roleTier, roleXp: e.roleXp, mana: e.mana, manaMax: e.manaMax, abilityCd: e.abilityCd,
+        deeds: e.deeds
       };
     }),
     villages: villages,
@@ -100,7 +102,7 @@ function applySave(json: string): boolean {
   var data: any;
   try { data = JSON.parse(json); } catch (err) { addLog('⚠️ File simpanan <b>rusak</b> — bukan JSON yang valid. Muat dibatalkan.', 'umum'); return false; }
   data = sanitizeSaveStrings(data, 0);
-  if (!data || (data.version !== SAVE_VERSION && data.version !== 1) || !Array.isArray(data.tiles) || data.tiles.length !== TW * TH || !Array.isArray(data.entities)) {
+  if (!data || (data.version !== SAVE_VERSION && data.version !== 1 && data.version !== 2) || !Array.isArray(data.tiles) || data.tiles.length !== TW * TH || !Array.isArray(data.entities)) {
     addLog('⚠️ File simpanan <b>tidak cocok</b> (versi skema / ukuran dunia berbeda). Muat dibatalkan.', 'umum');
     return false;
   }
@@ -126,6 +128,9 @@ function applySave(json: string): boolean {
     if (typeof e.mana !== 'number') e.mana = 0;
     if (typeof e.manaMax !== 'number') e.manaMax = 0;
     if (!e.abilityCd || typeof e.abilityCd !== 'object' || Array.isArray(e.abilityCd)) e.abilityCd = {};
+    // Simpanan v1/v2 (sebelum Fase 10) tidak punya deeds — isi default.
+    if (!Array.isArray(e.deeds)) e.deeds = [];
+    else e.deeds = e.deeds.filter(function (d) { return typeof d === 'string'; }).slice(0, 3);
     entities.push(e);
     everLivedSpecies.add(e.sp);
   });

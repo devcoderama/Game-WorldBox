@@ -519,6 +519,18 @@ function drawBubbles(g: CanvasRenderingContext2D, nowMs: number): void {
   }
 }
 
+/* FASE 10: glyph penanda role 5×5 per kelas (digambar piksel seperti
+   ikon gelembung status — konsisten di semua perangkat, tanpa emoji). */
+const ROLE_GLYPHS: Record<RoleClass, string[]> = {
+  penguasa: ['X.X.X', 'XXXXX', 'XXXXX', '.XXX.', '.....'],
+  militer: ['..X..', '..X..', '..X..', '.XXX.', '..X..'],
+  gaib: ['..X..', '.XXX.', 'XXXXX', '.XXX.', '..X..'],
+  religi: ['..X..', '..X..', '.XXX.', '..X..', '..X..'],
+  bayangan: ['X....', '.X...', '..X..', '...X.', '...XX'],
+  legenda: ['.X.X.', '..X..', 'XXXXX', '..X..', '.X.X.'],
+  budaya: ['...XX', '...X.', '...X.', '.XX..', 'XX...']
+};
+
 /* ---------------- Gambar satu makhluk animasi (LOD 2) ----------------
    Menggantikan gambar blok lama di jalur y-sort: memilih sprite &
    frame dari status simulasi saat ini juga. */
@@ -616,6 +628,22 @@ function drawCreatureAnim(g: CanvasRenderingContext2D, e: Entity, nowMs: number)
     g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(Math.round(px - 3.5), Math.round(dy - 2.5), 7, 1.8);
     g.fillStyle = e.hp < e.maxHp * 0.28 ? '#e0483e' : '#e9b949';
     g.fillRect(Math.round(px - 3.5), Math.round(dy - 2.5), 7 * clamp(e.hp / e.maxHp, 0, 1), 1.8);
+  }
+  // FASE 10: penanda role — glyph piksel 5×5 warna kelas di atas kepala
+  // (mahkota penguasa, pedang militer, bintang gaib, palang religi,
+  // belati bayangan, bintang legenda, nada budaya), gaya gelembung status.
+  if (e.role) {
+    var rdef2 = roleDefOf(e.role);
+    if (rdef2) {
+      var glyph = ROLE_GLYPHS[rdef2.kelas];
+      var gx = Math.round(px - 2.5), gy = Math.round(dy - 7);
+      g.fillStyle = 'rgba(10,14,10,.5)';
+      for (var gyi = 0; gyi < 5; gyi++) for (var gxi = 0; gxi < 5; gxi++)
+        if (glyph[gyi].charAt(gxi) === 'X') g.fillRect(gx + gxi + 0.7, gy + gyi + 0.7, 1, 1);
+      g.fillStyle = ROLE_CLASS_COLOR[rdef2.kelas];
+      for (var gyj = 0; gyj < 5; gyj++) for (var gxj = 0; gxj < 5; gxj++)
+        if (glyph[gyj].charAt(gxj) === 'X') g.fillRect(gx + gxj, gy + gyj, 1, 1);
+    }
   }
   // debu langkah di pasir
   if (walking && !swimming && myTile === SAND && !REDUCED_MOTION && fxActiveCount < 185 && Math.random() < 0.12) {
