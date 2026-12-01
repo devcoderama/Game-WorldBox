@@ -119,6 +119,79 @@
         max-width:calc(100% - 24px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
       }
       .stage .badge b{ color:var(--gold); }
+
+      /* ---------- Zoom camera ---------- */
+      canvas#world{ image-rendering:auto; }
+      .stage.is-detail canvas#world{ image-rendering:pixelated; }
+      .stage.is-zoomed canvas#world{ cursor:grab; }
+      .stage.is-panning canvas#world{ cursor:grabbing !important; }
+      .stage.is-zoomed .badge{ bottom:132px; }
+      .zoom-ui{
+        position:absolute; top:10px; right:10px; z-index:5; line-height:1;
+        display:flex; align-items:center; gap:5px;
+        background:rgba(10,16,12,.82); backdrop-filter:blur(6px);
+        border:1px solid rgba(255,255,255,.16); border-radius:999px; padding:5px 6px;
+      }
+      .zoom-ui button{
+        cursor:pointer; font:inherit; font-size:14px; font-weight:800; color:#eaf5ec;
+        background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.14);
+        border-radius:999px; min-width:32px; min-height:32px; padding:4px 9px;
+      }
+      .zoom-ui button:hover{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
+      .zoom-ui #zoomPct{ color:#fff; font-size:12.5px; font-weight:800; min-width:46px; text-align:center; font-variant-numeric:tabular-nums; }
+      .zoom-mode-chip{
+        position:absolute; top:10px; left:10px; z-index:5; line-height:1.3; pointer-events:none;
+        background:rgba(10,16,12,.82); color:#eaf5ec; backdrop-filter:blur(6px);
+        font-size:12px; font-weight:800; padding:7px 11px; border-radius:999px;
+      }
+      .zoom-mode-chip b{ color:var(--gold); }
+      input[type="range"].zoom-range{ width:130px; accent-color:var(--gold); cursor:pointer; }
+
+      /* ---------- Bottom god-toolbar (muncul saat zoom) ---------- */
+      .zoom-dock{
+        position:absolute; left:0; right:0; bottom:0; z-index:6; line-height:1.25;
+        background:linear-gradient(180deg,#454d3c,#333b2d);
+        border-top:3px solid #20261e;
+        box-shadow:0 -12px 30px rgba(0,0,0,.45);
+        transform:translateY(110%); transition:transform .28s ease;
+        padding:0 8px 8px;
+      }
+      .stage.is-zoomed .zoom-dock{ transform:translateY(0); }
+      .dock-tabs{ display:flex; align-items:flex-end; gap:4px; flex-wrap:wrap; margin-top:-14px; }
+      .dock-tab{
+        cursor:pointer; font:inherit; font-size:12px; font-weight:800; color:#dfe8d8;
+        background:#2b3325; border:1px solid #20261e; border-bottom:none;
+        border-radius:9px 9px 0 0; padding:7px 12px 9px;
+      }
+      .dock-tab.active{ background:#454d3c; color:#fff; box-shadow:inset 0 2px 0 var(--gold); }
+      .dock-current{ margin-left:auto; font-size:12px; color:#cfe0c6; font-weight:700; padding-bottom:4px; }
+      .dock-current b{ color:#fff; }
+      .dock-exit{
+        cursor:pointer; font:inherit; font-size:12px; font-weight:800;
+        background:#b03a2e; color:#fff; border:1px solid #7e2a21; border-radius:8px; padding:6px 10px; margin-bottom:2px;
+      }
+      .dock-tools{
+        display:flex; gap:6px; overflow-x:auto; padding:8px 2px 4px;
+        scrollbar-width:thin; scrollbar-color:#20261e transparent;
+      }
+      .dock-tool{
+        flex:0 0 auto; width:62px; cursor:pointer; font:inherit;
+        display:flex; flex-direction:column; align-items:center; gap:3px;
+        background:#232a1f; color:#eef5ee; border:2px solid #171d14; border-radius:10px;
+        padding:7px 2px 6px; font-size:10px; font-weight:700; line-height:1.15; text-align:center;
+      }
+      .dock-tool .ic{ font-size:22px; line-height:1.1; }
+      .dock-tool:hover{ border-color:#8fa383; }
+      .dock-tool.active{ background:var(--gold); color:var(--gold-ink); border-color:#8a6410; }
+      .dock-tool[hidden]{ display:none; }
+      .dock-foot{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding-top:5px; }
+      .dock-foot .lbl{ font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#aebfa4; }
+      .dock-foot button{
+        cursor:pointer; font:inherit; font-size:11.5px; font-weight:800;
+        background:#232a1f; color:#eef5ee; border:1.5px solid #171d14; border-radius:8px; padding:5px 9px;
+      }
+      .dock-foot button.active{ background:var(--gold); color:var(--gold-ink); border-color:#8a6410; }
+      .dock-foot .dock-hint{ margin-left:auto; font-size:11px; color:#aebfa4; font-weight:600; }
       .controls{
         display:flex; flex-wrap:wrap; gap:10px; align-items:center;
         background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:10px 12px; box-shadow:var(--shadow);
@@ -197,7 +270,7 @@
           <div class="globe" aria-hidden="true">🌍</div>
           <div>
             <h1>WorldBox Mini</h1>
-            <p>Game dewa dunia — bentuk bumi, ciptakan peradaban, atau hancurkan semuanya. Ditulis dengan <b>TypeScript modular</b>: satu folder &amp; file per sistem, seperti framework.</p>
+            <p>Game dewa dunia — bentuk bumi, ciptakan peradaban, atau hancurkan semuanya. <b>Zoom peta sampai dekat</b> buat lihat dunia jadi blok-blok ala Minecraft. Ditulis dengan <b>TypeScript modular</b>: satu folder &amp; file per sistem, seperti framework.</p>
           </div>
         </div>
         <div class="stats" aria-live="polite">
@@ -205,6 +278,7 @@
           <div class="stat"><span>👥 Populasi</span><b id="statPop">0</b></div>
           <div class="stat"><span>🏘️ Desa</span><b id="statVillage">0</b></div>
           <div class="stat"><span>⚡ Status</span><b id="statSpeed">Jalan 1×</b></div>
+          <div class="stat"><span>🔍 Zoom</span><b id="statZoom">100% · Peta</b></div>
           <div class="stat"><span>🧩 Engine</span><b>TypeScript · 12 modul</b></div>
         </div>
       </header>
@@ -230,9 +304,39 @@
 
         <!-- Stage -->
         <div class="stage-col">
-          <div class="stage">
+          <div class="stage" id="stageBox">
             <canvas id="world" width="1152" height="768"></canvas>
+            <div class="zoom-mode-chip" id="zoomModeChip">🗺️ <b>Peta Jauh</b> — scroll / cubit buat zoom</div>
+            <div class="zoom-ui" aria-label="Kontrol zoom peta">
+              <button type="button" id="btnZoomOut" title="Zoom out">−</button>
+              <span id="zoomPct">100%</span>
+              <button type="button" id="btnZoomIn" title="Zoom in — makin dekat makin blok ala Minecraft">+</button>
+              <button type="button" id="btnZoomReset" title="Kembali lihat seluruh peta">⟲ Penuh</button>
+            </div>
             <div class="badge" id="stageBadge">Pilih alat di panel, lalu <b>klik / seret</b> di dunia untuk menggunakannya.</div>
+            <!-- Toolbar dewa ala WorldBox: meluncur dari bawah peta HANYA saat peta di-zoom -->
+            <div class="zoom-dock" id="zoomDock" aria-hidden="true">
+              <div class="dock-tabs">
+                <button type="button" class="dock-tab active" data-dockcat="all">Semua</button>
+                <button type="button" class="dock-tab" data-dockcat="terrain">⛰️ Alam</button>
+                <button type="button" class="dock-tab" data-dockcat="life">🐾 Kehidupan</button>
+                <button type="button" class="dock-tab" data-dockcat="power">⚡ Kekuatan Dewa</button>
+                <span class="dock-current">Alat aktif: <b id="dockToolName">🧑 Manusia</b></span>
+                <button type="button" class="dock-exit" id="btnExitZoom">✕ Keluar Zoom</button>
+              </div>
+              <div class="dock-tools" id="dockTools" aria-label="Pilihan alam, kehidupan, dan kekuatan dewa"></div>
+              <div class="dock-foot">
+                <span class="lbl">Kuas</span>
+                <button type="button" class="dock-brush" data-brush="0">Kecil</button>
+                <button type="button" class="dock-brush active" data-brush="1">Sedang</button>
+                <button type="button" class="dock-brush" data-brush="2">Besar</button>
+                <button type="button" class="dock-brush" data-brush="4">Raksasa</button>
+                <span class="lbl" style="margin-left:8px">Tangan</span>
+                <button type="button" class="mode-btn active" data-mode="paint">🖌️ Lukis</button>
+                <button type="button" class="mode-btn" data-mode="pan">✋ Geser Peta</button>
+                <span class="dock-hint">Cubit / seret 2 jari buat geser &amp; zoom · mode Geser: seret peta pakai 1 jari / mouse</span>
+              </div>
+            </div>
           </div>
           <div class="controls">
             <div class="group">
@@ -241,6 +345,14 @@
               <button type="button" class="ctl-btn speed-btn active" data-speed="1">1×</button>
               <button type="button" class="ctl-btn speed-btn" data-speed="2">2×</button>
               <button type="button" class="ctl-btn speed-btn" data-speed="4">4×</button>
+            </div>
+            <div class="group">
+              <span class="lbl">🔍 Zoom</span>
+              <button type="button" class="ctl-btn" id="btnZoomOut2" title="Zoom out">−</button>
+              <input type="range" class="zoom-range" id="zoomRange" min="100" max="700" step="10" value="100" aria-label="Tingkat zoom peta (100% sampai 700%)" />
+              <button type="button" class="ctl-btn" id="btnZoomIn2" title="Zoom in">+</button>
+              <button type="button" class="mode-btn ctl-btn active" data-mode="paint">🖌️ Lukis</button>
+              <button type="button" class="mode-btn ctl-btn" data-mode="pan">✋ Geser</button>
             </div>
             <div class="spacer"></div>
             <div class="group">
@@ -276,31 +388,54 @@
               <button type="button" class="btn gold" id="btnRegen">🎲 Acak Ulang Bentuk</button>
               <button type="button" class="btn danger" id="btnWipe">☠️ Musnahkan Semua Makhluk</button>
               <h2>🧩 Struktur Kode Modular</h2>
-              <p class="hint">Kode game sekarang dipecah per <b>folder &amp; file</b> seperti framework — gampang dicari, diedit, dan dikembangkan. Sumbernya di <b>src/</b> (TypeScript), hasil compile-nya di <b>js/</b> dengan struktur yang sama persis. Klik nama file buat mengunduh modulnya.</p>
-              <div class="mod-tree" role="tree" aria-label="Struktur folder kode game">
-                <div class="mod-root">📁 src/ <span>— sumber TypeScript</span></div>
+              <p class="hint">Tidak ada lagi satu file raksasa: kode game ini <b>file beneran yang terpisah-pisah</b> — tiap sistem punya <b>folder &amp; file sendiri</b> seperti framework. Sumber TypeScript-nya di <b>src/</b>, hasil compile-nya di <b>js/</b> dengan struktur yang sama persis, dan halaman ini menjalankan file-file <b>js/</b> itu satu per satu. Klik nama file buat mengunduh modulnya.</p>
+              <div class="mod-tree" role="tree" aria-label="Struktur folder sumber TypeScript">
+                <div class="mod-root">📁 src/ <span>— sumber TypeScript (yang diedit)</span></div>
                 <div class="mod-dir">📁 core/</div>
-                <a class="mod-file" href="src/core/types.ts" download>types.ts <span>enum &amp; interface</span></a>
-                <a class="mod-file" href="src/core/utils.ts" download>utils.ts <span>helper &amp; noise</span></a>
+                <a class="mod-file" href="src/core/types.ts" download>types.ts <span>enum &amp; interface · 89 baris</span></a>
+                <a class="mod-file" href="src/core/utils.ts" download>utils.ts <span>helper &amp; noise · 45 baris</span></a>
                 <div class="mod-dir">📁 world/</div>
-                <a class="mod-file" href="src/world/generator.ts" download>generator.ts <span>buat dunia</span></a>
-                <a class="mod-file" href="src/world/tiles.ts" download>tiles.ts <span>gambar medan</span></a>
+                <a class="mod-file" href="src/world/generator.ts" download>generator.ts <span>buat dunia · 57 baris</span></a>
+                <a class="mod-file" href="src/world/tiles.ts" download>tiles.ts <span>gambar medan + kamera zoom · 84 baris</span></a>
                 <div class="mod-dir">📁 entities/</div>
-                <a class="mod-file" href="src/entities/species.ts" download>species.ts <span>6 spesies &amp; spawn</span></a>
-                <a class="mod-file" href="src/entities/villages.ts" download>villages.ts <span>sistem desa</span></a>
+                <a class="mod-file" href="src/entities/species.ts" download>species.ts <span>6 spesies &amp; spawn · 71 baris</span></a>
+                <a class="mod-file" href="src/entities/villages.ts" download>villages.ts <span>sistem desa · 77 baris</span></a>
                 <div class="mod-dir">📁 simulation/</div>
-                <a class="mod-file" href="src/simulation/simulation.ts" download>simulation.ts <span>AI &amp; ekosistem</span></a>
+                <a class="mod-file" href="src/simulation/simulation.ts" download>simulation.ts <span>AI &amp; ekosistem · 195 baris</span></a>
                 <div class="mod-dir">📁 render/</div>
-                <a class="mod-file" href="src/render/renderer.ts" download>renderer.ts <span>gambar canvas</span></a>
+                <a class="mod-file" href="src/render/renderer.ts" download>renderer.ts <span>gambar canvas + mode blok Minecraft · 280 baris</span></a>
                 <div class="mod-dir">📁 tools/</div>
-                <a class="mod-file" href="src/tools/tools.ts" download>tools.ts <span>alat &amp; power dewa</span></a>
+                <a class="mod-file" href="src/tools/tools.ts" download>tools.ts <span>alat &amp; power dewa + toolbar bawah · 186 baris</span></a>
                 <div class="mod-dir">📁 ui/</div>
-                <a class="mod-file" href="src/ui/ui.ts" download>ui.ts <span>kontrol &amp; input</span></a>
-                <a class="mod-file" href="src/ui/stats.ts" download>stats.ts <span>panel statistik</span></a>
-                <a class="mod-file mod-root-file" href="src/main.ts" download>📄 main.ts <span>entry point</span></a>
+                <a class="mod-file" href="src/ui/ui.ts" download>ui.ts <span>kontrol, input &amp; zoom/pan/cubit · 317 baris</span></a>
+                <a class="mod-file" href="src/ui/stats.ts" download>stats.ts <span>panel statistik · 44 baris</span></a>
+                <a class="mod-file mod-root-file" href="src/main.ts" download>📄 main.ts <span>entry point · 34 baris</span></a>
                 <a class="mod-file mod-root-file" href="tsconfig.json" download>📄 tsconfig.json <span>urutan compile</span></a>
+                <a class="mod-file mod-root-file" href="README.md" download>📄 README.md <span>peta struktur proyek</span></a>
               </div>
-              <p class="hint">Cara edit: ubah file <b>.ts</b> di folder sistemnya, lalu compile dengan <code>tsc -p tsconfig.json</code> dari folder <code>assets/</code> — keluarannya masuk ke <b>js/</b> dan langsung dipakai halaman ini. Urutan muat modul diatur di <b>tsconfig.json</b> dan di tag script paling bawah halaman.</p>
+              <div class="mod-tree" role="tree" aria-label="Struktur folder hasil compile JavaScript">
+                <div class="mod-root">📁 js/ <span>— hasil compile (yang dijalankan halaman ini)</span></div>
+                <div class="mod-dir">📁 core/</div>
+                <a class="mod-file" href="js/core/types.js" download>types.js <span>25 baris</span></a>
+                <a class="mod-file" href="js/core/utils.js" download>utils.js <span>54 baris</span></a>
+                <div class="mod-dir">📁 world/</div>
+                <a class="mod-file" href="js/world/generator.js" download>generator.js <span>93 baris</span></a>
+                <a class="mod-file" href="js/world/tiles.js" download>tiles.js <span>127 baris</span></a>
+                <div class="mod-dir">📁 entities/</div>
+                <a class="mod-file" href="js/entities/species.js" download>species.js <span>82 baris</span></a>
+                <a class="mod-file" href="js/entities/villages.js" download>villages.js <span>98 baris</span></a>
+                <div class="mod-dir">📁 simulation/</div>
+                <a class="mod-file" href="js/simulation/simulation.js" download>simulation.js <span>281 baris</span></a>
+                <div class="mod-dir">📁 render/</div>
+                <a class="mod-file" href="js/render/renderer.js" download>renderer.js <span>380 baris</span></a>
+                <div class="mod-dir">📁 tools/</div>
+                <a class="mod-file" href="js/tools/tools.js" download>tools.js <span>277 baris</span></a>
+                <div class="mod-dir">📁 ui/</div>
+                <a class="mod-file" href="js/ui/ui.js" download>ui.js <span>392 baris</span></a>
+                <a class="mod-file" href="js/ui/stats.js" download>stats.js <span>61 baris</span></a>
+                <a class="mod-file mod-root-file" href="js/main.js" download>📄 main.js <span>entry point · 45 baris</span></a>
+              </div>
+              <p class="hint">Cara edit: ubah file <b>.ts</b> di folder sistemnya, lalu compile dengan <code>tsc -p tsconfig.json</code> dari folder <code>assets/</code> — keluarannya masuk ke <b>js/</b> dan langsung dipakai halaman ini. Urutan muat modul (core → world → entities → simulation → render → tools → ui → main) diatur di <b>tsconfig.json</b> dan di tag script paling bawah halaman. Peta lengkap tiap modul ada di <b>README.md</b>.</p>
             </div>
           </div>
         </aside>
@@ -308,7 +443,8 @@
 
       <footer class="note">
         Cara main: ciptakan daratan &amp; hutan, turunkan manusia / elf / orc / dwarf — mereka akan berburu, makan, berkelahi, beranak, dan mendirikan desa sendiri.
-        Gunakan petir, meteor, dan bom dengan bijak… atau tidak. Kamu dewanya. 👑<br />Engine: TypeScript modular (12 file: core · world · entities · simulation · render · tools · ui) + HTML5 Canvas — tanpa install, langsung main di browser.
+        Gunakan petir, meteor, dan bom dengan bijak… atau tidak. Kamu dewanya. 👑<br />
+        🔍 <b>Zoom peta:</b> scroll mouse, cubit 2 jari, tombol +/−, atau geser slider sampai 700% — makin dekat, tile berubah jadi <b>blok-blok kotak ala Minecraft</b> (blok rumput-tanah, pohon balok, rumah &amp; makhluk kotak) dan <b>toolbar Alam · Kehidupan · Kekuatan Dewa muncul di bawah peta</b>, persis kayak di WorldBox. Pakai mode ✋ Geser atau seret 2 jari buat keliling peta pas lagi zoom.<br />Engine: TypeScript modular (12 file: core · world · entities · simulation · render · tools · ui) + HTML5 Canvas — tanpa install, langsung main di browser.
       </footer>
     </div>
 

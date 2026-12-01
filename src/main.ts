@@ -28,5 +28,7 @@ selectTool('manusia');
 generateWorld('kepulauan');
 seedCivilization();
 addLog('👋 Selamat datang, Dewa. Dunia ini milikmu — bentuk, isi, dan awasi peradaban tumbuh.');
+addLog('🔍 Coba <b>zoom peta</b> (scroll / cubit / tombol +) sampai dekat — dunia berubah jadi <b>blok ala Minecraft</b> dan toolbar dewa muncul di bawah peta!');
+refreshZoomUI();
 updateStats();
 requestAnimationFrame(loop);

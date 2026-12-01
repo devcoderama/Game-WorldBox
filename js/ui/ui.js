@@ -61,29 +61,227 @@ function beep(freq, dur, type) {
     catch (err) { /* audio optional */ }
 }
 let painting = false;
-function canvasPos(ev) {
+// ---------- Kamera: zoom & geser peta ----------
+// Koordinat layar -> dunia harus melewati kamera (tengah + zoom), bukan lagi rasio polos.
+let panMode = false, panning = false, lastPanPt = null;
+const activePointers = new Map();
+let pinchInfo = null;
+const stageBox = document.getElementById('stageBox');
+const zoomDock = document.getElementById('zoomDock');
+const zoomPct = document.getElementById('zoomPct');
+const zoomRange = document.getElementById('zoomRange');
+const zoomModeChip = document.getElementById('zoomModeChip');
+const statZoom = document.getElementById('statZoom');
+function clientToCanvasPx(cx, cy) {
     var r = canvas.getBoundingClientRect();
-    var x = Math.floor((ev.clientX - r.left) / r.width * TW);
-    var y = Math.floor((ev.clientY - r.top) / r.height * TH);
-    return { x: clamp(x, 0, TW - 1), y: clamp(y, 0, TH - 1) };
+    return { x: (cx - r.left) / r.width * canvas.width, y: (cy - r.top) / r.height * canvas.height };
 }
+function canvasPxToWorld(px, py) {
+    return { x: camCX + (px - canvas.width / 2) / camZoom, y: camCY + (py - canvas.height / 2) / camZoom };
+}
+function clientToWorld(cx, cy) {
+    var p = clientToCanvasPx(cx, cy);
+    return canvasPxToWorld(p.x, p.y);
+}
+function canvasPos(ev) {
+    var w = clientToWorld(ev.clientX, ev.clientY);
+    return { x: clamp(Math.floor(w.x / CELL), 0, TW - 1), y: clamp(Math.floor(w.y / CELL), 0, TH - 1) };
+}
+function zoomLabel() {
+    if (camZoom < 1.6)
+        return 'Peta';
+    if (camZoom < 2)
+        return 'Dekat';
+    return 'Blok ⛏️';
+}
+function refreshZoomUI() {
+    var pct = Math.round(camZoom * 100);
+    zoomPct.textContent = pct + '%';
+    if (document.activeElement !== zoomRange)
+        zoomRange.value = String(pct);
+    var zoomed = camZoom >= 1.6, detail = isDetailZoom();
+    stageBox.classList.toggle('is-zoomed', zoomed);
+    stageBox.classList.toggle('is-detail', detail);
+    stageBox.classList.toggle('is-panning', panning);
+    zoomDock.setAttribute('aria-hidden', zoomed ? 'false' : 'true');
+    zoomModeChip.innerHTML = detail
+        ? '⛏️ <b>Mode Blok Minecraft</b> — ' + pct + '% · toolbar dewa ada di bawah peta'
+        : (zoomed ? '🔍 <b>Zoom ' + pct + '%</b> — zoom lebih dekat lagi buat mode blok' : '🗺️ <b>Peta Jauh</b> — scroll / cubit buat zoom');
+    statZoom.textContent = pct + '% · ' + zoomLabel();
+}
+function setZoom(z) {
+    camZoom = clamp(z, 1, 7);
+    if (camZoom <= 1.001) {
+        camCX = TW * CELL / 2;
+        camCY = TH * CELL / 2;
+    }
+    clampCam();
+    refreshZoomUI();
+}
+function zoomStep(factor, clientX, clientY) {
+    var focus = (clientX !== undefined && clientY !== undefined) ? clientToWorld(clientX, clientY) : null;
+    // simpan posisi layar fokus dalam koordinat canvas supaya titik itu tetap diam
+    var anchorPx = (clientX !== undefined && clientY !== undefined) ? clientToCanvasPx(clientX, clientY) : { x: canvas.width / 2, y: canvas.height / 2 };
+    var z0 = camZoom;
+    camZoom = clamp(camZoom * factor, 1, 7);
+    if (focus) {
+        camCX = focus.x - (anchorPx.x - canvas.width / 2) / camZoom;
+        camCY = focus.y - (anchorPx.y - canvas.height / 2) / camZoom;
+    }
+    if (camZoom <= 1.001) {
+        camCX = TW * CELL / 2;
+        camCY = TH * CELL / 2;
+    }
+    clampCam();
+    refreshZoomUI();
+    return z0;
+}
+function setPanMode(on) {
+    panMode = on;
+    document.querySelectorAll('.mode-btn').forEach(function (b) { b.classList.toggle('active', (b.dataset.mode === 'pan') === on); });
+    canvas.style.cursor = on ? 'grab' : '';
+}
+document.querySelectorAll('.mode-btn').forEach(function (b) {
+    b.addEventListener('click', function () { setPanMode(b.dataset.mode === 'pan'); });
+});
+function bindZoomButton(id, factor) {
+    var el = document.getElementById(id);
+    if (el)
+        el.addEventListener('click', function () { zoomStep(factor); });
+}
+bindZoomButton('btnZoomIn', 1.45);
+bindZoomButton('btnZoomIn2', 1.45);
+bindZoomButton('btnZoomOut', 1 / 1.45);
+bindZoomButton('btnZoomOut2', 1 / 1.45);
+function resetZoom() {
+    camZoom = 1;
+    camCX = TW * CELL / 2;
+    camCY = TH * CELL / 2;
+    clampCam();
+    refreshZoomUI();
+}
+document.getElementById('btnZoomReset').addEventListener('click', resetZoom);
+document.getElementById('btnExitZoom').addEventListener('click', resetZoom);
+zoomRange.addEventListener('input', function () {
+    var target = parseInt(zoomRange.value, 10) / 100;
+    var c = { x: camCX, y: camCY };
+    camZoom = clamp(target, 1, 7);
+    camCX = c.x;
+    camCY = c.y;
+    if (camZoom <= 1.001) {
+        camCX = TW * CELL / 2;
+        camCY = TH * CELL / 2;
+    }
+    clampCam();
+    refreshZoomUI();
+});
+canvas.addEventListener('wheel', function (ev) {
+    ev.preventDefault();
+    zoomStep(Math.exp(-ev.deltaY * 0.0016), ev.clientX, ev.clientY);
+}, { passive: false });
+canvas.addEventListener('dblclick', function (ev) {
+    ev.preventDefault();
+    zoomStep(ev.shiftKey ? 1 / 1.8 : 1.8, ev.clientX, ev.clientY);
+});
+// ---------- Input pointer: lukis / geser / cubit ----------
 canvas.addEventListener('pointerdown', function (ev) {
     ev.preventDefault();
-    canvas.setPointerCapture(ev.pointerId);
+    try {
+        canvas.setPointerCapture(ev.pointerId);
+    }
+    catch (err) { }
+    activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (activePointers.size === 2) {
+        painting = false;
+        panning = false;
+        var pts = Array.from(activePointers.values());
+        pinchInfo = {
+            dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+            midWorld: clientToWorld((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2),
+            zoom: camZoom
+        };
+        return;
+    }
+    if (panMode || ev.button === 1) {
+        panning = true;
+        lastPanPt = { x: ev.clientX, y: ev.clientY };
+        refreshZoomUI();
+        return;
+    }
     painting = true;
     var p = canvasPos(ev);
     applyTool(p.x, p.y, false);
 });
 canvas.addEventListener('pointermove', function (ev) {
+    if (!activePointers.has(ev.pointerId))
+        return;
+    activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pinchInfo && activePointers.size === 2) {
+        var pts = Array.from(activePointers.values());
+        var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        var midClient = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+        var midPx = clientToCanvasPx(midClient.x, midClient.y);
+        camZoom = clamp(pinchInfo.zoom * (dist / Math.max(20, pinchInfo.dist)), 1, 7);
+        camCX = pinchInfo.midWorld.x - (midPx.x - canvas.width / 2) / camZoom;
+        camCY = pinchInfo.midWorld.y - (midPx.y - canvas.height / 2) / camZoom;
+        if (camZoom <= 1.001) {
+            camCX = TW * CELL / 2;
+            camCY = TH * CELL / 2;
+        }
+        clampCam();
+        refreshZoomUI();
+        return;
+    }
+    if (panning && lastPanPt) {
+        var r = canvas.getBoundingClientRect();
+        var dx = (ev.clientX - lastPanPt.x) / r.width * canvas.width / camZoom;
+        var dy = (ev.clientY - lastPanPt.y) / r.height * canvas.height / camZoom;
+        camCX -= dx;
+        camCY -= dy;
+        lastPanPt = { x: ev.clientX, y: ev.clientY };
+        clampCam();
+        return;
+    }
     if (!painting)
         return;
     var p = canvasPos(ev);
     applyTool(p.x, p.y, true);
 });
+function endPointer(ev) {
+    activePointers.delete(ev.pointerId);
+    if (activePointers.size < 2)
+        pinchInfo = null;
+    if (activePointers.size === 0) {
+        painting = false;
+        panning = false;
+        lastPanPt = null;
+        refreshZoomUI();
+    }
+}
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) {
-    canvas.addEventListener(name, function () { painting = false; });
+    canvas.addEventListener(name, endPointer);
 });
 canvas.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+// tab kategori di toolbar bawah: Semua / Alam / Kehidupan / Kekuatan Dewa
+document.querySelectorAll('.dock-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+        document.querySelectorAll('.dock-tab').forEach(function (x) { x.classList.toggle('active', x === tab); });
+        var cat = tab.dataset.dockcat;
+        document.querySelectorAll('.dock-tool').forEach(function (d) {
+            d.hidden = !(cat === 'all' || d.dataset.cat === cat);
+        });
+    });
+});
+// kuas: panel kiri & toolbar bawah selalu sinkron
+function setBrush(r) {
+    brushR = r;
+    document.querySelectorAll('#brushSeg button, .dock-brush').forEach(function (x) {
+        x.classList.toggle('active', parseInt(x.dataset.brush || '1', 10) === r);
+    });
+}
+document.querySelectorAll('.dock-brush').forEach(function (b) {
+    b.addEventListener('click', function () { setBrush(parseInt(b.dataset.brush || '1', 10)); });
+});
 let paused = false, speed = 1;
 const statYear = document.getElementById('statYear'), statPop = document.getElementById('statPop'), statVillage = document.getElementById('statVillage'), statSpeed = document.getElementById('statSpeed');
 const btnPause = document.getElementById('btnPause');
@@ -102,20 +300,19 @@ document.querySelectorAll('.speed-btn').forEach(function (b) {
     });
 });
 document.querySelectorAll('#brushSeg button').forEach(function (b) {
-    b.addEventListener('click', function () {
-        brushR = parseInt(b.dataset.brush || '1', 10);
-        document.querySelectorAll('#brushSeg button').forEach(function (x) { x.classList.toggle('active', x === b); });
-    });
+    b.addEventListener('click', function () { setBrush(parseInt(b.dataset.brush || '1', 10)); });
 });
 document.querySelectorAll('[data-gen]').forEach(function (b) {
     b.addEventListener('click', function () {
         generateWorld(b.dataset.gen);
         seedCivilization();
+        resetZoom();
     });
 });
 document.getElementById('btnRegen').addEventListener('click', function () {
     generateWorld(lastPreset);
     seedCivilization();
+    resetZoom();
 });
 document.getElementById('btnWipe').addEventListener('click', function () {
     entities.length = 0;
@@ -134,6 +331,30 @@ document.addEventListener('keydown', function (ev) {
     if (ev.code === 'Space' && ev.target === document.body) {
         ev.preventDefault();
         setPaused(!paused);
+    }
+    if (ev.target !== document.body)
+        return;
+    if (ev.key === '+' || ev.key === '=')
+        zoomStep(1.3);
+    else if (ev.key === '-')
+        zoomStep(1 / 1.3);
+    else if (ev.key === '0')
+        resetZoom();
+    else if (ev.key === 'ArrowLeft') {
+        camCX -= 40 / camZoom;
+        clampCam();
+    }
+    else if (ev.key === 'ArrowRight') {
+        camCX += 40 / camZoom;
+        clampCam();
+    }
+    else if (ev.key === 'ArrowUp') {
+        camCY -= 40 / camZoom;
+        clampCam();
+    }
+    else if (ev.key === 'ArrowDown') {
+        camCY += 40 / camZoom;
+        clampCam();
     }
 });
 function seedCivilization(announce) {

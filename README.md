@@ -24,6 +24,11 @@ jadi server lokal di atas lebih aman).
 Tombol `🏛️ Lahirkan Peradaban` menumbuhkan peradaban pertama,
 `⏸️ / 1× / 2× / 4×` mengatur kecepatan waktu,
 `📸 Simpan Gambar` mengunduh dunia sebagai PNG.
+**Zoom:** scroll mouse / cubit 2 jari / klik ganda / tombol `+` `−` / slider
+Zoom / tombol keyboard `+` `−` `0` — zoom 100%–700%. Di zoom ≥200% dunia
+berubah jadi blok kotak ala Minecraft, dan di zoom ≥160% toolbar dewa
+(Alam / Kehidupan / Kekuatan Dewa) muncul di bawah peta; geser peta dengan
+mode ✋ Geser, seret 2 jari, atau tombol panah.
 
 ## Struktur kode — modular seperti framework
 
@@ -45,18 +50,18 @@ sembarangan.
 │   │   └── utils.ts        # Konstanta dunia (grid, tile), state tile, helper & noise
 │   ├── world/
 │   │   ├── generator.ts    # Generator dunia prosedural: Kepulauan, Benua, Pangaea, Dataran
-│   │   └── tiles.ts        # Layer tile offscreen: warna medan, pohon, gunung, ombak, bekas api
+│   │   └── tiles.ts        # Layer tile offscreen: warna medan, pohon, gunung, ombak, bekas api + kamera zoom
 │   ├── entities/
 │   │   ├── species.ts      # Config 6 spesies + state global & fungsi spawn
 │   │   └── villages.ts     # Sistem desa: pendirian, ekspansi rumah, keruntuhan
 │   ├── simulation/
 │   │   └── simulation.ts   # Loop simulasi: AI makhluk, api menjalar, regrowth alam
 │   ├── render/
-│   │   └── renderer.ts     # Render canvas: tile, wilayah desa, rumah, makhluk, efek
+│   │   └── renderer.ts     # Render canvas: tile, wilayah desa, rumah, makhluk, efek + mode blok Minecraft saat zoom
 │   ├── tools/
-│   │   └── tools.ts        # Definisi 20 alat dewa + logika kuas, ledakan, petir
+│   │   └── tools.ts        # Definisi 20 alat dewa + logika kuas, ledakan, petir + toolbar dewa bawah
 │   └── ui/
-│       ├── ui.ts           # Inspeksi, kronik dunia, audio beep, input pointer & tombol
+│       ├── ui.ts           # Inspeksi, kronik dunia, audio beep, input pointer & tombol + zoom/pan/cubit
 │       └── stats.ts        # Panel statistik: populasi per spesies, desa, grafik
 └── js/                 # Hasil compile TypeScript — JANGAN EDIT LANGSUNG
     └── (struktur identik dengan src/, satu .js per .ts)
@@ -68,12 +73,12 @@ Peta cepat kalau mau mengubah sesuatu:
 |---|---|
 | Spesies baru / ubah stat makhluk | `src/entities/species.ts` |
 | Bentuk dunia / preset baru | `src/world/generator.ts` |
-| Warna & gambar medan | `src/world/tiles.ts` |
+| Warna & gambar medan + kamera zoom | `src/world/tiles.ts` |
 | Perilaku makhluk (makan, berburu, kawin) | `src/simulation/simulation.ts` |
 | Sistem desa (syarat berdiri, ekspansi) | `src/entities/villages.ts` |
-| Alat / power dewa baru | `src/tools/tools.ts` |
-| Tampilan canvas | `src/render/renderer.ts` |
-| Panel, tombol, kronik, inspeksi | `src/ui/ui.ts` |
+| Alat / power dewa baru + toolbar bawah | `src/tools/tools.ts` |
+| Tampilan canvas + mode blok Minecraft | `src/render/renderer.ts` |
+| Panel, tombol, kronik, inspeksi + zoom/pan | `src/ui/ui.ts` |
 | Statistik & grafik populasi | `src/ui/stats.ts` |
 | Tipe data / interface baru | `src/core/types.ts` |
 

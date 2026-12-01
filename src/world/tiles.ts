@@ -11,6 +11,23 @@ const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
 const tileCanvas: HTMLCanvasElement = document.createElement('canvas');
 tileCanvas.width = TW*CELL; tileCanvas.height = TH*CELL;
 const tctx = tileCanvas.getContext('2d') as CanvasRenderingContext2D;
+// ---- Kamera zoom (peta bisa di-zoom sampai blok ala Minecraft) ----
+// camCX/camCY = titik tengah dunia (pixel dunia) yang sedang dilihat; camZoom 1 = seluruh peta.
+let camZoom: number = 1, camCX: number = TW*CELL/2, camCY: number = TH*CELL/2;
+function clampCam(): void {
+  var hw = canvas.width/2/camZoom, hh = canvas.height/2/camZoom;
+  var mx = Math.min(90, Math.max(0, TW*CELL/2 - hw)), my = Math.min(70, Math.max(0, TH*CELL/2 - hh));
+  if(hw >= TW*CELL/2) camCX = TW*CELL/2; else camCX = clamp(camCX, hw-mx, TW*CELL-hw+mx);
+  if(hh >= TH*CELL/2) camCY = TH*CELL/2; else camCY = clamp(camCY, hh-my, TH*CELL-hh+my);
+}
+function isDetailZoom(): boolean { return camZoom >= 2; }
+function visibleRange(): { x0: number, y0: number, x1: number, y1: number } {
+  var hw = canvas.width/2/camZoom + CELL*2, hh = canvas.height/2/camZoom + CELL*2;
+  return {
+    x0: clamp(Math.floor((camCX-hw)/CELL), 0, TW-1), x1: clamp(Math.ceil((camCX+hw)/CELL), 0, TW-1),
+    y0: clamp(Math.floor((camCY-hh)/CELL), 0, TH-1), y1: clamp(Math.ceil((camCY+hh)/CELL), 0, TH-1)
+  };
+}
 const TILE_COLORS: Record<number, string[]> = {};
 TILE_COLORS[DEEP]  = ['#1d4e89','#1a467c','#20548f'];
 TILE_COLORS[WATER] = ['#2f7fc4','#2b76b8','#3587cf'];
@@ -53,7 +70,15 @@ function drawTile(g: CanvasRenderingContext2D, x: number, y: number): void {
     g.fillRect(px, py, CELL, CELL);
   }
 }
-function redrawTiles(): void {
-  for(var y=0;y<TH;y++) for(var x=0;x<TW;x++) drawTile(tctx,x,y);
+// Layer blok ala Minecraft: di-bake sekali dari drawBlockTile (modul render),
+// dipakai saat zoom dekat supaya render tetap ringan (tinggal blit, bukan gambar ulang per frame).
+const detailCanvas: HTMLCanvasElement = document.createElement('canvas');
+detailCanvas.width = TW*CELL; detailCanvas.height = TH*CELL;
+const dctx = detailCanvas.getContext('2d') as CanvasRenderingContext2D;
+function refreshDetailTile(x: number, y: number): void {
+  if(typeof drawBlockTile === 'function') drawBlockTile(dctx, x, y);
 }
-function refreshTile(x: number, y: number): void { if(inB(x,y)) drawTile(tctx,x,y); }
+function redrawTiles(): void {
+  for(var y=0;y<TH;y++) for(var x=0;x<TW;x++){ drawTile(tctx,x,y); refreshDetailTile(x,y); }
+}
+function refreshTile(x: number, y: number): void { if(inB(x,y)){ drawTile(tctx,x,y); refreshDetailTile(x,y); } }

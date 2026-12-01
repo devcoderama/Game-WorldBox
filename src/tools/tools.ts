@@ -35,21 +35,33 @@ TOOLS.forEach(function(t){ toolById[t.id]=t; });
 
 const toolDesc = document.getElementById('toolDesc') as HTMLElement;
 const badge = document.getElementById('stageBadge') as HTMLElement;
+const dockToolName = document.getElementById('dockToolName') as HTMLElement | null;
 function selectTool(id: ToolId): void {
   currentTool = id;
-  document.querySelectorAll<HTMLElement>('.tool').forEach(function(b){ b.classList.toggle('active', b.dataset.tool===id); });
+  document.querySelectorAll<HTMLElement>('.tool, .dock-tool').forEach(function(b){ b.classList.toggle('active', b.dataset.tool===id); });
   var t = toolById[id];
   toolDesc.innerHTML = t.desc;
   badge.innerHTML = 'Alat aktif: <b>' + t.icon + ' ' + t.name + '</b> — klik / seret di dunia.';
+  if(dockToolName) dockToolName.textContent = t.icon + ' ' + t.name;
 }
 function buildToolButtons(): void {
   var hosts: Record<ToolCategory, HTMLElement> = { terrain: document.getElementById('toolsTerrain') as HTMLElement, life: document.getElementById('toolsLife') as HTMLElement, power: document.getElementById('toolsPower') as HTMLElement };
+  var dockHost = document.getElementById('dockTools');
   TOOLS.forEach(function(t){
     var b = document.createElement('button');
     b.type='button'; b.className='tool'; b.dataset.tool=t.id;
     b.innerHTML = '<span class="ic">'+t.icon+'</span><span>'+t.name+'</span>';
     b.addEventListener('click', function(){ selectTool(t.id); });
     hosts[t.cat].appendChild(b);
+    // tombol kembar di toolbar bawah (muncul saat peta di-zoom)
+    if(dockHost){
+      var d = document.createElement('button');
+      d.type='button'; d.className='dock-tool'; d.dataset.tool=t.id; d.dataset.cat=t.cat;
+      d.title = t.name;
+      d.innerHTML = '<span class="ic">'+t.icon+'</span><span>'+t.name+'</span>';
+      d.addEventListener('click', function(){ selectTool(t.id); });
+      dockHost.appendChild(d);
+    }
   });
 }
 
@@ -89,11 +101,12 @@ function explode(cx: number, cy: number, r: number, label: string): void {
   addLog(label==='Meteor' ? '☄️ <b>Meteor</b> menghantam dunia dan meninggalkan kawah!' : '💣 <b>Bom</b> meledak dan meratakan segalanya di sekitarnya!');
 }
 function strikeLightning(cx: number, cy: number): void {
-  var pts: [number, number][] = []; var px = cx*CELL+4, py = 0;
-  pts.push([px + rand(-6,6), 0]);
+  var topY = Math.min(0, camCY - canvas.height/2/camZoom - 12); // petir turun dari atas layar walau lagi zoom
+  var pts: [number, number][] = []; var px = cx*CELL+4, py = topY;
+  pts.push([px + rand(-6,6), topY]);
   var steps = 6;
   for(var i=1;i<=steps;i++){
-    pts.push([cx*CELL+4 + rand(-7,7)*(1 - i/steps*0.5), (cy*CELL)/steps*i]);
+    pts.push([cx*CELL+4 + rand(-7,7)*(1 - i/steps*0.5), topY + (cy*CELL - topY)/steps*i]);
   }
   pts.push([cx*CELL+4, cy*CELL+4]);
   effects.push({kind:'bolt', pts:pts, t:0, max:0.28});
