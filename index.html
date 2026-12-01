@@ -147,6 +147,22 @@
       .zoom-mode-chip b{ color:var(--gold); }
       input[type="range"].zoom-range{ width:130px; accent-color:var(--gold); cursor:pointer; }
 
+      /* ---------- Layar penuh (fullscreen peta ala WorldBox) ---------- */
+      .stage.is-fullscreen{
+        position:fixed; inset:0; z-index:9999; width:100%; height:100dvh;
+        border-radius:0; border:none; background:#14406e;
+      }
+      .stage:fullscreen{ border-radius:0; border:none; background:#14406e; width:100%; height:100%; }
+      body.fs-lock{ overflow:hidden; }
+      .stage.is-fullscreen canvas#world, .stage:fullscreen canvas#world{ width:100%; height:100%; }
+      .stage.is-fullscreen .zoom-dock{ transform:translateY(0); padding-bottom:max(8px, env(safe-area-inset-bottom)); }
+      .stage.is-fullscreen .badge{ display:none; }
+      .zoom-ui button.fs-btn{
+        background:var(--gold); color:var(--gold-ink); border-color:var(--gold);
+        font-size:12.5px; white-space:nowrap;
+      }
+      .zoom-ui button.fs-btn:hover{ background:#f3cd6b; color:var(--gold-ink); }
+
       /* ---------- Bottom god-toolbar (muncul saat zoom) ---------- */
       .zoom-dock{
         position:absolute; left:0; right:0; bottom:0; z-index:6; line-height:1.25;
@@ -242,6 +258,7 @@
         .right-grid{ display:block; }
         .stats{ margin-left:0; }
         .brand p{ display:none; }
+        .zoom-mode-chip{ top:58px; }
       }
     </style>
   </head>
@@ -294,6 +311,7 @@
               <span id="zoomPct">100%</span>
               <button type="button" id="btnZoomIn" title="Zoom in — makin dekat makin blok ala Minecraft">+</button>
               <button type="button" id="btnZoomReset" title="Kembali lihat seluruh peta">⟲ Penuh</button>
+              <button type="button" id="btnFullscreen" class="fs-btn" title="Tampilkan peta layar penuh seperti WorldBox — toolbar dewa tetap di bawah. Tekan Esc atau tombol Keluar untuk kembali.">⛶ Layar Penuh</button>
             </div>
             <div class="badge" id="stageBadge">Pilih alat di panel, lalu <b>klik / seret</b> di dunia untuk menggunakannya.</div>
             <!-- Toolbar dewa ala WorldBox: meluncur dari bawah peta HANYA saat peta di-zoom -->
@@ -338,6 +356,7 @@
             </div>
             <div class="spacer"></div>
             <div class="group">
+              <button type="button" class="ctl-btn" id="btnFullscreen2" title="Tampilkan peta layar penuh seperti WorldBox — tekan Esc atau tombol Keluar untuk kembali">⛶ Layar Penuh</button>
               <button type="button" class="ctl-btn" id="btnCiv">🏛️ Lahirkan Peradaban</button>
               <button type="button" class="ctl-btn" id="btnShot">📸 Simpan Gambar</button>
             </div>
@@ -377,7 +396,8 @@
       <footer class="note">
         Cara main: ciptakan daratan &amp; hutan, turunkan manusia / elf / orc / dwarf — mereka akan berburu, makan, berkelahi, beranak, dan mendirikan desa sendiri.
         Gunakan petir, meteor, dan bom dengan bijak… atau tidak. Kamu dewanya. 👑<br />
-        🔍 <b>Zoom peta:</b> scroll mouse, cubit 2 jari, tombol +/−, atau geser slider sampai 700% — makin dekat, tile berubah jadi <b>blok-blok kotak ala Minecraft</b> (blok rumput-tanah, pohon balok, rumah &amp; makhluk kotak) dan <b>toolbar Alam · Kehidupan · Kekuatan Dewa muncul di bawah peta</b>, persis kayak di WorldBox. Pakai mode ✋ Geser atau seret 2 jari buat keliling peta pas lagi zoom.<br />Engine: TypeScript modular (12 file: core · world · entities · simulation · render · tools · ui) + HTML5 Canvas — tanpa install, langsung main di browser.
+        🔍 <b>Zoom peta:</b> scroll mouse, cubit 2 jari, tombol +/−, atau geser slider sampai 700% — makin dekat, tile berubah jadi <b>blok-blok kotak ala Minecraft</b> (blok rumput-tanah, pohon balok, rumah &amp; makhluk kotak) dan <b>toolbar Alam · Kehidupan · Kekuatan Dewa muncul di bawah peta</b>, persis kayak di WorldBox. Pakai mode ✋ Geser atau seret 2 jari buat keliling peta pas lagi zoom.<br />
+        ⛶ <b>Layar penuh:</b> tekan tombol emas <b>⛶ Layar Penuh</b> di pojok kanan atas peta (atau tombol F di keyboard) — peta memenuhi seluruh layar kayak WorldBox, lengkap dengan toolbar dewa di bawah. Tekan <b>✕ Keluar</b> atau <b>Esc</b> buat kembali.<br />Engine: TypeScript modular (12 file: core · world · entities · simulation · render · tools · ui) + HTML5 Canvas — tanpa install, langsung main di browser.
       </footer>
     </div>
 

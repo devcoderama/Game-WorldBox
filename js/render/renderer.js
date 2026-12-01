@@ -28,20 +28,17 @@ function drawBlockTile(g, x, y) {
     g.fillRect(px, py, CELL, CELL);
     var h1 = hash2(x * 7 + 3, y * 7 + 9), h2 = hash2(x * 13 + 5, y * 3 + 1);
     if (t === GRASS || t === FOREST) {
-        // bintik rumput piksel
         g.fillStyle = 'rgba(28,92,32,.5)';
         g.fillRect(px + (h1 * 5 | 0), py + (h2 * 5 | 0), 2, 2);
         g.fillRect(px + (h2 * 6 | 0), py + (h1 * 6 | 0), 1, 2);
         g.fillStyle = 'rgba(190,240,160,.35)';
         g.fillRect(px + (h2 * 5 | 0) + 1, py + (h1 * 4 | 0), 2, 1);
-        // lapisan tanah di tepi bawah blok (nuansa blok rumput Minecraft)
         g.fillStyle = '#7a5230';
         g.fillRect(px, py + CELL - 2, CELL, 2);
         g.fillStyle = '#654321';
         g.fillRect(px + (h1 * 6 | 0), py + CELL - 2, 2, 1);
         g.fillRect(px + (h2 * 6 | 0), py + CELL - 1, 1, 1);
         if (t === FOREST) {
-            // pohon balok: batang cokelat + tajuk kotak berlapis
             g.fillStyle = '#6b4423';
             g.fillRect(px + 3, py + 5, 2, 3);
             g.fillStyle = '#2c6e31';
@@ -60,7 +57,6 @@ function drawBlockTile(g, x, y) {
         g.fillRect(px + (h1 * 5 | 0) + 2, py + (h2 * 5 | 0), 2, 1);
     }
     else if (t === MOUNT) {
-        // batu berundak + retakan + topi salju kotak
         g.fillStyle = 'rgba(52,52,60,.4)';
         g.fillRect(px + 1, py + 5, 3, 1);
         g.fillRect(px + 5, py + 2, 1, 3);
@@ -84,7 +80,6 @@ function drawBlockTile(g, x, y) {
         g.fillStyle = 'rgba(10,40,90,.25)';
         g.fillRect(px, py + CELL - 1, CELL, 1);
     }
-    // garis kotak antar-blok
     g.strokeStyle = 'rgba(0,0,0,.13)';
     g.lineWidth = 0.6;
     g.strokeRect(px + 0.3, py + 0.3, CELL - 0.6, CELL - 0.6);
@@ -96,7 +91,6 @@ function drawBlockTile(g, x, y) {
 function drawHouse(g, hx, hy, detail) {
     var px = hx * CELL, py = hy * CELL;
     if (detail) {
-        // rumah balok: dinding kayu, atap berundak, pintu & jendela menyala
         g.fillStyle = 'rgba(0,0,0,.18)';
         g.fillRect(px, py + 7, 8, 1);
         g.fillStyle = '#a9743f';
@@ -131,7 +125,6 @@ function drawHouse(g, hx, hy, detail) {
 }
 function drawEntityBlocky(g, e, px, py, s, bob) {
     var cfg = SPECIES[e.sp];
-    // bayangan kotak di tanah
     g.fillStyle = 'rgba(0,0,0,.20)';
     g.fillRect(px - 3 * s, py + 3.4 * s, 6 * s, 1.4 * s);
     if (e.sp === 'domba') {
@@ -157,7 +150,6 @@ function drawEntityBlocky(g, e, px, py, s, bob) {
         g.fillRect(px - 5 * s, py - 2 * s + bob * 0.3, 1.6 * s, 1.6 * s);
     }
     else {
-        // humanoid balok: kepala kotak + mata piksel + badan kotak + kaki
         g.fillStyle = cfg.color;
         g.fillRect(px - 2.2 * s, py - 0.4 * s + bob * 0.3, 4.4 * s, 3.6 * s);
         g.fillStyle = 'rgba(0,0,0,.22)';
@@ -222,7 +214,10 @@ function render() {
     var fx0 = 0, fy0 = 0, fx1 = TW - 1, fy1 = TH - 1;
     if (detail) {
         var vr2 = visibleRange();
-        fx0 = vr2.x0; fy0 = vr2.y0; fx1 = vr2.x1; fy1 = vr2.y1;
+        fx0 = vr2.x0;
+        fy0 = vr2.y0;
+        fx1 = vr2.x1;
+        fy1 = vr2.y1;
     }
     for (var y = fy0; y <= fy1; y++)
         for (var x = fx0; x <= fx1; x++) {
@@ -273,7 +268,6 @@ function render() {
             ctx.fillRect(px + 3.8 * s, py - 1.6 + bob * 0.4, 1, 1);
         }
         else {
-            // humanoid: body (village/faction color) + head
             ctx.fillStyle = cfg.color;
             ctx.fillRect(px - 2 * s, py - 0.5 + bob * 0.3, 4 * s, 4.4 * s);
             ctx.fillStyle = cfg.skin;

@@ -7,6 +7,7 @@
 //  Classic script: semua modul berbagi scope global, dimuat berurutan.
 // ============================================================
 // ============================================================
+// ============================================================
 //  WorldBox Mini — modul: src/world/tiles.ts
 //  Layer tile offscreen: warna tiap medan + gambar pohon, gunung, ombak, bekas api.
 //  File ini global script TypeScript (tanpa import/export):
@@ -25,7 +26,6 @@ let camZoom = 1, camCX = TW * CELL / 2, camCY = TH * CELL / 2;
 function clampCam() {
     var hw = canvas.width / 2 / camZoom, hh = canvas.height / 2 / camZoom;
     var mx = Math.min(90, Math.max(0, TW * CELL / 2 - hw)), my = Math.min(70, Math.max(0, TH * CELL / 2 - hh));
-    // kalau viewport lebih lebar dari dunia, kunci ke tengah
     if (hw >= TW * CELL / 2)
         camCX = TW * CELL / 2;
     else
@@ -119,9 +119,7 @@ function redrawTiles() {
             refreshDetailTile(x, y);
         }
 }
-function refreshTile(x, y) {
-    if (inB(x, y)) {
-        drawTile(tctx, x, y);
-        refreshDetailTile(x, y);
-    }
-}
+function refreshTile(x, y) { if (inB(x, y)) {
+    drawTile(tctx, x, y);
+    refreshDetailTile(x, y);
+} }

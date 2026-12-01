@@ -56,6 +56,66 @@ const zoomPct = document.getElementById('zoomPct') as HTMLElement;
 const zoomRange = document.getElementById('zoomRange') as HTMLInputElement;
 const zoomModeChip = document.getElementById('zoomModeChip') as HTMLElement;
 const statZoom = document.getElementById('statZoom') as HTMLElement;
+// ---------- Layar penuh: peta memenuhi layar ala WorldBox, toolbar dewa tetap di bawah ----------
+// Pakai Fullscreen API kalau browser mengizinkan; kalau ditolak (mis. iframe tanpa izin),
+// jatuh ke mode CSS: peta dipasang fixed menutupi seluruh jendela. Canvas di-resize
+// mengikuti layar supaya peta benar-benar mengisi layar tanpa distorsi (kamera memotong dunia).
+const btnFullscreen = document.getElementById('btnFullscreen') as HTMLButtonElement | null;
+const btnFullscreen2 = document.getElementById('btnFullscreen2') as HTMLButtonElement | null;
+let fsFallback: boolean = false;
+function isFullscreenActive(): boolean {
+  return !!document.fullscreenElement || fsFallback;
+}
+function refreshFullscreenUI(): void {
+  var on = isFullscreenActive();
+  stageBox.classList.toggle('is-fullscreen', on);
+  document.body.classList.toggle('fs-lock', fsFallback);
+  if(btnFullscreen) btnFullscreen.textContent = on ? '✕ Keluar' : '⛶ Layar Penuh';
+  if(btnFullscreen2) btnFullscreen2.textContent = on ? '✕ Keluar Layar Penuh' : '⛶ Layar Penuh';
+  zoomDock.setAttribute('aria-hidden', (on || camZoom >= 1.6) ? 'false' : 'true');
+}
+function fitCanvasToStage(): void {
+  if(isFullscreenActive()){
+    var w = stageBox.clientWidth, h = stageBox.clientHeight;
+    if(w > 10 && h > 10){
+      var scale = Math.min(window.devicePixelRatio || 1, 2);
+      var bw = Math.round(w * scale), bh = Math.round(h * scale);
+      var cap = 2048 / Math.max(bw, bh);
+      if(cap < 1){ bw = Math.round(bw * cap); bh = Math.round(bh * cap); }
+      if(canvas.width !== bw || canvas.height !== bh){ canvas.width = bw; canvas.height = bh; }
+    }
+  } else if(canvas.width !== 1152 || canvas.height !== 768){
+    canvas.width = 1152; canvas.height = 768;
+  }
+  clampCam();
+  refreshZoomUI();
+}
+function enterFallbackFullscreen(): void {
+  fsFallback = true;
+  refreshFullscreenUI();
+  requestAnimationFrame(fitCanvasToStage);
+}
+function exitFallbackFullscreen(): void {
+  fsFallback = false;
+  refreshFullscreenUI();
+  requestAnimationFrame(fitCanvasToStage);
+}
+function toggleFullscreen(): void {
+  if(isFullscreenActive()){
+    if(document.fullscreenElement){
+      var xp = document.exitFullscreen();
+      if(xp && xp.catch) xp.catch(function(){});
+    } else exitFallbackFullscreen();
+    return;
+  }
+  var req = (stageBox as any).requestFullscreen || (stageBox as any).webkitRequestFullscreen;
+  if(req){
+    try{
+      var p = req.call(stageBox, { navigationUI: 'hide' });
+      if(p && p.catch) p.catch(function(){ enterFallbackFullscreen(); });
+    } catch(err){ enterFallbackFullscreen(); }
+  } else enterFallbackFullscreen();
+}
 function clientToCanvasPx(cx: number, cy: number): Point {
   var r = canvas.getBoundingClientRect();
   return { x: (cx - r.left) / r.width * canvas.width, y: (cy - r.top) / r.height * canvas.height };
@@ -84,10 +144,10 @@ function refreshZoomUI(): void {
   stageBox.classList.toggle('is-zoomed', zoomed);
   stageBox.classList.toggle('is-detail', detail);
   stageBox.classList.toggle('is-panning', panning);
-  zoomDock.setAttribute('aria-hidden', zoomed ? 'false' : 'true');
+  zoomDock.setAttribute('aria-hidden', (zoomed || isFullscreenActive()) ? 'false' : 'true');
   zoomModeChip.innerHTML = detail
     ? '⛏️ <b>Mode Blok Minecraft</b> — ' + pct + '% · toolbar dewa ada di bawah peta'
-    : (zoomed ? '🔍 <b>Zoom ' + pct + '%</b> — zoom lebih dekat lagi buat mode blok' : '🗺️ <b>Peta Jauh</b> — scroll / cubit buat zoom');
+    : (zoomed ? '🔍 <b>Zoom ' + pct + '%</b> — zoom lebih dekat lagi buat mode blok' : (isFullscreenActive() ? '⛶ <b>Layar Penuh</b> — ✕ Keluar / Esc buat kembali' : '🗺️ <b>Peta Jauh</b> — scroll / cubit buat zoom'));
   statZoom.textContent = pct + '% · ' + zoomLabel();
 }
 function setZoom(z: number): void {
@@ -131,6 +191,14 @@ function resetZoom(): void {
 }
 (document.getElementById('btnZoomReset') as HTMLElement).addEventListener('click', resetZoom);
 (document.getElementById('btnExitZoom') as HTMLElement).addEventListener('click', resetZoom);
+if(btnFullscreen) btnFullscreen.addEventListener('click', toggleFullscreen);
+if(btnFullscreen2) btnFullscreen2.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', function(){
+  refreshFullscreenUI();
+  requestAnimationFrame(fitCanvasToStage);
+  setTimeout(fitCanvasToStage, 120);
+});
+window.addEventListener('resize', function(){ if(isFullscreenActive()) fitCanvasToStage(); });
 zoomRange.addEventListener('input', function(){
   var target = parseInt(zoomRange.value, 10) / 100;
   var c = { x: camCX, y: camCY };
@@ -281,6 +349,8 @@ document.querySelectorAll<HTMLElement>('[data-gen]').forEach(function(b){
   addLog('📸 Gambar dunia tahun ' + Math.floor(yearFloat) + ' disimpan.');
 });
 document.addEventListener('keydown', function(ev){
+  if(ev.key==='Escape' && fsFallback){ exitFallbackFullscreen(); return; }
+  if((ev.key==='f' || ev.key==='F') && ev.target===document.body){ toggleFullscreen(); return; }
   if(ev.code==='Space' && ev.target===document.body){ ev.preventDefault(); setPaused(!paused); }
   if(ev.target !== document.body) return;
   if(ev.key === '+' || ev.key === '=') zoomStep(1.3);

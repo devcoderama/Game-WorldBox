@@ -29,6 +29,12 @@ Zoom / tombol keyboard `+` `−` `0` — zoom 100%–700%. Di zoom ≥200% dunia
 berubah jadi blok kotak ala Minecraft, dan di zoom ≥160% toolbar dewa
 (Alam / Kehidupan / Kekuatan Dewa) muncul di bawah peta; geser peta dengan
 mode ✋ Geser, seret 2 jari, atau tombol panah.
+**Layar penuh:** tombol emas `⛶ Layar Penuh` di pojok kanan atas peta
+(atau tombol kedua di bar kontrol bawah peta, atau tombol keyboard `F`) —
+peta memenuhi seluruh layar kayak WorldBox, lengkap dengan toolbar dewa di
+bawah. Tekan `✕ Keluar` atau `Esc` buat kembali. Kalau browser menolak
+Fullscreen API (mis. di dalam iframe tanpa izin), game jatuh ke mode
+CSS yang sama tampilannya.
 
 ## Struktur kode — modular seperti framework
 
@@ -61,7 +67,7 @@ sembarangan.
 │   ├── tools/
 │   │   └── tools.ts        # Definisi 20 alat dewa + logika kuas, ledakan, petir + toolbar dewa bawah
 │   └── ui/
-│       ├── ui.ts           # Inspeksi, kronik dunia, audio beep, input pointer & tombol + zoom/pan/cubit
+│       ├── ui.ts           # Inspeksi, kronik dunia, audio beep, input pointer & tombol + zoom/pan/cubit + layar penuh
 │       └── stats.ts        # Panel statistik: populasi per spesies, desa, grafik
 └── js/                 # Hasil compile TypeScript — JANGAN EDIT LANGSUNG
     └── (struktur identik dengan src/, satu .js per .ts)
@@ -78,7 +84,7 @@ Peta cepat kalau mau mengubah sesuatu:
 | Sistem desa (syarat berdiri, ekspansi) | `src/entities/villages.ts` |
 | Alat / power dewa baru + toolbar bawah | `src/tools/tools.ts` |
 | Tampilan canvas + mode blok Minecraft | `src/render/renderer.ts` |
-| Panel, tombol, kronik, inspeksi + zoom/pan | `src/ui/ui.ts` |
+| Panel, tombol, kronik, inspeksi + zoom/pan + layar penuh | `src/ui/ui.ts` |
 | Statistik & grafik populasi | `src/ui/stats.ts` |
 | Tipe data / interface baru | `src/core/types.ts` |
 

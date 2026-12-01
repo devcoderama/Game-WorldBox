@@ -7,6 +7,7 @@
 //  Classic script: semua modul berbagi scope global, dimuat berurutan.
 // ============================================================
 // ============================================================
+// ============================================================
 //  WorldBox Mini — modul: src/tools/tools.ts
 //  Definisi 20 alat dewa + logika kuas, ledakan, petir, dan penerapan alat ke dunia.
 //  File ini global script TypeScript (tanpa import/export):
@@ -120,8 +121,8 @@ function explode(cx, cy, r, label) {
     addLog(label === 'Meteor' ? '☄️ <b>Meteor</b> menghantam dunia dan meninggalkan kawah!' : '💣 <b>Bom</b> meledak dan meratakan segalanya di sekitarnya!');
 }
 function strikeLightning(cx, cy) {
-    var pts = [];
     var topY = Math.min(0, camCY - canvas.height / 2 / camZoom - 12); // petir turun dari atas layar walau lagi zoom
+    var pts = [];
     var px = cx * CELL + 4, py = topY;
     pts.push([px + rand(-6, 6), topY]);
     var steps = 6;
