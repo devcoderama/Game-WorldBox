@@ -17,6 +17,11 @@ const TOOLS: ToolDef[] = [
   { id:'elf',     cat:'life', icon:'🧝', name:'Elf',     desc:'<b>Elf</b> — berumur sangat panjang, cinta hutan, hidup damai.' },
   { id:'orc',     cat:'life', icon:'👹', name:'Orc',     desc:'<b>Orc</b> — kuat &amp; agresif. Berburu daging dan menyerang manusia, elf, dan dwarf.' },
   { id:'dwarf',   cat:'life', icon:'🧔', name:'Dwarf',   desc:'<b>Dwarf</b> — tangguh, berumur panjang, betah di sekitar gunung.' },
+  { id:'halfling',cat:'life', icon:'🧑‍🌾', name:'Halfling', desc:'<b>Halfling</b> — kecil, ramah, subur &amp; pandai bertani. Betah di padang &amp; dataran subur. (Fase 9)' },
+  { id:'goblin',  cat:'life', icon:'👺', name:'Goblin',  desc:'<b>Goblin</b> — rapuh tapi licik dan berbiak sangat cepat. Suka hutan lebat, rawa &amp; kaki gunung. (Fase 9)' },
+  { id:'elfkelam',cat:'life', icon:'🌑', name:'Elf Kelam',desc:'<b>Elf Kelam</b> — berumur sangat panjang, sedikit anak, bakat sihir besar. Hutan gelap &amp; pegunungan. (Fase 9)' },
+  { id:'lupin',   cat:'life', icon:'🐺', name:'Lupin',   desc:'<b>Lupin</b> — manusia-serigala: kuat, cepat, setia pada kawanan, berburu daging. Hutan, salju &amp; tundra. (Fase 9)' },
+  { id:'drakon',  cat:'life', icon:'🐲', name:'Drakon',  desc:'<b>Drakon</b> — manusia-naga: sangat tangguh &amp; berumur ratusan tahun, tapi nyaris tak beranak. Gunung, vulkanik &amp; gurun. (Fase 9)' },
   { id:'domba',   cat:'life', icon:'🐑', name:'Domba',   desc:'<b>Domba</b> — hewan jinak pemakan rumput. Makanan berjalan bagi orc &amp; serigala.' },
   { id:'serigala',cat:'life', icon:'🐺', name:'Serigala',desc:'<b>Serigala</b> — predator cepat yang memangsa domba dan makhluk lemah.' },
   { id:'rain',    cat:'power', icon:'🌧️', name:'Hujan',   desc:'<b>Hujan</b> — padamkan api, hijaukan pasir, dan tumbuhkan hutan baru.' },
@@ -51,6 +56,7 @@ function selectTool(id: ToolId): void {
   var t = toolById[id];
   toolDesc.innerHTML = t.desc;
   badge.innerHTML = 'Alat aktif: <b>' + t.icon + ' ' + t.name + '</b> — klik / seret di dunia.';
+  if(isNewRace(id as SpeciesId) && !WORLD_LAWS.newRaces) badge.innerHTML = 'Alat aktif: <b>' + t.icon + ' ' + t.name + '</b> — dinonaktifkan oleh Hukum Dunia “Ras baru aktif”.';
   if(dockToolName) dockToolName.textContent = t.icon + ' ' + t.name;
 }
 function buildToolButtons(): void {
@@ -138,6 +144,10 @@ function applyTool(cx: number, cy: number, isDrag: boolean): void {
     case 'mountain': forBrush(cx,cy,function(x,y){ if(isLandT(tileAt(x,y))){ tiles[idx(x,y)]=MOUNT; refreshTile(x,y);} }); break;
     case 'snow': forBrush(cx,cy,function(x,y){ if(isLandT(tileAt(x,y))){ tiles[idx(x,y)]=SNOW; refreshTile(x,y);} }); break;
     case 'manusia': case 'elf': case 'orc': case 'dwarf': case 'domba': case 'serigala':
+    case 'halfling': case 'goblin': case 'elfkelam': case 'lupin': case 'drakon':
+      // FASE 9: saklar Hukum Dunia "Ras baru aktif" MATI → alat spawn
+      // ras baru dinonaktifkan (ras baru yang sudah hidup tetap hidup).
+      if(isNewRace(currentTool as SpeciesId) && !WORLD_LAWS.newRaces) return;
       if(isDrag && now - discreteCd < 260) return;
       discreteCd = now;
       if(isLandT(tileAt(cx,cy))){

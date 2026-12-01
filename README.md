@@ -1,7 +1,8 @@
 # WorldBox Mini — Game Dewa Dunia (Browser, TypeScript Modular)
 
 Game god-simulator ala WorldBox yang jalan 100% di browser: bentuk bumi,
-ciptakan peradaban (Manusia, Elf, Orc, Dwarf, Domba, Serigala), lalu awasi —
+ciptakan peradaban (Manusia, Elf, Orc, Dwarf, Halfling, Goblin, Elf Kelam,
+Lupin, Drakon, Domba, Serigala), lalu awasi —
 atau hancurkan — dengan kekuatan dewa: hujan, petir, api, meteor, bom,
 berkah, dan wabah. Desa bernama sendiri tumbuh, berkembang, dan bisa runtuh.
 
@@ -83,8 +84,8 @@ sembarangan.
 │   │   ├── climate.ts      # Kalender 12 bulan, 4 musim, salju musiman (Fase 1)
 │   │   └── nature.ts       # Evaluasi alam tahunan, deposit bijih, ladang, abu subur (Fase 2)
 │   ├── entities/
-│   │   ├── species.ts      # Config 6 spesies + state global & fungsi spawn
-│   │   ├── races.ts        # RACE_DEFS: data ras (4 ras lama) — stat, habitat, pemerintahan, bobot role (Fase 8)
+│   │   ├── species.ts      # Config 11 spesies + state global & fungsi spawn
+│   │   ├── races.ts        # RACE_DEFS: data ras (9 ras cerdas: 4 lama + 5 baru) — stat, habitat, pemerintahan, bobot role (Fase 8–9)
 │   │   ├── roles.ts        # RoleDef + ROLE_DEFS (masih kosong, diisi Fase 10) (Fase 8)
 │   │   ├── abilities.ts    # AbilityDef + ABILITY_DEFS (masih kosong, diisi Fase 11) (Fase 8)
 │   │   ├── life.ts         # Siklus hidup: jenis kelamin, kehamilan, sifat, pekerjaan, kecepatan medan (Fase 1–2)
@@ -374,6 +375,58 @@ perubahan tampilan**.
   default, hash seed 12345 (1133676865, pop 849), seed 777
   (1883828104), dan run 200 tahun (-781647452) **identik persis**
   dengan baseline — perilaku 6 spesies lama tidak berubah.
+
+## Ras & Role — Fase 9 (5 ras baru)
+
+Fase 9 mendaftarkan 5 ras cerdas baru — **Halfling, Goblin, Elf Kelam,
+Lupin, Drakon** — sebagai warga penuh sistem yang sudah ada (siklus
+hidup, desa, kerajaan, bahasa, agama, penyakit, perang), bukan sistem
+paralel.
+
+- **5 ras baru di `species.ts` + `races.ts`:** semua angka = Manusia ×
+  pengali `RACE_DEFS` (tabel 5.1 spesifikasi): Halfling kecil & subur,
+  Goblin rapuh & berbiak cepat, Elf Kelam panjang umur & berbakat
+  sihir, Lupin kuat & cepat, Drakon tangguh & sangat langka. Habitat,
+  kecepatan medan, umur, kesuburan, pemerintahan & gelar penguasa,
+  `bobotRole`, `roleKhas`, `gayaNama`, dan `afinitas` antar ras ikut
+  di tabel. **Koreksi data Fase 8:** `pengali.serang` Dwarf 1,1 → **1,0**
+  (angka Fase 8 tidak cocok dengan kode tempur lama — hanya Orc yang
+  punya pengali damage, 1,35).
+- **Alat spawn di tab Kehidupan** (`src/tools/tools.ts`): 🧑‍🌾 Halfling,
+  👺 Goblin, 🌑 Elf Kelam, 🐺 Lupin, 🐲 Drakon. Saklar `newRaces` MATI →
+  alat dinonaktifkan (ras yang sudah hidup tetap hidup). Tombol
+  "🏛️ Lahirkan Peradaban" ikut menurunkan 5 ras baru (12/14/10/10/8
+  jiwa) hanya bila saklar menyala.
+- **Sprite & visual** (`src/render/creatures.ts`, `objects.ts`,
+  `renderer.ts`): sprite prosedural 5 ras dari palet yang sama,
+  di-bake ke atlas (set sprite kini 22 = 11 spesies × dewasa/anak);
+  gaya rumah per ras baru (total 27 varian rumah); titik peta jauh
+  berwarna dari `RaceDef.warna`; siluet zoom menengah per ras
+  (Halfling ×0,78, Drakon ×1,12, telinga/tanduk/ekor khas).
+- **Bahasa & diplomasi:** `PROTO_PHONEMES` untuk 5 ras baru
+  (`src/society/language.ts`) → nama orang, desa, kerajaan & dewa per
+  ras. Opini dasar `afinitas` masuk hitungan opini tahunan
+  (`src/society/diplomacy.ts`), hanya untuk pasangan kerajaan yang
+  melibatkan ras baru dan hanya bila saklar `raceRelations` menyala.
+- **Hasil uji Fase 9** (harness headless Node, VM uji — bukan HP asli):
+  compile `tsc` 5.6.3 `--strict` 0 error; `node --check` 40/40;
+  baseline Fase 8 terverifikasi ulang sebelum perubahan (hash
+  1133676865, pop 849). **Ekuivalensi:** dengan `newRaces` MATI → hash
+  **1133676865**, pop **849** — identik baseline Fase 8. **Baseline
+  baru** (saklar default, ras baru aktif): seed 12345, 60 tahun → hash
+  **-1468867632**, pop **587**. Per ras (klaster 14 di habitat, 40
+  tahun, seed 31415): Halfling pop 446 / 20 desa, Goblin pop 850
+  (batas populasi), Elf Kelam pop 91, Lupin pop 74, Drakon pop 38.
+  Dunia kosong tanpa intervensi tetap pop 0 setelah 12 tahun.
+  Simpan–muat dengan ras baru hadir lulus. Performa pop ±804 →
+  **4,15 ms/step**.
+- **Catatan jujur:** Goblin sangat dominan (mencapai batas 850
+  sendirian dalam 40 tahun) dan Halfling punah di dunia campuran seed
+  999 sebelum tahun 30 — angka pengali tidak diubah karena persis
+  tabel spesifikasi; kalibrasi adalah pekerjaan Fase 12. Utang lama
+  simpan–muat (kelanjutan menyimpang dari run lurus) **terbukti bukan
+  regresi** — terukur bit-per-bit sama seperti di Fase 8. Visual sprite
+  ras baru di zoom 1×/3,5×/7× dan uji HP asli **tidak diuji**.
 
 ## Cara edit & compile ulang
 

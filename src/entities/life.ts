@@ -21,9 +21,19 @@ function onRoad(x: number, y: number): boolean {
   return inB(xi, yi) && roadLayer[idx(xi, yi)] === 1;
 }
 
-/** Pengali medan sesuai tabel Bagian 6, termasuk pengecualian spesies. */
+/** Pengali medan sesuai tabel Bagian 6, termasuk pengecualian spesies.
+   FASE 9: pengecualian per ras kini dibaca dari RACE_DEFS
+   (habitat.kecepatanMedan) — nilai Elf di hutan (1,10) & Dwarf di
+   gunung (0,90) yang dulu hard-code di bawah kini datang dari tabel
+   ras dengan angka yang sama persis; ras baru membawa pengecualiannya
+   sendiri. Serigala/domba bukan ras → jatuh ke tabel umum di bawah. */
 function terrainSpeedMult(sp: SpeciesId, t: Tile, road: boolean): number {
   if (road) return 1.35;
+  var rd = raceDefOf(sp);
+  if (rd && rd.habitat.kecepatanMedan) {
+    var km = rd.habitat.kecepatanMedan[t];
+    if (typeof km === 'number') return km;
+  }
   switch (t) {
     case GRASS: return 1.0;
     case SAND: return 0.85;

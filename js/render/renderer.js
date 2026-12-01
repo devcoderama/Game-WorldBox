@@ -227,6 +227,10 @@ function drawHouse(g, hx, hy, detail) {
 }
 function drawEntityBlocky(g, e, px, py, s, bob) {
     var cfg = SPECIES[e.sp];
+    if (e.sp === 'halfling')
+        s *= 0.78; // FASE 9: halfling memang lebih kecil
+    if (e.sp === 'drakon')
+        s *= 1.12; // drakon lebih besar
     g.fillStyle = 'rgba(0,0,0,.20)';
     g.fillRect(px - 3 * s, py + 3.4 * s, 6 * s, 1.4 * s);
     if (e.sp === 'domba') {
@@ -276,6 +280,30 @@ function drawEntityBlocky(g, e, px, py, s, bob) {
             g.fillRect(px - 1.6 * s, py - 1.1 * s + bob * 0.3, 0.7 * s, 1 * s);
             g.fillRect(px + 1 * s, py - 1.1 * s + bob * 0.3, 0.7 * s, 1 * s);
         }
+        // FASE 9: penanda siluet ras baru di zoom menengah
+        if (e.sp === 'goblin') {
+            g.fillStyle = cfg.skin;
+            g.fillRect(px - 3.6 * s, py - 3.1 * s + bob * 0.3, 1.3 * s, 0.9 * s);
+            g.fillRect(px + 2.3 * s, py - 3.1 * s + bob * 0.3, 1.3 * s, 0.9 * s);
+        } // telinga panjang
+        if (e.sp === 'elfkelam') {
+            g.fillStyle = '#e8e6f0';
+            g.fillRect(px - 2.1 * s, py - 4.4 * s + bob * 0.3, 4.2 * s, 1.3 * s);
+        } // rambut perak
+        if (e.sp === 'lupin') {
+            g.fillStyle = cfg.skin;
+            g.fillRect(px - 1.8 * s, py - 5.5 * s + bob * 0.3, 1 * s, 1.3 * s);
+            g.fillRect(px + 0.9 * s, py - 5.5 * s + bob * 0.3, 1 * s, 1.3 * s); // telinga tegak
+            g.fillStyle = '#86664a';
+            g.fillRect(px - 3.7 * s, py + 0.6 * s, 1.5 * s, 1.5 * s); // ekor
+        }
+        if (e.sp === 'drakon') {
+            g.fillStyle = '#ffd94d';
+            g.fillRect(px - 2 * s, py - 5.6 * s + bob * 0.3, 0.9 * s, 1.3 * s);
+            g.fillRect(px + 1.1 * s, py - 5.6 * s + bob * 0.3, 0.9 * s, 1.3 * s); // tanduk
+            g.fillStyle = '#9c4034';
+            g.fillRect(px - 3.9 * s, py + 1 * s, 1.7 * s, 1.7 * s); // ekor
+        }
     }
 }
 /* TITIK MAKHLUK PETA JAUH (zoom < 2): tiap makhluk digambar sebagai
@@ -288,6 +316,7 @@ function drawEntityBlocky(g, e, px, py, s, bob) {
    tertutup pohon atau hutan. */
 function drawEntityDot(g, e) {
     var cfg = SPECIES[e.sp];
+    var rd = raceDefOf(e.sp); // FASE 9: warna titik ras cerdas dari RaceDef.warna (nilainya sama dengan SPECIES.color untuk 4 ras lama)
     var px = e.x * CELL + 4, py = e.y * CELL + 4;
     var baby = e.age < 3;
     var r = Math.max(2.7, 4.3 / camZoom) * (baby ? 0.68 : 1);
@@ -297,7 +326,7 @@ function drawEntityDot(g, e) {
     g.fill();
     g.beginPath();
     g.arc(px, py, r, 0, Math.PI * 2);
-    g.fillStyle = cfg.color;
+    g.fillStyle = rd ? rd.warna : cfg.color;
     g.fill();
     g.beginPath();
     g.arc(px - r * 0.3, py - r * 0.3, Math.max(0.7, r * 0.34), 0, Math.PI * 2);

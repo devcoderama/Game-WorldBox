@@ -12,7 +12,18 @@ const SPECIES: Record<SpeciesId, SpeciesConfig> = {
   orc:     { name:'Orc',     icon:'👹', color:'#c8402e', skin:'#7fae4c', hp:48, speed:7,   life:[40,70], diet:'meat',  build:true, hostile:['manusia','elf','dwarf'], pref:[GRASS,SAND,FOREST], adultAge:10, gestYears:0.6, gapYears:1.0, twinChance:0.08 },
   dwarf:   { name:'Dwarf',   icon:'🧔', color:'#e07f2e', skin:'#e8b07e', hp:44, speed:6.5, life:[80,140], diet:'plant', build:true, hostile:[],           pref:[MOUNT,GRASS,SAND], adultAge:18, gestYears:1.0,  gapYears:2.5, twinChance:0.03 },
   domba:   { name:'Domba',   icon:'🐑', color:'#f2f2f2', skin:'#f7f7f7', hp:14, speed:6,   life:[10,18], diet:'plant', build:false, hostile:[],           pref:[GRASS,FOREST],     adultAge:2,  gestYears:0.42, gapYears:0.9, twinChance:0.10 },
-  serigala:{ name:'Serigala',icon:'🐺', color:'#7d8590', skin:'#9aa1ab', hp:34, speed:10,  life:[12,20], diet:'meat',  build:false, hostile:['domba'],      pref:[GRASS,FOREST,SNOW], adultAge:2, gestYears:0.2, gapYears:1.0, twinChance:0.40 }
+  serigala:{ name:'Serigala',icon:'🐺', color:'#7d8590', skin:'#9aa1ab', hp:34, speed:10,  life:[12,20], diet:'meat',  build:false, hostile:['domba'],      pref:[GRASS,FOREST,SNOW], adultAge:2, gestYears:0.2, gapYears:1.0, twinChance:0.40 },
+  /* FASE 9 — 5 ras cerdas baru. Semua angka = Manusia × pengali di
+     RACE_DEFS (entities/races.ts): hp & kecepatan rasio langsung; umur =
+     rentang life Manusia × pengali umur; kesuburan diwujudkan lewat
+     siklus lahir (gestasi + jeda = 2,25 / pengali kesuburan), persis
+     cara ras lama diturunkan di Fase 8. Serang & sihir hidup di
+     RACE_DEFS.pengali (serang dibaca simulation.ts, sihir Fase 11). */
+  halfling:{ name:'Halfling',icon:'🧑‍🌾', color:'#dfa32e', skin:'#f2c894', hp:24, speed:6.4, life:[72,117], diet:'plant', build:true, hostile:[],           pref:[GRASS,SAND,FOREST], adultAge:13, gestYears:0.6,  gapYears:1.25, twinChance:0.03 },
+  goblin:  { name:'Goblin',  icon:'👺', color:'#8ac926', skin:'#8fbf5a', hp:20, speed:8.3, life:[33,54],  diet:'plant', build:true, hostile:[],           pref:[FOREST,MOUNT,GRASS], adultAge:8,  gestYears:0.4,  gapYears:0.85, twinChance:0.15 },
+  elfkelam:{ name:'Elf Kelam',icon:'🌑', color:'#6d4c9f', skin:'#6a5a7d', hp:27, speed:8.6, life:[138,225],diet:'plant', build:true, hostile:[],           pref:[FOREST,MOUNT,GRASS], adultAge:24, gestYears:1.5,  gapYears:3.0,  twinChance:0.01 },
+  lupin:   { name:'Lupin',   icon:'🐺', color:'#9c6644', skin:'#a98a68', hp:44, speed:9.4, life:[50,81],  diet:'meat',  build:true, hostile:['domba'],    pref:[FOREST,SNOW,GRASS], adultAge:12, gestYears:0.8,  gapYears:1.7,  twinChance:0.10 },
+  drakon:  { name:'Drakon',  icon:'🐲', color:'#a4133c', skin:'#c65b4e', hp:61, speed:6.0, life:[165,270],diet:'plant', build:true, hostile:[],           pref:[MOUNT,SAND,GRASS],  adultAge:30, gestYears:2.0,  gapYears:5.5,  twinChance:0.0 }
 };
 const SPECIES_KEYS: SpeciesId[] = Object.keys(SPECIES) as SpeciesId[];
 const POP_CAP: number = WORLD_RULES.popCap; // FASE 0: angka pindah ke core/rules.ts

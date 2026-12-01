@@ -271,18 +271,28 @@ function paintRock(g: CanvasRenderingContext2D, w: number, h: number, kind: numb
    3 variasi × 4 spesies pembangun. Atap & dinding bervolume (kiri
    terang, kanan gelap), pintu, jendela hangat, cerobong — posisi
    cerobong disimpan untuk titik spawn asap. */
-const HOUSE_SP: SpeciesId[] = ['manusia', 'elf', 'orc', 'dwarf'];
+const HOUSE_SP: SpeciesId[] = ['manusia', 'elf', 'orc', 'dwarf', 'halfling', 'goblin', 'elfkelam', 'lupin', 'drakon'];
 const HOUSE_WALLS: string[][] = [
   ['#b89a6a', '#e8dcc0', '#d9c49a'],  // manusia: plester krem
   ['#77572f', '#b08c58', '#9a7a4e'],  // elf: kayu terang
   ['#4a3426', '#7d5836', '#6b4c33'],  // orc: kayu gelap
-  ['#4f525b', '#8e929b', '#6c7079']   // dwarf: batu
+  ['#4f525b', '#8e929b', '#6c7079'],  // dwarf: batu
+  ['#a87f4f', '#e6cf9e', '#cdb27e'],  // halfling (FASE 9): plester hangat
+  ['#5d4a2f', '#8a6f45', '#75592f'],  // goblin: kayu rakitan kusam
+  ['#3a3444', '#5d5470', '#4a4260'],  // elf kelam: batu gelap keunguan
+  ['#6b4c33', '#96754e', '#7d5c3d'],  // lupin: kayu & kulit
+  ['#6e3a30', '#a85a48', '#8a4638']   // drakon: batu vulkanik kemerahan
 ];
 const HOUSE_ROOFS: string[][] = [
   ['#8f2f27', '#b03a2e', '#d84a47'],  // manusia: genteng merah
   ['#2f6b34', '#418a3d', '#5cab48'],  // elf: atap daun
   ['#2e2119', '#54402a', '#6b4c33'],  // orc: jerami gelap
-  ['#3c3f46', '#6c7079', '#8e929b']   // dwarf: sirap batu
+  ['#3c3f46', '#6c7079', '#8e929b'],  // dwarf: sirap batu
+  ['#7a9a3a', '#94b84e', '#b5d16a'],  // halfling: atap rumput/jerami hijau
+  ['#4a5d23', '#677d31', '#87a047'],  // goblin: atap lumut
+  ['#241f31', '#372e4a', '#4c4066'],  // elf kelam: sirap malam
+  ['#5d5148', '#7a6c5f', '#96887a'],  // lupin: atap kulit abu-cokelat
+  ['#3f3a3a', '#5c4a42', '#7a5c4a']   // drakon: batu bara & tanah bakar
 ];
 const HOUSE_W: number = 15, HOUSE_H: number = 14;
 const HOUSE_FULL: ObjRect[] = []; // index = spIdx*3 + varian (tanpa cermin)
@@ -299,7 +309,8 @@ function paintHouse(g: CanvasRenderingContext2D, spIdx: number, variant: number)
   g.fillStyle = walls[2]; g.fillRect(8, 7, 3, 6);
   g.fillStyle = 'rgba(38,52,86,.35)'; g.fillRect(2, 12, 11, 1); // outline bawah dinding
   if (spIdx === 3) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(2, 9, 11, 1); g.fillRect(5, 7, 1, 6); g.fillRect(9, 10, 1, 3); } // sambungan batu dwarf
-  if (spIdx === 1 || spIdx === 2) { g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(2, 9, 11, 1); g.fillRect(2, 11, 11, 1); } // papan kayu
+  if (spIdx === 1 || spIdx === 2 || spIdx === 5 || spIdx === 7) { g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(2, 9, 11, 1); g.fillRect(2, 11, 11, 1); } // papan kayu (elf, orc, goblin, lupin)
+  if (spIdx === 6 || spIdx === 8) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(2, 9, 11, 1); g.fillRect(5, 7, 1, 6); g.fillRect(9, 10, 1, 3); } // sambungan batu (elf kelam, drakon)
   // pintu + jendela menyala hangat
   g.fillStyle = '#3a2716'; g.fillRect(6, 9, 3, 4);
   g.fillStyle = '#ffd94d'; g.fillRect(3, 9, 2, 2); g.fillRect(11, 9, 1, 2);

@@ -112,6 +112,12 @@ function tickDiplomacyYearly() {
             if (a.leaderTrait === 'Diplomatis' || b.leaderTrait === 'Diplomatis')
                 op += 20;
             op += eraOpinionFlat();
+            // FASE 9: opini dasar antar ras dari RACE_DEFS.afinitas — hanya
+            // untuk pasangan yang melibatkan ras baru (pasangan dua ras lama
+            // tidak berubah sama sekali) dan hanya bila saklar Hubungan
+            // antar ras (raceRelations) menyala.
+            if (WORLD_LAWS.raceRelations && (isNewRace(a.sp) || isNewRace(b.sp)))
+                op += raceAffinityBetween(a.sp, b.sp);
             var relA2 = a.religionId >= 0 ? religionById(a.religionId) : null;
             if (relA2 && relA2.tenets.indexOf('Damai') >= 0)
                 op += 10;

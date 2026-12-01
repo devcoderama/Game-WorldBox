@@ -107,9 +107,16 @@ const HUM_PALS = [
     { skin: '#f2c894', skinD: '#d9a566', cloth: '#3b6fe0', clothD: '#2c56ad', clothL: '#5b87e8', hair: '#6b4a2a', pants: '#3a3f4a', boot: '#2e2620' }, // manusia
     { skin: '#ffe3b3', skinD: '#ecc088', cloth: '#37b06a', clothD: '#27824d', clothL: '#57c584', hair: '#e8d189', pants: '#4a5a3a', boot: '#2e2620' }, // elf
     { skin: '#7fae4c', skinD: '#639638', cloth: '#c8402e', clothD: '#9c2f21', clothL: '#dd5f4a', hair: '#2e2a26', pants: '#4a3426', boot: '#241a12' }, // orc
-    { skin: '#e8b07e', skinD: '#cf9257', cloth: '#e07f2e', clothD: '#b25f1d', clothL: '#f09a4d', hair: '#b45f22', pants: '#4f525b', boot: '#2e2620' } // dwarf
+    { skin: '#e8b07e', skinD: '#cf9257', cloth: '#e07f2e', clothD: '#b25f1d', clothL: '#f09a4d', hair: '#b45f22', pants: '#4f525b', boot: '#2e2620' }, // dwarf
+    { skin: '#f7f7f7', skinD: '#c9c9ba', cloth: '#eceade', clothD: '#c9c9ba', clothL: '#ffffff', hair: '#3a3a3a', pants: '#4a4a44', boot: '#3a3a3a' }, // 4 domba — TIDAK dipakai (pelukis sendiri), jaga indeks SP_IDX
+    { skin: '#9aa1ab', skinD: '#5d656f', cloth: '#79828d', clothD: '#5d656f', clothL: '#98a2ad', hair: '#2e2a26', pants: '#5d656f', boot: '#2e2a26' }, // 5 serigala — TIDAK dipakai (pelukis sendiri), jaga indeks SP_IDX
+    { skin: '#f2c894', skinD: '#d9a566', cloth: '#7a9a3a', clothD: '#5d7a24', clothL: '#9cbd4f', hair: '#8a5a24', pants: '#6b4c33', boot: '#d9a566' }, // halfling (FASE 9): bertelanjang kaki
+    { skin: '#8fbf5a', skinD: '#6f9c3e', cloth: '#6b4c33', clothD: '#4a3426', clothL: '#8a6a47', hair: '#2e2a26', pants: '#4a4038', boot: '#241a12' }, // goblin: kulit hijau
+    { skin: '#6a5a7d', skinD: '#4c3f5e', cloth: '#372e4a', clothD: '#241f31', clothL: '#4c4066', hair: '#e8e6f0', pants: '#2a2438', boot: '#1a1626' }, // elf kelam: kulit gelap, rambut perak
+    { skin: '#a98a68', skinD: '#86664a', cloth: '#795548', clothD: '#5d4037', clothL: '#a1887f', hair: '#6d4c41', pants: '#5d4a38', boot: '#3e2f23' }, // lupin: bulu cokelat
+    { skin: '#c65b4e', skinD: '#9c4034', cloth: '#7a2e22', clothD: '#5c1f16', clothL: '#dd7a5f', hair: '#8a2f24', pants: '#4a3426', boot: '#2e1a12' } // drakon: sisik merah
 ];
-const SP_IDX = { manusia: 0, elf: 1, orc: 2, dwarf: 3, domba: 4, serigala: 5 };
+const SP_IDX = { manusia: 0, elf: 1, orc: 2, dwarf: 3, domba: 4, serigala: 5, halfling: 6, goblin: 7, elfkelam: 8, lupin: 9, drakon: 10 };
 function crePx(g, x, y, w, h, c) {
     g.fillStyle = c;
     g.fillRect(x, y, w, h);
@@ -131,6 +138,18 @@ function paintHumanoid(g, sp, baby, state, frame) {
             crePx(g, 4, hy + 4, 1, 1, '#fff');
             crePx(g, 9, hy + 4, 1, 1, '#fff');
         } // taring orc
+        if (sp === 7) {
+            crePx(g, 3, hy + 2, 1, 1, P.skin);
+            crePx(g, 10, hy + 2, 1, 1, P.skin);
+        } // telinga goblin cilik
+        if (sp === 9) {
+            crePx(g, 5, hy - 1, 1, 1, P.skinD);
+            crePx(g, 8, hy - 1, 1, 1, P.skinD);
+        } // telinga lupin cilik
+        if (sp === 10) {
+            crePx(g, 4, hy - 1, 1, 1, '#ffd94d');
+            crePx(g, 9, hy - 1, 1, 1, '#ffd94d');
+        } // tanduk drakon cilik
         crePx(g, 5, hy + 2, 1, 1, '#20242a');
         crePx(g, 8, hy + 2, 1, 1, sp === 2 ? '#e0483e' : '#20242a');
         crePx(g, 5, 10, 4, 2, P.cloth);
@@ -146,78 +165,101 @@ function paintHumanoid(g, sp, baby, state, frame) {
         return;
     }
     var dwarf = sp === 3, orc = sp === 2, elf = sp === 1;
-    var headTop = dwarf ? 2 : 1;
-    var headW = orc ? 8 : 6, headX = orc ? 3 : 4;
+    // FASE 9: siluet ras baru — halfling pendek, goblin kurus, elf kelam
+    // tinggi, lupin berbulu berekor, drakon bertanduk bersisik. Geometri
+    // 4 ras lama tidak berubah (torsoX 4, torsoW 6, legY 10, pantsH 3).
+    var halfling = sp === 6, goblin = sp === 7, darkelf = sp === 8, lupin = sp === 9, drakon = sp === 10;
+    var headTop = dwarf ? 2 : halfling ? 3 : darkelf ? 0 : 1;
+    var headW = orc ? 8 : drakon ? 7 : 6, headX = orc || drakon ? 3 : 4;
+    var torsoX = goblin ? 5 : 4, torsoW = goblin ? 4 : 6;
+    var armLX = torsoX - 1, armRX = torsoX + torsoW;
     var crouch = (state === 1 && frame === 1) ? 1 : 0; // napas: kepala turun 1 px
     var headDown = (state === 3 && frame === 0) ? 1 : 0; // makan: menunduk
     var hy2 = headTop + crouch + headDown;
     var lean = (state === 2 && frame === 1) ? 1 : 0; // serang: condong ke depan saat memukul
     var hx = headX + lean;
     // ---- kaki (di belakang badan) ----
-    var legY = 10, bootY = 12;
+    var legY = halfling || darkelf ? 11 : 10, bootY = 12;
+    var pantsH = halfling || darkelf ? 2 : 3;
     if (state === 0) {
         if (frame === 0) { // langkah: kiri maju, kanan tertinggal terangkat
-            crePx(g, 4, legY, 2, 3, P.pants);
+            crePx(g, 4, legY, 2, pantsH, P.pants);
             crePx(g, 3, 13, 2, 1, P.boot);
-            crePx(g, 8, legY, 2, 2, P.pants);
+            crePx(g, 8, legY, 2, pantsH - 1, P.pants);
             crePx(g, 9, bootY, 2, 1, P.boot);
         }
         else if (frame === 2) {
-            crePx(g, 8, legY, 2, 3, P.pants);
+            crePx(g, 8, legY, 2, pantsH, P.pants);
             crePx(g, 9, 13, 2, 1, P.boot);
-            crePx(g, 4, legY, 2, 2, P.pants);
+            crePx(g, 4, legY, 2, pantsH - 1, P.pants);
             crePx(g, 3, bootY, 2, 1, P.boot);
         }
         else { // frame 1 & 3: posisi lewat, kaki rapat
-            crePx(g, 4, legY, 2, 3, P.pants);
+            crePx(g, 4, legY, 2, pantsH, P.pants);
             crePx(g, 4, 13, 2, 1, P.boot);
-            crePx(g, 8, legY, 2, 3, P.pants);
+            crePx(g, 8, legY, 2, pantsH, P.pants);
             crePx(g, 8, 13, 2, 1, P.boot);
         }
     }
     else {
-        crePx(g, 4, legY, 2, 3, P.pants);
+        crePx(g, 4, legY, 2, pantsH, P.pants);
         crePx(g, 4, 13, 2, 1, P.boot);
-        crePx(g, 8, legY, 2, 3, P.pants);
+        crePx(g, 8, legY, 2, pantsH, P.pants);
         crePx(g, 8, 13, 2, 1, P.boot);
     }
+    // ---- ekor & sayap (di belakang badan, sebelum torso) ----
+    if (lupin) { // ekor berbulu bergoyang saat diam
+        var wag = (state === 1 && frame === 1) ? -1 : 0;
+        crePx(g, 2, 9 + wag, 2, 1, P.skinD);
+        crePx(g, 1, 8 + wag, 1, 1, P.skinD);
+    }
+    var torsoY = dwarf ? 7 : halfling ? 8 : darkelf ? 5 : 6, torsoBot = halfling || darkelf ? 10 : 9;
+    if (drakon) { // ekor bersisik tebal + sayap kecil di punggung
+        crePx(g, 1, torsoBot, 3, 1, P.skinD);
+        crePx(g, 0, torsoBot + 1, 2, 1, P.skinD);
+        crePx(g, 2, torsoY, 2, 3, P.clothD);
+        crePx(g, 1, torsoY + 1, 1, 2, P.clothD);
+    }
     // ---- badan ----
-    var torsoY = dwarf ? 7 : 6, torsoBot = 9;
-    crePx(g, 4 + lean, torsoY, 6, torsoBot - torsoY + 1, P.cloth);
-    crePx(g, 4 + lean, torsoY, 2, torsoBot - torsoY + 1, P.clothL); // terang kiri atas
-    crePx(g, 9 + lean, torsoY, 1, torsoBot - torsoY + 1, P.clothD); // gelap kanan
-    crePx(g, 4 + lean, torsoBot, 6, 1, 'rgba(20,16,12,.35)'); // ikat pinggang / outline bawah
+    crePx(g, torsoX + lean, torsoY, torsoW, torsoBot - torsoY + 1, P.cloth);
+    crePx(g, torsoX + lean, torsoY, 2, torsoBot - torsoY + 1, P.clothL); // terang kiri atas
+    crePx(g, torsoX + torsoW - 1 + lean, torsoY, 1, torsoBot - torsoY + 1, P.clothD); // gelap kanan
+    crePx(g, torsoX + lean, torsoBot, torsoW, 1, 'rgba(20,16,12,.35)'); // ikat pinggang / outline bawah
+    if (drakon) {
+        crePx(g, torsoX + 2 + lean, torsoY + 1, 1, 1, P.skinD);
+        crePx(g, torsoX + 4 + lean, torsoY + 2, 1, 1, P.skinD);
+    } // bintik sisik
     // ---- lengan kiri (belakang) ----
-    crePx(g, 3, torsoY, 1, 2, P.clothD);
-    crePx(g, 3, torsoY + 2, 1, 2, P.skin);
+    crePx(g, armLX, torsoY, 1, 2, P.clothD);
+    crePx(g, armLX, torsoY + 2, 1, 2, P.skin);
     // ---- lengan kanan (depan, sisi hadap) ----
     if (state === 2) {
         if (frame === 0) {
-            crePx(g, 10, torsoY - 1, 1, 2, P.cloth);
-            crePx(g, 11, torsoY - 2, 1, 1, P.skin);
+            crePx(g, armRX, torsoY - 1, 1, 2, P.cloth);
+            crePx(g, armRX + 1, torsoY - 2, 1, 1, P.skin);
         } // ancang-ancang ke atas
         else if (frame === 1) {
-            crePx(g, 10 + lean, torsoY + 1, 3, 1, P.cloth);
-            crePx(g, 13, torsoY + 1, 1, 1, P.skin);
+            crePx(g, armRX + lean, torsoY + 1, 3, 1, P.cloth);
+            crePx(g, armRX + 3, torsoY + 1, 1, 1, P.skin);
         } // pukulan menjulur
         else {
-            crePx(g, 10, torsoY + 2, 2, 1, P.cloth);
-            crePx(g, 12, torsoY + 2, 1, 1, P.skin);
+            crePx(g, armRX, torsoY + 2, 2, 1, P.cloth);
+            crePx(g, armRX + 2, torsoY + 2, 1, 1, P.skin);
         } // pulih
     }
     else if (state === 3) {
-        crePx(g, 10, torsoY + 1, 1, 2, P.cloth);
+        crePx(g, armRX, torsoY + 1, 1, 2, P.cloth);
         if (frame === 0)
-            crePx(g, 10, torsoY + 3, 1, 1, P.skin);
+            crePx(g, armRX, torsoY + 3, 1, 1, P.skin);
         else {
-            crePx(g, 10, torsoY, 1, 1, P.skin);
-            crePx(g, 11, torsoY, 1, 1, '#7d9b3a');
+            crePx(g, armRX, torsoY, 1, 1, P.skin);
+            crePx(g, armRX + 1, torsoY, 1, 1, '#7d9b3a');
         } // tangan ke mulut + makanan
     }
     else {
         var swing = state === 0 ? (frame === 0 ? -1 : frame === 2 ? 1 : 0) : 0;
-        crePx(g, 10, torsoY, 1, 2, P.cloth);
-        crePx(g, 10, torsoY + 2 + swing, 1, 1, P.skin);
+        crePx(g, armRX, torsoY, 1, 2, P.cloth);
+        crePx(g, armRX, torsoY + 2 + swing, 1, 1, P.skin);
     }
     // ---- kepala ----
     crePx(g, hx, hy2, headW, 5, P.skin);
@@ -240,9 +282,40 @@ function paintHumanoid(g, sp, baby, state, frame) {
         crePx(g, hx, hy2 + 3, headW, 2, P.hair);
         crePx(g, hx + 1, hy2 + 5, headW - 2, 1, P.hair);
     }
+    if (goblin) { // telinga runcing panjang menjulur ke dua sisi + taring kecil
+        crePx(g, hx - 2, hy2 + 2, 2, 1, P.skin);
+        crePx(g, hx - 2, hy2 + 1, 1, 1, P.skin);
+        crePx(g, hx + headW, hy2 + 2, 2, 1, P.skin);
+        crePx(g, hx + headW + 1, hy2 + 1, 1, 1, P.skin);
+        crePx(g, hx + 1, hy2 + 4, 1, 1, '#fff');
+    }
+    if (darkelf) { // telinga lancip seperti elf + rambut perak menjuntai
+        crePx(g, hx - 1, hy2 + 2, 1, 1, P.skin);
+        crePx(g, hx + headW, hy2 + 2, 1, 1, P.skin);
+        crePx(g, hx - 1, hy2 + 1, 1, 1, P.skin);
+        crePx(g, hx + headW, hy2 + 1, 1, 1, P.skin);
+        crePx(g, hx, hy2 + 5, 1, 2, P.hair);
+        crePx(g, hx + headW - 1, hy2 + 5, 1, 2, P.hair);
+    }
+    if (lupin) { // telinga tegak di atas kepala
+        crePx(g, hx + 1, hy2 - 1, 1, 1, P.skinD);
+        crePx(g, hx + headW - 2, hy2 - 1, 1, 1, P.skinD);
+    }
+    if (drakon) { // tanduk emas + jambul sisik
+        crePx(g, hx, hy2 - 1, 1, 1, '#ffd94d');
+        crePx(g, hx + headW - 1, hy2 - 1, 1, 1, '#ffd94d');
+        crePx(g, hx + 3, hy2 - 1, 1, 1, P.skinD);
+    }
+    if (halfling) { // rambut keriting menebal di sisi kepala
+        crePx(g, hx, hy2 + 1, 1, 2, P.hair);
+        crePx(g, hx + headW - 1, hy2 + 1, 1, 2, P.hair);
+    }
     var eyeY = hy2 + 2 + headDown;
-    crePx(g, hx + 1, eyeY, 1, 1, orc ? '#e0483e' : '#20242a');
-    crePx(g, hx + headW - 2, eyeY, 1, 1, orc ? '#e0483e' : '#20242a');
+    var eyeCol = orc ? '#e0483e' : drakon ? '#ffcf3f' : '#20242a';
+    crePx(g, hx + 1, eyeY, 1, 1, eyeCol);
+    crePx(g, hx + headW - 2, eyeY, 1, 1, eyeCol);
+    if (lupin)
+        crePx(g, hx + headW, eyeY + 1, 1, 1, P.skinD); // moncong lupin
 }
 /* Pelukis domba — badan wol, kepala gelap di kanan (arah hadap). */
 function paintSheep(g, baby, state, frame) {
@@ -352,7 +425,7 @@ const CRE_SETS = [];
 function bakeCreatures() {
     creAtlas.width = CRE_COLS * CRE_CELL;
     creAtlas.height = CRE_CELL; // tumbuh sesuai kebutuhan di creBake
-    for (var sp = 0; sp < 6; sp++) {
+    for (var sp = 0; sp < 11; sp++) {
         var row = [];
         for (var bb = 0; bb < 2; bb++) {
             (function (spI, babyI) {
@@ -362,12 +435,12 @@ function bakeCreatures() {
                 for (var k = 0; k < order.length; k++) {
                     (function (st, fr) {
                         var base = creBake(function (g) {
-                            if (spI < 4)
-                                paintHumanoid(g, spI, baby, st, fr);
-                            else if (spI === 4)
+                            if (spI === 4)
                                 paintSheep(g, baby, st, fr);
-                            else
+                            else if (spI === 5)
                                 paintWolf(g, baby, st, fr);
+                            else
+                                paintHumanoid(g, spI, baby, st, fr); // 4 ras lama + 5 ras baru FASE 9
                         });
                         if (first < 0)
                             first = base;
@@ -381,7 +454,7 @@ function bakeCreatures() {
     bakeBubbleIcons();
 }
 bakeCreatures();
-let creSpriteSets = 12; // 6 spesies × dewasa/anak (panel P)
+let creSpriteSets = 22; // 11 spesies × dewasa/anak (panel P) — FASE 9: +5 ras
 const creVis = new Map();
 function creVisOf(e) {
     var v = creVis.get(e);
@@ -642,7 +715,7 @@ function drawCreatureAnim(g, e, nowMs) {
             eating = true;
         else if (!walking && cfg.diet === 'plant' && (myTile === GRASS || myTile === FOREST) && e.hunger < 92)
             eating = true;
-        else if (!walking && e.sp === 'dwarf' && myTile === MOUNT && e.hunger < 92)
+        else if (!walking && (e.sp === 'dwarf' || e.sp === 'drakon') && myTile === MOUNT && e.hunger < 92)
             eating = true;
     }
     var state = 1, frame = 0;

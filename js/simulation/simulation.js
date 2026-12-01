@@ -39,8 +39,8 @@ function foodTileNear(e, range) {
         var t = tileAt(x, y);
         if (t === GRASS || t === FOREST)
             return { x: x, y: y };
-        if (cfg.pref.indexOf(t) >= 0 && isLandT(t) && e.sp === 'dwarf')
-            return { x: x, y: y };
+        if (cfg.pref.indexOf(t) >= 0 && isLandT(t) && (e.sp === 'dwarf' || e.sp === 'drakon'))
+            return { x: x, y: y }; // drakon (FASE 9) berburu makan di gunung seperti dwarf
     }
     return null;
 }
@@ -85,8 +85,8 @@ function stepEntity(e, dt) {
         if (e.hp < e.maxHp)
             e.hp = Math.min(e.maxHp, e.hp + dt * 1.2);
     }
-    if (e.sp === 'dwarf' && myTile === MOUNT && e.hunger < 92) {
-        e.hunger = Math.min(100, e.hunger + dt * 10); // menambang jamur batu, katanya
+    if ((e.sp === 'dwarf' || e.sp === 'drakon') && myTile === MOUNT && e.hunger < 92) {
+        e.hunger = Math.min(100, e.hunger + dt * 10); // menambang jamur batu, katanya (drakon: mengais di lereng vulkanik)
     }
     // think
     if (e.think <= 0) {
@@ -166,7 +166,7 @@ function stepEntity(e, dt) {
         }
         else if (e.atkCd <= 0) {
             e.atkCd = rand(0.5, 0.9);
-            var dmg = rand(4, 9) * (e.sp === 'orc' ? 1.35 : 1) * combatDamageMult(e, target);
+            var dmg = rand(4, 9) * raceAttackMult(e.sp) * combatDamageMult(e, target); // FASE 9: pengali serang dari RACE_DEFS (orc tetap 1,35)
             target.hp -= dmg;
             spawnParticles(target.x, target.y, 3, '#e0483e');
             // Semua spesies cerdas membalas (Bagian 7); herbivora liar membalas sejak Fase 0.

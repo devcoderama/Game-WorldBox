@@ -487,7 +487,18 @@ function seedCivilization(announce?: boolean): void {
   place('elf', 12, [FOREST,GRASS]);
   place('orc', 12, [GRASS,SAND]);
   place('dwarf', 12, [GRASS,SAND]);
+  // FASE 9: ras baru ikut lahir dari tombol ini — hanya bila saklar
+  // "Ras baru aktif" menyala; mati = peradaban persis seperti sebelumnya.
+  if(WORLD_LAWS.newRaces){
+    place('halfling', 12, [GRASS,SAND]);
+    place('goblin', 14, [FOREST,GRASS]);
+    place('elfkelam', 10, [FOREST,GRASS]);
+    place('lupin', 10, [FOREST,GRASS]);
+    place('drakon', 8, [GRASS,SAND]);
+  }
   place('domba', 24, [GRASS,FOREST]);
   place('serigala', 7, [GRASS,FOREST]);
-  if(announce) addLog('🏛️ Dewa menurunkan <b>peradaban awal</b>: manusia, elf, orc, dan dwarf menyebar ke dunia!');
+  if(announce) addLog(WORLD_LAWS.newRaces
+    ? '🏛️ Dewa menurunkan <b>peradaban awal</b>: manusia, elf, orc, dwarf, halfling, goblin, elf kelam, lupin, dan drakon menyebar ke dunia!'
+    : '🏛️ Dewa menurunkan <b>peradaban awal</b>: manusia, elf, orc, dan dwarf menyebar ke dunia!');
 }

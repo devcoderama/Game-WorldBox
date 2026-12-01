@@ -13,7 +13,15 @@ const PROTO_PHONEMES = {
     manusia: { consonants: ['k', 'g', 't', 'd', 'p', 'b', 'm', 'n', 'ng', 's', 'r', 'l', 'w', 'y', 'h'], vowels: ['a', 'i', 'u', 'e', 'o'] },
     elf: { consonants: ['l', 'r', 's', 'v', 'th', 'n', 'm', 'f', 'l', 'r'], vowels: ['a', 'e', 'i', 'o', 'u', 'aa', 'ee', 'ii'] },
     orc: { consonants: ['g', 'k', 'z', 'r', 'b', 'd', 't', 'kh', 'g', 'k'], vowels: ['a', 'o', 'u', 'a', 'o'] },
-    dwarf: { consonants: ['d', 'b', 'r', 'm', 'g', 'k', 't', 'br', 'dr', 'd', 'b'], vowels: ['a', 'e', 'o', 'u'] }
+    dwarf: { consonants: ['d', 'b', 'r', 'm', 'g', 'k', 't', 'br', 'dr', 'd', 'b'], vowels: ['a', 'e', 'o', 'u'] },
+    // FASE 9: proto-bahasa 5 ras baru — halfling lembut (serumpun gaya manusia),
+    // goblin kasar pendek, elf kelam mengalir gelap (serumpun elf),
+    // lupin & drakon gaya ke-4: geraman/desis kuno.
+    halfling: { consonants: ['p', 'b', 'm', 'n', 'l', 'r', 'w', 'y', 'h', 't', 'd', 'f'], vowels: ['a', 'i', 'u', 'e', 'o'] },
+    goblin: { consonants: ['g', 'k', 'z', 's', 't', 'r', 'b', 'n', 'sk', 'gr', 'g', 'k'], vowels: ['a', 'i', 'o', 'u', 'e'] },
+    elfkelam: { consonants: ['l', 'r', 's', 'v', 'th', 'n', 'sh', 'z', 'm', 'l', 'r'], vowels: ['a', 'e', 'i', 'o', 'u', 'aa', 'ii'] },
+    lupin: { consonants: ['r', 'l', 'n', 'g', 'k', 'h', 'w', 'm', 'rr', 'r'], vowels: ['a', 'o', 'u', 'au'] },
+    drakon: { consonants: ['d', 'r', 'k', 's', 'z', 'th', 'g', 'v', 'dr', 'r'], vowels: ['a', 'e', 'i', 'o', 'aa'] }
 };
 function languageById(id) {
     for (var i = 0; i < languages.length; i++)

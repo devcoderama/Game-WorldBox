@@ -16,7 +16,8 @@
  */
 
 // ---------- Tipe data inti ----------
-type SpeciesId = 'manusia' | 'elf' | 'orc' | 'dwarf' | 'domba' | 'serigala';
+type SpeciesId = 'manusia' | 'elf' | 'orc' | 'dwarf' | 'domba' | 'serigala'
+  | 'halfling' | 'goblin' | 'elfkelam' | 'lupin' | 'drakon'; // FASE 9: 5 ras cerdas baru (definisi di entities/races.ts)
 type PresetId = 'kepulauan' | 'benua' | 'pangaea' | 'dataran';
 type ToolCategory = 'terrain' | 'life' | 'power';
 type ToolId =
