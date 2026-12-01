@@ -178,6 +178,8 @@ function executeDisaster(ev: ActiveEvent): void {
   }
   // pemicu agama oleh bencana besar
   if (ev.kind === 'letusan' || ev.kind === 'meteor' || ev.kind === 'gempa') triggerReligion(ev.x, ev.y, 'Dewa Langit');
+  // FASE 12: bencana besar juga pemicu Nabi (sainthood.ts menilai peluangnya)
+  if (ev.kind === 'letusan' || ev.kind === 'meteor' || ev.kind === 'gempa' || ev.kind === 'banjir' || ev.kind === 'kekeringan') noteCrisisEvent(ev.x, ev.y);
 }
 
 function tickDisastersYearly(): void {

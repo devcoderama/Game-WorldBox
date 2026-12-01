@@ -125,11 +125,11 @@ const ROLE_DEFS: Partial<Record<RoleId, RoleDef>> = {
   inkuistor: { id: 'inkuistor', nama: 'Inkuisitor', kelas: 'religi', syarat: { umurMin: 0, sifatCocok: ['saleh', 'pemberani'] }, kuota: { rasioPopulasi: 0.005 },
     statMod: { hp: 1.15, serang: 1.2, kecepatan: 1 }, gajiPerTahun: 9, kemampuan: ['buruBidah'], ikon: '🔥' },
   /* ---------------- Bayangan ---------------- */
-  pembunuh: { id: 'pembunuh', nama: 'Pembunuh Bayaran', kelas: 'bayangan', syarat: { umurMin: 0, sifatCocok: ['lincah'] }, kuota: { rasioPopulasi: 0.005 },
+  pembunuh: { id: 'pembunuh', nama: 'Pembunuh Bayaran', kelas: 'bayangan', syarat: { umurMin: 0, sifatCocok: ['lincah'] }, kuota: { maksPerKerajaan: 2 },
     statMod: { hp: 1, serang: 1.3, kecepatan: 1.1 }, gajiPerTahun: 0, kemampuan: ['siluman', 'kontrakMaut'], ikon: '🗡️' },
   pencuri: { id: 'pencuri', nama: 'Pencuri', kelas: 'bayangan', syarat: { umurMin: 0, sifatCocok: ['lincah'] }, kuota: { rasioPopulasi: 0.02 },
     statMod: { hp: 0.95, serang: 1, kecepatan: 1.15 }, gajiPerTahun: 0, kemampuan: ['mencuri'], ikon: '🦹' },
-  matamata: { id: 'matamata', nama: 'Mata-mata', kelas: 'bayangan', syarat: { umurMin: 0, sifatCocok: ['bijak', 'lincah'] }, kuota: { rasioPopulasi: 0.005 },
+  matamata: { id: 'matamata', nama: 'Mata-mata', kelas: 'bayangan', syarat: { umurMin: 0, sifatCocok: ['bijak', 'lincah'] }, kuota: { maksPerKerajaan: 2 },
     statMod: { hp: 1, serang: 1, kecepatan: 1.1 }, gajiPerTahun: 0, kemampuan: ['intip'], ikon: '👁️' },
   bandit: { id: 'bandit', nama: 'Bandit', kelas: 'bayangan', syarat: { umurMin: 0 }, kuota: { rasioPopulasi: 0.02 },
     statMod: { hp: 1.05, serang: 1.15, kecepatan: 1.05 }, gajiPerTahun: 0, kemampuan: ['rampok'], ikon: '🏴' },
@@ -168,7 +168,7 @@ const ROLE_DEFS: Partial<Record<RoleId, RoleDef>> = {
     statMod: { hp: 1, serang: 1.1, kecepatan: 1, sihir: 1 }, gajiPerTahun: 8, naikDari: 'penyihir', kemampuan: ['kutukan'], ikon: '🌀' },
   rajaGoblin: { id: 'rajaGoblin', nama: 'Raja Goblin', kelas: 'penguasa', syarat: { umurMin: 0, ras: ['goblin'] }, kuota: { maksPerKerajaan: 1 },
     statMod: { hp: 1.15, serang: 1.2, kecepatan: 1 }, gajiPerTahun: 30, kemampuan: ['dekrit'], ikon: '👑' },
-  bayangan: { id: 'bayangan', nama: 'Bayangan', kelas: 'bayangan', syarat: { umurMin: 0, sifatCocok: ['lincah'], ras: ['elfkelam'] }, kuota: { rasioPopulasi: 0.01 },
+  bayangan: { id: 'bayangan', nama: 'Bayangan', kelas: 'bayangan', syarat: { umurMin: 0, sifatCocok: ['lincah'], ras: ['elfkelam'] }, kuota: { maksPerKerajaan: 2 },
     statMod: { hp: 1.05, serang: 1.45, kecepatan: 1.15 }, gajiPerTahun: 0, naikDari: 'pembunuh', kemampuan: ['siluman', 'kontrakMaut'], ikon: '🌘' },
   pemintalKutukan: { id: 'pemintalKutukan', nama: 'Pemintal Kutukan', kelas: 'gaib', syarat: { umurMin: 0, sifatCocok: ['bijak'], ras: ['elfkelam'] }, kuota: { rasioPopulasi: 0.01 },
     statMod: { hp: 1, serang: 1.15, kecepatan: 1, sihir: 1.4 }, gajiPerTahun: 10, naikDari: 'penyihirHitam', kemampuan: ['kutukan'], ikon: '🕸️' },
@@ -292,8 +292,14 @@ function cleanupRoleOnDeath(e: Entity): void {
   stripRole(e);
 }
 /** Kredit perbuatan tempur dari simulation.ts: pembunuh musuh yang
-   memegang role dapat XP (militer penuh, kelas lain sepertiga). */
-function onRoleKillCredit(killer: Entity): void {
+   memegang role dapat XP (militer penuh, kelas lain sepertiga).
+   FASE 12: juga mencatat heroDeeds — menumbangkan musuh kuat
+   (serigala, bandit, pemegang role, bernyawa besar) bernilai 3,
+   musuh biasa 1; ambangnya dibaca tickHeroesYearly (sainthood.ts). */
+function onRoleKillCredit(killer: Entity, victim?: Entity | null): void {
+  if (WORLD_LAWS.heroesTyrants) {
+    killer.heroDeeds += (victim && (victim.sp === 'serigala' || victim.role === 'bandit' || isRulerRole(victim.role) || victim.maxHp >= 60)) ? 3 : 1;
+  }
   if (!killer.role) return;
   var d = roleDefOf(killer.role);
   if (!d) return;
@@ -405,7 +411,15 @@ function syncRulerRoles(): void {
   // 1) role penguasa basi: pemegangnya bukan lagi penguasa tercatat
   for (var i = 0; i < entities.length; i++) {
     var e = entities[i];
-    if (e.dead || !isRulerRole(e.role)) continue;
+    if (e.dead) continue;
+    // FASE 12: Tiran adalah wajah penguasa yang berkuasa — dicabut
+    // hanya bila pemegangnya bukan lagi penguasa tercatat kerajaannya.
+    if (e.role === 'tiran') {
+      var kt = roleKingdomOf(e);
+      if (!kt || kt.rulerName !== e.name) stripRole(e);
+      continue;
+    }
+    if (!isRulerRole(e.role)) continue;
     var k = roleKingdomOf(e);
     if (!k || k.rulerName !== e.name) stripRole(e);
   }
@@ -424,7 +438,7 @@ function syncRulerRoles(): void {
     }
     if (!ruler) continue; // kekosongan takhta diurus suksesi kingdoms.ts; role menyusul tahun berikutnya
     var want = rulerRoleFor(ruler.sp);
-    if (ruler.role !== want) {
+    if (ruler.role !== want && ruler.role !== 'tiran') { // FASE 12: Tiran yang berkuasa mempertahankan wajahnya
       grantRole(ruler, want);
       addDeed(ruler, '👑 Memegang takhta ' + kk.name);
     }
@@ -630,11 +644,14 @@ function trimRolesToQuota(agg: RoleAgg): void {
   scopes.forEach(function (kid) {
     (Object.keys(ROLE_DEFS) as RoleId[]).forEach(function (rid) {
       if (isRulerRole(rid)) return; // penguasa diurus syncRulerRoles
+      if (ROLE_EVENT_ONLY.indexOf(rid) >= 0) return; // FASE 12: role peristiwa (santo/nabi/pahlawan/tiran) diatur sistem peristiwanya sendiri (sainthood.ts/court.ts), bukan kuota penetapan
       var def = ROLE_DEFS[rid] as RoleDef;
       var holders: { e: Entity; idx: number }[] = [];
       for (var i = 0; i < entities.length; i++) {
         var e = entities[i];
-        if (!e.dead && e.role === rid && roleKingdomIdOf(e) === kid) holders.push({ e: e, idx: i });
+        // FASE 12: pembunuh yang sedang menjalankan kontrak aktif tidak
+        // dicabut kuota di tengah perjalanan (court.ts isActiveContractAssassin)
+        if (!e.dead && e.role === rid && roleKingdomIdOf(e) === kid && !isActiveContractAssassin(e)) holders.push({ e: e, idx: i });
       }
       if (!holders.length) return;
       var lim = roleQuotaLimit(agg, holders[0].e, def);
@@ -682,7 +699,7 @@ function tickRolesYearly(): void {
 /** Warna cincin peta jauh untuk role penting; '' = tanpa cincin. */
 function roleRingColor(e: Entity): string {
   if (!e.role) return '';
-  if (isRulerRole(e.role as RoleId)) return '#ffd94d';       // emas = penguasa
+  if (isRulerRole(e.role as RoleId) || e.role === 'tiran') return '#ffd94d';       // emas = penguasa (termasuk Tiran yang berkuasa)
   if (e.role === 'santo') return '#ffffff';                  // putih = santo
   if (e.role === 'panglima' || e.role === 'panglimaPerang') return '#e0483e'; // merah = panglima
   return '';

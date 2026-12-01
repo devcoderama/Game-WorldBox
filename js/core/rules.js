@@ -70,10 +70,46 @@ const WORLD_RULES = {
     kutukTahun: 0.5,
     pencuriMin: 2,
     pencuriMaks: 6,
-    tertangkapDasar: 0.30,
-    tertangkapPerPenjaga: 0.07,
+    tertangkapDasar: 0.22, // FASE 12 kalibrasi: 0,30 → 0,22 (Fase 11 tertangkap 366× > curi 258×)
+    tertangkapPerPenjaga: 0.05, // FASE 12 kalibrasi: 0,07 → 0,05 (alasan sama)
     inkuistorBuruPeluang: 0.30,
-    penyihirKetahuanPeluang: 0.18
+    penyihirKetahuanPeluang: 0.18,
+    // FASE 12: nilai awal integrasi masyarakat — kalibrasi di sini saja.
+    // KALIBRASI FASE 12: tertangkapDasar 0,30 → 0,22 & tertangkapPerPenjaga
+    // 0,07 → 0,05 (Fase 11: pencuri tertangkap 366× vs berhasil 258× —
+    // tertangkap lebih sering daripada berhasil); cooldown berkat di
+    // ABILITY_DEFS 1 → 2 tahun (Fase 11: berkat 1863×, terlalu sering).
+    decreeGapYears: 3,
+    decreeTaxStep: 0.03,
+    decreeBuildCost: 60,
+    tyrantTaxThreshold: 0.30, // KALIBRASI FASE 13: 0,22 → 0,30 (percobaan 0,25 hanya menurunkan tiran 12 → 11/60 thn: pajak kerajaan merayap ke batas 0,4 dan jarang turun, jadi ambang harus dekat batas atas agar hanya penguasa yang benar-benar mencekik yang terhitung)
+    tyrantScoreThreshold: 14, // KALIBRASI FASE 13: 6 → 14 — Fase 12 melahirkan 12 tiran kumulatif/60 thn (seed 12345), terlalu sering; kini skor harus terkumpul dari ±14 tahun penekanan nyata (pajak ≥ 0,30 / perburuan / dekrit pajak ekstrem) sebelum penguasa jadi Tiran — tetap mungkin, tidak lagi rutin (diukur ulang di harness fase13 skenario tiran)
+    tyrantLoyaltyPenalty: 12,
+    justLoyaltyBonus: 3,
+    heroDeedThreshold: 8,
+    saintDeedThreshold: 20,
+    saintCanonizeChanceLiving: 0.10,
+    saintCanonizeChanceMartyr: 0.25,
+    saintAuraRadius: 6,
+    saintAuraHeal: 2,
+    relicPilgrimOffering: 3,
+    relicPilgrimMax: 5,
+    relicDesecrateChance: 0.05,
+    contractBaseChance: 0.50, // kalibrasi Fase 12: diukur penguasa tipikal dikelilingi 4–18 penjaga (radius deteksi) — basis & penalti lama membuat peluang selalu mentok di batas bawah 0,05
+    contractPerTier: 0.07,
+    contractGuardPenalty: 0.04,
+    contractDetectRadius: 6,
+    contractCost: 40,
+    contractExposeChance: 0.35,
+    contractAiChance: 0.25,
+    spyIncidentChance: 0.08,
+    spyCaughtChance: 0.10,
+    spyIntelYears: 5,
+    prophetChanceAfterCrisis: 0.25,
+    grievanceDecay: 2,
+    grievanceAssassination: 35,
+    grievanceRelic: 30,
+    grievanceSpy: 15
 };
 const WORLD_LAWS = {
     aging: true,

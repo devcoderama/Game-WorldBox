@@ -72,6 +72,38 @@ interface WorldRules {
   tertangkapPerPenjaga: number; // tambahan peluang tertangkap per penjaga (pengawal/prajurit) di dekat sasaran
   inkuistorBuruPeluang: number; // peluang per pemeriksaan inkuisitor membongkar penyihir hitam di dekatnya
   penyihirKetahuanPeluang: number; // peluang penyihir hitam ketahuan tiap kali melempar mantra gelap
+  // ----- FASE 12: angka integrasi masyarakat (court.ts & sainthood.ts) -----
+  decreeGapYears: number;     // jeda minimum antar dekrit per kerajaan
+  decreeTaxStep: number;      // langkah ubah tarif pajak lewat dekrit (0..1)
+  decreeBuildCost: number;    // biaya dekrit pembangunan dari kas (pindah ke dompet ibu kota)
+  tyrantTaxThreshold: number; // pajak >= ini menyumbang skor tiran tiap tahun
+  tyrantScoreThreshold: number; // skor tiran yang mengubah penguasa menjadi Tiran
+  tyrantLoyaltyPenalty: number; // penalti target loyalitas permukiman di bawah Tiran
+  justLoyaltyBonus: number;   // bonus target loyalitas di bawah penguasa Adil berpajak rendah
+  heroDeedThreshold: number;  // perbuatan luar biasa minimum untuk diangkat jadi Pahlawan
+  saintDeedThreshold: number; // perbuatan merawat/menyelamatkan minimum untuk kandidat Santo
+  saintCanonizeChanceLiving: number; // peluang pengesahan santo hidup per tahun per kandidat
+  saintCanonizeChanceMartyr: number; // peluang pengesahan martir per tahun per kandidat
+  saintAuraRadius: number;    // radius aura santo & relik (tile)
+  saintAuraHeal: number;      // HP pulih per bulan untuk sekutu terluka di radius aura
+  relicPilgrimOffering: number; // koin persembahan per desa peziarah per tahun (PINDAH uang)
+  relicPilgrimMax: number;    // desa peziarah maksimum per relik per tahun
+  relicDesecrateChance: number; // peluang tahunan relik dinodai kerajaan musuh yang berperang
+  contractBaseChance: number; // peluang dasar kontrak pembunuhan berhasil
+  contractPerTier: number;    // tambahan peluang sukses per tingkat pembunuh
+  contractGuardPenalty: number; // pengurang peluang sukses per penjaga di dekat target
+  contractDetectRadius: number; // radius deteksi siluman di sekitar target (tile)
+  contractCost: number;       // bayaran kontrak dari kas pemesan (PINDAH uang)
+  contractExposeChance: number; // peluang pemesan kontrak terbongkar sesudah eksekusi
+  contractAiChance: number;   // peluang tahunan kerajaan bermotif memesan kontrak
+  spyIncidentChance: number;  // peluang misi mata-mata memicu insiden diplomatik
+  spyCaughtChance: number;    // peluang mata-mata tertangkap per misi
+  spyIntelYears: number;      // lama intel mata-mata berlaku (tahun)
+  prophetChanceAfterCrisis: number; // peluang nabi muncul sesudah bencana besar / wahyu
+  grievanceDecay: number;     // poin dendam diplomatik yang pulih per tahun
+  grievanceAssassination: number; // dendam dari pembunuhan tokoh (terbongkar / raja terbunuh)
+  grievanceRelic: number;     // dendam dari penodaan relik
+  grievanceSpy: number;       // dendam dari insiden mata-mata
 }
 
 const WORLD_RULES: WorldRules = {
@@ -137,10 +169,46 @@ const WORLD_RULES: WorldRules = {
   kutukTahun: 0.5,
   pencuriMin: 2,
   pencuriMaks: 6,
-  tertangkapDasar: 0.30,
-  tertangkapPerPenjaga: 0.07,
+  tertangkapDasar: 0.22, // FASE 12 kalibrasi: 0,30 → 0,22 (Fase 11 tertangkap 366× > curi 258×)
+  tertangkapPerPenjaga: 0.05, // FASE 12 kalibrasi: 0,07 → 0,05 (alasan sama)
   inkuistorBuruPeluang: 0.30,
-  penyihirKetahuanPeluang: 0.18
+  penyihirKetahuanPeluang: 0.18,
+  // FASE 12: nilai awal integrasi masyarakat — kalibrasi di sini saja.
+  // KALIBRASI FASE 12: tertangkapDasar 0,30 → 0,22 & tertangkapPerPenjaga
+  // 0,07 → 0,05 (Fase 11: pencuri tertangkap 366× vs berhasil 258× —
+  // tertangkap lebih sering daripada berhasil); cooldown berkat di
+  // ABILITY_DEFS 1 → 2 tahun (Fase 11: berkat 1863×, terlalu sering).
+  decreeGapYears: 3,
+  decreeTaxStep: 0.03,
+  decreeBuildCost: 60,
+  tyrantTaxThreshold: 0.30,   // KALIBRASI FASE 13: 0,22 → 0,30 (percobaan 0,25 hanya menurunkan tiran 12 → 11/60 thn: pajak kerajaan merayap ke batas 0,4 dan jarang turun, jadi ambang harus dekat batas atas agar hanya penguasa yang benar-benar mencekik yang terhitung)
+  tyrantScoreThreshold: 14,   // KALIBRASI FASE 13: 6 → 14 — Fase 12 melahirkan 12 tiran kumulatif/60 thn (seed 12345), terlalu sering; kini skor harus terkumpul dari ±14 tahun penekanan nyata (pajak ≥ 0,30 / perburuan / dekrit pajak ekstrem) sebelum penguasa jadi Tiran — tetap mungkin, tidak lagi rutin (diukur ulang di harness fase13 skenario tiran)
+  tyrantLoyaltyPenalty: 12,
+  justLoyaltyBonus: 3,
+  heroDeedThreshold: 8,
+  saintDeedThreshold: 20,
+  saintCanonizeChanceLiving: 0.10,
+  saintCanonizeChanceMartyr: 0.25,
+  saintAuraRadius: 6,
+  saintAuraHeal: 2,
+  relicPilgrimOffering: 3,
+  relicPilgrimMax: 5,
+  relicDesecrateChance: 0.05,
+  contractBaseChance: 0.50,   // kalibrasi Fase 12: diukur penguasa tipikal dikelilingi 4–18 penjaga (radius deteksi) — basis & penalti lama membuat peluang selalu mentok di batas bawah 0,05
+  contractPerTier: 0.07,
+  contractGuardPenalty: 0.04,
+  contractDetectRadius: 6,
+  contractCost: 40,
+  contractExposeChance: 0.35,
+  contractAiChance: 0.25,
+  spyIncidentChance: 0.08,
+  spyCaughtChance: 0.10,
+  spyIntelYears: 5,
+  prophetChanceAfterCrisis: 0.25,
+  grievanceDecay: 2,
+  grievanceAssassination: 35,
+  grievanceRelic: 30,
+  grievanceSpy: 15
 };
 
 /** Saklar Hukum Dunia (Bagian 19) — semua default nyala kecuali duniaDamai.

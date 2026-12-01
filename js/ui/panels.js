@@ -7,11 +7,13 @@
 //  File ini global script TypeScript (tanpa import/export).
 // ============================================================
 const lawsPanel = document.getElementById('lawsPanel');
+const lawsDesc = document.getElementById('lawsDesc');
 const kingdomPanel = document.getElementById('kingdomPanel');
 const economyPanel = document.getElementById('economyPanel');
 const languagePanel = document.getElementById('languagePanel');
 const religionPanel = document.getElementById('religionPanel');
 const diplomacyPanel = document.getElementById('diplomacyPanel');
+const racesPanel = document.getElementById('racesPanel');
 const LAW_DEFS = [
     { key: 'aging', label: 'Penuaan' },
     { key: 'hunger', label: 'Kelaparan' },
@@ -29,7 +31,19 @@ const LAW_DEFS = [
     { key: 'economy', label: 'Ekonomi & pajak' },
     { key: 'eraChange', label: 'Pergantian era' },
     { key: 'drowning', label: 'Bisa tenggelam' },
-    { key: 'peacefulWorld', label: 'Dunia damai' }
+    { key: 'peacefulWorld', label: 'Dunia damai' },
+    // FASE 13: 10 saklar Ras & Role (Fase 8) kini tampil di panel — tiap
+    // saklar benar-benar mematikan sistemnya di modul terkait.
+    { key: 'newRaces', label: 'Ras baru aktif', desc: 'MATI: alat spawn Halfling/Goblin/Elf Kelam/Lupin/Drakon nonaktif & mereka tak ikut “Lahirkan Peradaban” (yang sudah hidup tetap hidup).' },
+    { key: 'roles', label: 'Role aktif', desc: 'MATI: tidak ada pemberian, promosi, gaji, istana, intrik, atau peristiwa role; peran yang ada membeku sebagai label.' },
+    { key: 'roleAbilities', label: 'Kemampuan role', desc: 'MATI: role hanya label — tanpa mantra, formasi, aura, pencurian, dan efek aktif lain.' },
+    { key: 'spellBurn', label: 'Mantra membakar hutan', desc: 'MATI: mantra Api penyihir tidak lagi menyulut api di peta.' },
+    { key: 'intrigue', label: 'Intrik & kontrak maut', desc: 'MATI: tidak ada kontrak pembunuhan, mata-mata, atau insiden intrik; kontrak aktif dibatalkan.' },
+    { key: 'sainthood', label: 'Santo, relik & mukjizat', desc: 'MATI: tidak ada pengesahan santo, mukjizat, relik baru, atau nabi (Pendeta tetap berfungsi).' },
+    { key: 'heroesTyrants', label: 'Pahlawan & Tiran', desc: 'MATI: tidak ada pengangkatan Pahlawan baru dan penguasa tidak berubah menjadi Tiran.' },
+    { key: 'raceRelations', label: 'Hubungan antar ras', desc: 'MATI: afinitas antar ras dan penalti loyalitas ras minoritas tidak berlaku (semua netral).' },
+    { key: 'roleWages', label: 'Gaji role', desc: 'MATI: peran tidak digaji dari kas kerajaan — role gratis, tanpa desersi karena gaji.' },
+    { key: 'godBreaksQuota', label: 'Dewa langgar kuota', desc: 'NYALA: alat dewa 🎖️ Anugerahi Peran & 😇 Sucikan boleh melanggar syarat & kuota role. Default MATI.' }
 ];
 let lawsBuilt = false;
 function buildLawsPanel() {
@@ -38,8 +52,13 @@ function buildLawsPanel() {
     lawsBuilt = true;
     var html = '';
     LAW_DEFS.forEach(function (d) {
-        html += '<button type="button" class="law-btn" data-law="' + d.key + '">' + d.label + '</button>';
+        html += '<button type="button" class="law-btn" data-law="' + d.key + '"' + (d.desc ? ' title="' + d.desc.replace(/"/g, '&quot;') + '"' : '') + '>' + d.label + '</button>';
     });
+    if (lawsDesc && !lawsDesc.innerHTML) {
+        lawsDesc.innerHTML = LAW_DEFS.filter(function (d) { return !!d.desc; }).map(function (d) {
+            return '<div class="law-desc"><b>' + d.label + '</b> — ' + d.desc + '</div>';
+        }).join('');
+    }
     html += '<button type="button" class="law-btn" data-law="__intensity">Bencana: Normal</button>';
     html += '<button type="button" class="law-btn" data-law="__eralock">Kunci Era</button>';
     html += '<div class="law-era"><span class="lbl">Era:</span> ' + ERA_IDS.map(function (id) {
@@ -107,6 +126,10 @@ function refreshLawsPanel() {
         b.classList.toggle('active', b.dataset.era === eraNow);
     });
 }
+const GOV_LABEL = {
+    'turun-temurun': 'Turun-temurun', 'dewan': 'Dewan tetua', 'duel': 'Duel kekuatan',
+    'pemilihan': 'Pemilihan warga', 'tertua': 'Yang tertua', 'alfa': 'Tantangan alfa', 'terlicik': 'Yang terlicik'
+};
 function renderPanels() {
     refreshLawsPanel();
     if (kingdomPanel) {
@@ -114,14 +137,43 @@ function renderPanels() {
             var mine = kingdomSettlements(k);
             var cap = villageById(k.capitalId);
             var cur = k.currencyId >= 0 ? currencyById(k.currencyId) : null;
+            // FASE 13: komposisi ras warga + istana + pewaris (pratinjau tanpa RNG)
+            var comp = {};
+            entities.forEach(function (e) {
+                if (e.dead || e.village < 0)
+                    return;
+                var ev = villageById(e.village);
+                if (ev && ev.kingdomId === k.id && SPECIES[e.sp].build)
+                    comp[e.sp] = (comp[e.sp] || 0) + 1;
+            });
+            var compTxt = Object.keys(comp).map(function (sp) { return SPECIES[sp].icon + ' ' + (comp[sp] || 0); }).join(' · ');
+            var rd = raceDefOf(k.sp);
+            var court = courtOf(k);
+            var courtNames = [];
+            if (court.penasihat)
+                courtNames.push('Penasihat: ' + court.penasihat.name);
+            if (court.panglima)
+                courtNames.push('Panglima: ' + court.panglima.name);
+            if (court.kepalaPendeta)
+                courtNames.push('Kepala pendeta: ' + court.kepalaPendeta.name);
+            if (court.bangsawan.length)
+                courtNames.push('Bangsawan: ' + court.bangsawan.map(function (b) { return b.name; }).join(', '));
+            var heir = previewHeirForKingdom(k);
+            var lastDec = lastDecreeYear.get(k.id);
             return '<div class="panel-row"><b>' + k.name + '</b> · ' + SPECIES[k.sp].icon + ' ' + SPECIES[k.sp].name +
                 '<br><span>Ibu kota: ' + (cap ? cap.name : '—') + ' · Pemimpin: ' + k.rulerName + ' (' + k.leaderTrait + ')' +
                 '<br>Permukiman: ' + mine.length + ' · Pajak: ' + Math.round(k.taxRate * 100) + '%' +
                 (cur ? '<br>Mata uang: ' + cur.symbol + ' ' + cur.name + ' · Kas: ' + Math.round(k.treasury) : '<br>Masih barter') +
                 (kingdomAtWar(k.id) ? '<br><b style="color:var(--red)">⚔️ Sedang perang</b> · kelelahan ' + Math.round(k.warExhaustion) : '') +
+                '<br>🏛️ Pemerintahan: ' + (rd ? GOV_LABEL[rd.pemerintahan] : '—') + ' · gelar: ' + (rd ? rd.gelarPenguasa : 'Penguasa') +
+                (compTxt ? '<br>👥 Komposisi warga: ' + compTxt : '') +
+                '<br>🏰 Istana: ' + (courtNames.length ? courtNames.join(' · ') : 'belum terisi') +
+                '<br>📜 Dekrit terakhir: ' + (typeof lastDec === 'number' ? 'tahun ' + lastDec : 'belum ada') + ' · 🌿 Pewaris berikutnya (pratinjau): ' + (heir && heir.name !== k.rulerName ? heir.name : '—') +
                 '</span></div>';
         }).join('') : '<div class="empty">Belum ada kerajaan. Kerajaan lahir saat permukiman mencapai Kota kecil.</div>';
     }
+    if (racesPanel)
+        renderRacesPanel();
     if (economyPanel) {
         var prices = ['food', 'wood', 'stone', 'iron', 'gold'].map(function (g) {
             var nm = { food: 'Makanan', wood: 'Kayu', stone: 'Batu', iron: 'Besi', gold: 'Bijih emas' }[g];
@@ -162,8 +214,114 @@ function renderPanels() {
                 if (!r)
                     continue;
                 var st = r.status === 'perang' ? '<b style="color:var(--red)">⚔️ Perang</b>' : r.status === 'aliansi' ? '🤝 Aliansi' : r.status === 'gencatan' ? '🏳️ Gencatan' : 'Damai';
-                rows.push('<div class="panel-row"><b>' + a.name + '</b> ↔ <b>' + b.name + '</b> · opini ' + Math.round(r.opinion) + ' · ' + st + '</div>');
+                // FASE 12: intel mata-mata membuka kondisi kerajaan lawan (kas & kekuatan)
+                var intel = '';
+                if (typeof spyIntelOn === 'function') {
+                    if (spyIntelOn(a.id, b.id))
+                        intel += '<br><span>👁️ Intel mata-mata atas ' + b.name + ': kas ' + Math.round(b.treasury) + ' · kekuatan ' + kingdomStrength(b) + (r.grievance ? ' · dendam ' + Math.round(r.grievance) : '') + '</span>';
+                    if (spyIntelOn(b.id, a.id))
+                        intel += '<br><span>👁️ Intel mata-mata atas ' + a.name + ': kas ' + Math.round(a.treasury) + ' · kekuatan ' + kingdomStrength(a) + '</span>';
+                }
+                rows.push('<div class="panel-row"><b>' + a.name + '</b> ↔ <b>' + b.name + '</b> · opini ' + Math.round(r.opinion) + ' · ' + st + intel + '</div>');
             }
         diplomacyPanel.innerHTML = rows.length ? rows.join('') : '<div class="empty">Belum ada dua kerajaan untuk berdiplomasi.</div>';
     }
+}
+/* ---------- FASE 13: panel 🎭 Ras & Peran ----------
+   Ringkasan per ras, jumlah pemegang per role, tokoh penting, santo &
+   relik aktif, dan kontrak aktif. Semua dihitung ulang dari entity
+   hidup (satu-dua lintasan O(n) saat panel dirender) — tidak ada
+   registry terpisah yang bisa menggantung. */
+let godRoleSelectBuilt = false;
+function buildGodRoleSelect() {
+    if (godRoleSelectBuilt)
+        return;
+    var sel = document.getElementById('godRoleSelect');
+    if (!sel)
+        return;
+    godRoleSelectBuilt = true;
+    var html = '';
+    Object.keys(ROLE_DEFS).forEach(function (id) {
+        if (isRulerRole(id) || ROLE_EVENT_ONLY.indexOf(id) >= 0)
+            return; // penguasa lewat Angkat Penguasa; legenda lahir dari peristiwa
+        var d = ROLE_DEFS[id];
+        html += '<option value="' + id + '"' + (id === godRolePick ? ' selected' : '') + '>' + d.ikon + ' ' + d.nama + '</option>';
+    });
+    sel.innerHTML = html;
+    var selEl = sel;
+    selEl.addEventListener('change', function () { godRolePick = selEl.value; });
+}
+function renderRacesPanel() {
+    if (!racesPanel)
+        return;
+    buildGodRoleSelect();
+    var raceIds = Object.keys(RACE_DEFS);
+    // agregat per ras & per role (satu lintasan)
+    var popR = {}, holdR = {}, roleCnt = {};
+    var totalHolders = 0;
+    entities.forEach(function (e) {
+        if (e.dead || !SPECIES[e.sp].build)
+            return;
+        popR[e.sp] = (popR[e.sp] || 0) + 1;
+        if (e.role) {
+            holdR[e.sp] = (holdR[e.sp] || 0) + 1;
+            roleCnt[e.role] = (roleCnt[e.role] || 0) + 1;
+            totalHolders++;
+        }
+    });
+    var html = '<h2>🧬 Ras di Dunia</h2>';
+    html += raceIds.map(function (sp) {
+        var rd = RACE_DEFS[sp];
+        var nVil = 0;
+        villages.forEach(function (v) { if (!v.ruin && v.sp === sp)
+            nVil++; });
+        var nK = 0;
+        kingdoms.forEach(function (k) { if (k.sp === sp)
+            nK++; });
+        return '<div class="species-row"><span class="dot" style="background:' + rd.warna + '"></span>' + SPECIES[sp].icon + ' ' + rd.nama +
+            '<span style="color:var(--muted); font-size:11.5px; font-weight:600;">pop ' + (popR[sp] || 0) + ' · desa ' + nVil + ' · kerajaan ' + nK + ' · pemegang peran ' + (holdR[sp] || 0) + '</span>' +
+            '<span class="n">' + (popR[sp] || 0) + '</span></div>';
+    }).join('');
+    html += '<h2>🎭 Peran &amp; Pemegangnya (' + totalHolders + ')</h2>';
+    var roleRows = Object.keys(ROLE_DEFS).filter(function (id) { return (roleCnt[id] || 0) > 0; })
+        .sort(function (a, b) { return (roleCnt[b] || 0) - (roleCnt[a] || 0); })
+        .map(function (id) {
+        var d = ROLE_DEFS[id];
+        return '<div class="panel-row">' + d.ikon + ' <b>' + d.nama + '</b> <span>(' + d.kelas + ')</span><span class="n" style="float:right;">' + (roleCnt[id] || 0) + '</span></div>';
+    }).join('');
+    html += roleRows || '<div class="empty">Belum ada pemegang peran. Peran lahir dari kehidupan kerajaan — atau anugerahkan lewat alat 🎖️ Anugerahi Peran.</div>';
+    html += '<h2>🌟 Tokoh Penting</h2>';
+    var figures = [];
+    kingdoms.forEach(function (k) { figures.push('👑 <b>' + k.rulerName + '</b> — penguasa ' + k.name + ' (' + SPECIES[k.sp].name + ')'); });
+    entities.forEach(function (e) {
+        if (e.dead || !e.role)
+            return;
+        if (e.role === 'santo')
+            figures.push('😇 <b>' + e.name + '</b> — Santo tingkat ' + e.roleTier);
+        else if (e.role === 'nabi')
+            figures.push('📯 <b>' + e.name + '</b> — Nabi');
+        else if (e.role === 'pahlawan')
+            figures.push('⭐ <b>' + e.name + '</b> — Pahlawan');
+        else if (e.role === 'tiran')
+            figures.push('💀 <b>' + e.name + '</b> — TIRAN');
+        else if (e.role === 'penyihirAgung')
+            figures.push('🌟 <b>' + e.name + '</b> — Penyihir Agung tingkat ' + e.roleTier);
+    });
+    html += figures.length ? figures.map(function (f) { return '<div class="panel-row">' + f + '</div>'; }).join('') : '<div class="empty">Belum ada tokoh penting.</div>';
+    html += '<h2>✨ Santo &amp; Relik Aktif</h2>';
+    var saintRows = [];
+    entities.forEach(function (e) { if (!e.dead && e.role === 'santo')
+        saintRows.push('😇 <b>' + e.name + '</b> masih hidup — aura suci aktif di sekitarnya.'); });
+    relics.forEach(function (r) {
+        var rv = r.villageId >= 0 ? villageById(r.villageId) : null;
+        var rel = religionById(r.religionId);
+        saintRows.push('✨ Relik <b>' + r.saintName + '</b>' + (rv ? ' di ' + rv.name : '') + (rel ? ' · ' + rel.name : '') + ' · sejak tahun ' + r.bornYear);
+    });
+    html += saintRows.length ? saintRows.map(function (s) { return '<div class="panel-row">' + s + '</div>'; }).join('') : '<div class="empty">Belum ada santo atau relik. Santo lahir dari pendeta penuh perbuatan baik — atau paksa lewat alat 😇 Sucikan.</div>';
+    html += '<h2>🗡️ Kontrak Aktif</h2>';
+    html += contracts.length ? contracts.map(function (c) {
+        var ck = kingdomById(c.clientK), tk = kingdomById(c.targetK);
+        return '<div class="panel-row">🗡️ <b>' + (ck ? ck.name : '?') + '</b> mengincar <b>' + c.targetName + '</b>' + (c.targetRole ? ' (' + c.targetRole + ')' : '') + ' dari ' + (tk ? tk.name : '?') + ' · eksekusi ± tahun ' + Math.ceil(c.resolveYear) + '</div>';
+    }).join('') : '<div class="empty">Tidak ada kontrak pembunuhan aktif.</div>';
+    racesPanel.innerHTML = html;
 }

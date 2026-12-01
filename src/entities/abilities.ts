@@ -61,7 +61,7 @@ const ABILITY_DEFS: Record<string, AbilityDef> = {
   pacuAmarah:      { id: 'pacuAmarah', nama: 'Pacu Amarah', cooldownTahun: 1, jangkauan: 4, biayaMana: 8, keterangan: 'Dukun memacu amarah sekutu di radius: serang naik sementara.' },
   /* ----- Religi ----- */
   sembuh:          { id: 'sembuh', nama: 'Penyembuhan', cooldownTahun: 0.4, jangkauan: 4, biayaMana: 0, sembuh: 12, keterangan: 'Pendeta/Paladin merawat sekutu yang terluka atau sakit di radius.' },
-  berkat:          { id: 'berkat', nama: 'Berkat', cooldownTahun: 1, jangkauan: 4, biayaMana: 0, keterangan: 'Berkat sementara: tahan penyakit ringan & moral naik (diwakili ketahanan wabah).' },
+  berkat:          { id: 'berkat', nama: 'Berkat', cooldownTahun: 3, jangkauan: 4, biayaMana: 0, keterangan: 'Berkat sementara: tahan penyakit ringan & moral naik (diwakili ketahanan wabah). Cooldown 3 tahun sejak Fase 12 (Fase 11: 1 tahun → 1863×/60 thn; langkah pertama 2 tahun masih 1587×, jadi dinaikkan lagi ke 3).' },
   perisaiCahaya:   { id: 'perisaiCahaya', nama: 'Perisai Cahaya', cooldownTahun: 1, jangkauan: 3, biayaMana: 8, keterangan: 'Paladin melindungi diri & sekutu dekat: damage diterima turun sementara.' },
   auraSuci:        { id: 'auraSuci', nama: 'Aura Suci', cooldownTahun: 0, jangkauan: 0, biayaMana: 0, keterangan: 'Peristiwa — aura santo (sistem kesantoan Fase 12).' },
   mukjizat:        { id: 'mukjizat', nama: 'Mukjizat', cooldownTahun: 10, jangkauan: 0, biayaMana: 0, keterangan: 'Peristiwa — mukjizat santo (Fase 12).' },
@@ -222,7 +222,7 @@ function spellDamage(caster: Entity, target: Entity, dmg: number): void {
   target.hp -= dmg;
   if (target.hp <= 0 && !target.dead) {
     target.dead = true;
-    if (WORLD_LAWS.roles) onRoleKillCredit(caster);
+    if (WORLD_LAWS.roles) onRoleKillCredit(caster, target); // FASE 12: argumen korban untuk heroDeeds
   }
 }
 /** Sulut satu tile lewat sistem api yang SUDAH ada (setFire). Hanya
@@ -382,10 +382,19 @@ function castGrandSpell(e: Entity, school: string): boolean {
 function healTarget(caster: Entity, target: Entity, amount: number, cureLight: boolean): void {
   var before = target.hp;
   var wasSick = target.sickId;
+  var fracBefore = before / Math.max(1, target.maxHp);
   target.hp = Math.min(target.maxHp, target.hp + amount);
   if (cureLight && target.sickId === 1) { cure(target); target.immuneT = Math.max(target.immuneT, 1); }
   if (target.hp > before || (cureLight && wasSick === 1 && target.sickId === 0)) abilityMetrics.sembuh++;
   if (target !== caster && target.hp - before >= 8) addDeed(caster, '💚 Menyembuhkan ' + (target.name || SPECIES[target.sp].name));
+  // FASE 12: perbuatan merawat dicatat untuk kandidat santo (sainthood.ts
+  // membaca ambang careDeeds) — menyembuhkan orang sakit bernilai 2,
+  // merawat yang sakit 1, menyelamatkan yang sekarat 1. Tanpa RNG.
+  if (target !== caster && WORLD_LAWS.sainthood) {
+    if (wasSick > 0 && target.sickId === 0) caster.careDeeds += 2;
+    else if (wasSick > 0) caster.careDeeds += 1;
+    if (fracBefore < 0.15 && target.hp > before) caster.careDeeds += 1;
+  }
 }
 /** Penyihir Hitam ketahuan: inkuisitor/pendeta sekerajaan memburunya —
    peran dicabut (diusir), tercatat di kronik kategori intrik. */

@@ -40,10 +40,21 @@ const TOOLS: ToolDef[] = [
   { id:'wahyu',   cat:'power', icon:'📜', name:'Wahyu',    desc:'<b>Wahyu</b> — turunkan wahyu: picu lahirnya agama di permukiman terdekat. (Fase 6)' },
   { id:'damaikan',cat:'power', icon:'🕊️', name:'Damaikan', desc:'<b>Damaikan</b> — akhiri perang kerajaan-kerajaan di area sasaran (gencatan senjata). (Fase 6)' },
   { id:'adu',     cat:'power', icon:'😈', name:'Adu Domba',desc:'<b>Adu Domba</b> — hasut dua kerajaan terdekat: opini mereka anjlok dan bisa pecah perang. (Fase 6)' },
-  { id:'era',     cat:'power', icon:'🕰️', name:'Pilih Era',desc:'<b>Pilih Era</b> — klik untuk memajukan dunia ke era berikutnya sekarang juga. (Fase 6)' }
+  { id:'era',     cat:'power', icon:'🕰️', name:'Pilih Era',desc:'<b>Pilih Era</b> — klik untuk memajukan dunia ke era berikutnya sekarang juga. (Fase 6)' },
+  { id:'angkatRaja', cat:'power', icon:'👑', name:'Angkat Penguasa', desc:'<b>Angkat Penguasa</b> — klik makhluk cerdas berkerajaan: ia menjadi penguasa kerajaannya, menggantikan penguasa lama lewat jalur suksesi yang sama. (Fase 13)' },
+  { id:'anugerahi', cat:'power', icon:'🎖️', name:'Anugerahi Peran', desc:'<b>Anugerahi Peran</b> — klik makhluk cerdas untuk memberinya peran yang dipilih di panel 🎭 Ras &amp; Peran. Syarat &amp; kuota berlaku, kecuali saklar “Dewa langgar kuota” menyala. (Fase 13)' },
+  { id:'sucikan',   cat:'power', icon:'😇', name:'Sucikan', desc:'<b>Sucikan</b> — klik makhluk beragama untuk memaksa pengesahan Santo bagi agamanya (pengikut harus cukup &amp; belum ada santo hidup, kecuali “Dewa langgar kuota” menyala). (Fase 13)' },
+  { id:'kontrakMaut', cat:'power', icon:'🗡️', name:'Kontrak Maut', desc:'<b>Kontrak Maut</b> — klik pertama memilih kerajaan SASARAN, klik kedua memilih kerajaan PEMESAN: kontrak pembunuhan dipesan lewat jalur intrik biasa (perlu pembunuh bayaran di kerajaan pemesan). (Fase 13)' },
+  { id:'cabutPeran', cat:'power', icon:'🚫', name:'Cabut Peran', desc:'<b>Cabut Peran</b> — klik pemegang peran untuk mencabut perannya. Bila sasarannya penguasa, takhtanya kosong dan suksesi berjalan seperti biasa. (Fase 13)' }
 ];
 let currentTool: ToolId = 'manusia';
 let brushR: number = 1;
+/* FASE 13: state alat dewa Ras & Role. godRolePick dipilih lewat
+   <select> di panel 🎭 Ras & Peran (ui/panels.ts); contractPickKid =
+   id kerajaan sasaran Kontrak Maut (klik pertama), -1 = belum dipilih.
+   Keduanya murni state UI — tidak disimpan & tidak menyentuh RNG. */
+let godRolePick: RoleId = 'prajurit';
+let contractPickKid: number = -1;
 const toolById = {} as Record<ToolId, ToolDef>;
 TOOLS.forEach(function(t){ toolById[t.id]=t; });
 
@@ -58,6 +69,10 @@ function selectTool(id: ToolId): void {
   badge.innerHTML = 'Alat aktif: <b>' + t.icon + ' ' + t.name + '</b> — klik / seret di dunia.';
   if(isNewRace(id as SpeciesId) && !WORLD_LAWS.newRaces) badge.innerHTML = 'Alat aktif: <b>' + t.icon + ' ' + t.name + '</b> — dinonaktifkan oleh Hukum Dunia “Ras baru aktif”.';
   if(dockToolName) dockToolName.textContent = t.icon + ' ' + t.name;
+  // FASE 13: catatan saklar untuk alat dewa Ras & Role
+  if((id === 'anugerahi' || id === 'cabutPeran' || id === 'angkatRaja') && !WORLD_LAWS.roles) badge.innerHTML = 'Alat aktif: <b>' + t.icon + ' ' + t.name + '</b> — sistem peran sedang dimatikan oleh Hukum Dunia.';
+  if(id === 'sucikan' && !WORLD_LAWS.sainthood) badge.innerHTML = 'Alat aktif: <b>' + t.icon + ' ' + t.name + '</b> — dinonaktifkan oleh Hukum Dunia Santo & Relik.';
+  if(id === 'kontrakMaut' && !WORLD_LAWS.intrigue) badge.innerHTML = 'Alat aktif: <b>' + t.icon + ' ' + t.name + '</b> — dinonaktifkan oleh Hukum Dunia Intrik.';
 }
 function buildToolButtons(): void {
   var hosts: Record<ToolCategory, HTMLElement> = { terrain: document.getElementById('toolsTerrain') as HTMLElement, life: document.getElementById('toolsLife') as HTMLElement, power: document.getElementById('toolsPower') as HTMLElement };
@@ -134,6 +149,17 @@ function strikeLightning(cx: number, cy: number): void {
   beep(1400, 0.08, 'square');
 }
 let discreteCd: number = 0;
+/* FASE 13: makhluk cerdas terdekat dari titik klik untuk alat dewa
+   Ras & Role — lewat spatial hash, tanpa undian RNG. */
+function nearestIntelligent(cx: number, cy: number): Entity | null {
+  var best: Entity | null = null, bd = Infinity;
+  forEachNear(cx, cy, brushR + 3, function(e){
+    if(e.dead || !SPECIES[e.sp].build) return;
+    var d = dist2(e.x, e.y, cx, cy);
+    if(d < bd){ bd = d; best = e; }
+  });
+  return best;
+}
 function applyTool(cx: number, cy: number, isDrag: boolean): void {
   var now = performance.now();
   switch(currentTool){
@@ -286,5 +312,111 @@ function applyTool(cx: number, cy: number, isDrag: boolean): void {
       setEra(pickNextEra());
       refreshZoomUI();
       break;
+    // ----- FASE 13: alat dewa Ras & Role — semua lewat jalur yang sudah
+    // ada (roles.ts grantRole/stripRole, court.ts orderContract,
+    // sainthood.ts pengesahan) dan menghormati saklar Hukum Dunia. -----
+    case 'angkatRaja': {
+      if(isDrag && now - discreteCd < 300) return; discreteCd = now;
+      var ra = nearestIntelligent(cx, cy);
+      if(!ra){ addLog('👑 <b>Angkat Penguasa</b>: tidak ada makhluk cerdas di titik itu.', 'peran'); break; }
+      var ka = roleKingdomOf(ra);
+      if(!ka){ addLog('👑 <b>Angkat Penguasa</b>: <b>' + (ra.name || 'makhluk itu') + '</b> belum berkerajaan.', 'peran'); break; }
+      if(ka.rulerName === ra.name){ addLog('👑 <b>' + ra.name + '</b> sudah menjadi penguasa ' + ka.name + '.', 'peran'); break; }
+      var oldRuler = rulerEntityOf(ka);
+      var oldName = ka.rulerName;
+      ka.rulerName = ra.name || ka.rulerName;
+      if(ra.clanId >= 0) ka.clanId = ra.clanId;
+      tyrannyScore.delete(ka.id); // penguasa baru, skor tiran bersih
+      if(WORLD_LAWS.roles){
+        if(oldRuler && oldRuler !== ra && isRulerRole(oldRuler.role)) stripRole(oldRuler);
+        grantRole(ra, rulerRoleFor(ra.sp));
+      }
+      spawnParticles(cx, cy, 12, '#ffd94d');
+      addLog('👑 Dewa <b>mengangkat ' + ka.rulerName + '</b> sebagai penguasa <b>' + ka.name + '</b>, menggantikan ' + oldName + '.', 'peran');
+      break;
+    }
+    case 'anugerahi': {
+      if(isDrag && now - discreteCd < 300) return; discreteCd = now;
+      var an = nearestIntelligent(cx, cy);
+      var adef = roleDefOf(godRolePick);
+      if(!an || !adef){ addLog('🎖️ <b>Anugerahi Peran</b>: tidak ada makhluk cerdas di titik itu.', 'peran'); break; }
+      if(!WORLD_LAWS.roles){ addLog('🎖️ <b>Anugerahi Peran</b> ditolak — Hukum Dunia “Role aktif” sedang mati.', 'peran'); break; }
+      if(isRulerRole(godRolePick)){ addLog('🎖️ Peran penguasa diberikan lewat alat <b>👑 Angkat Penguasa</b>, bukan di sini.', 'peran'); break; }
+      if(ROLE_EVENT_ONLY.indexOf(godRolePick) >= 0){ addLog('🎖️ Peran <b>' + adef.nama + '</b> lahir dari peristiwa (atau alat 😇 Sucikan untuk Santo), tidak bisa dianugerahkan langsung.', 'peran'); break; }
+      if(an.role === godRolePick){ addLog('🎖️ <b>' + (an.name || 'Makhluk itu') + '</b> sudah memegang peran ' + adef.nama + '.', 'peran'); break; }
+      if(!WORLD_LAWS.godBreaksQuota){
+        if(!roleSyaratOk(an, adef)){ addLog('🎖️ <b>' + (an.name || 'Makhluk itu') + '</b> belum memenuhi syarat peran ' + adef.nama + ' (ras/umur/teknologi/permukiman/agama). Nyalakan “Dewa langgar kuota” untuk memaksa.', 'peran'); break; }
+        if(!roleQuotaOk(buildRoleAgg(), an, adef)){ addLog('🎖️ Kuota peran <b>' + adef.nama + '</b> sudah penuh untuk cakupan makhluk itu. Nyalakan “Dewa langgar kuota” untuk memaksa.', 'peran'); break; }
+      }
+      grantRole(an, godRolePick);
+      spawnParticles(cx, cy, 10, '#c9a7ff');
+      addLog('🎖️ Dewa menganugerahkan peran <b>' + adef.nama + '</b> kepada <b>' + (an.name || 'warga') + '</b>' + (WORLD_LAWS.godBreaksQuota ? ' (kuota dilanggar atas izin Hukum Dunia)' : '') + '.', 'peran');
+      break;
+    }
+    case 'sucikan': {
+      if(isDrag && now - discreteCd < 300) return; discreteCd = now;
+      var su = nearestIntelligent(cx, cy);
+      if(!su){ addLog('😇 <b>Sucikan</b>: tidak ada makhluk cerdas di titik itu.', 'agama'); break; }
+      if(!WORLD_LAWS.sainthood || !WORLD_LAWS.roles){ addLog('😇 <b>Sucikan</b> ditolak — Hukum Dunia kesantoan/role sedang mati.', 'agama'); break; }
+      var suRel = religionOfEntity(su);
+      if(suRel < 0){ addLog('😇 <b>' + (su.name || 'Makhluk itu') + '</b> tidak beragama — tidak bisa disucikan.', 'agama'); break; }
+      if(su.role === 'santo'){ addLog('😇 <b>' + su.name + '</b> sudah menjadi Santo.', 'agama'); break; }
+      if(!WORLD_LAWS.godBreaksQuota){
+        if(livingSaintOf(suRel)){ addLog('😇 Agama itu sudah memiliki santo yang masih hidup — kuota santo 1 per agama.', 'agama'); break; }
+        if(religionFollowers(suRel) < WORLD_RULES.saintMinFollowers){ addLog('😇 Pengikut agama itu baru ' + religionFollowers(suRel) + ' jiwa — pengesahan butuh minimal ' + WORLD_RULES.saintMinFollowers + '. Nyalakan “Dewa langgar kuota” untuk memaksa.', 'agama'); break; }
+      }
+      var suRelObj = religionById(suRel);
+      grantRole(su, 'santo');
+      saintLastMiracle.set(su.name, Math.floor(yearFloat));
+      addDeed(su, '😇 Disucikan langsung oleh tangan Dewa');
+      saintMetrics.canonized++;
+      spawnParticles(cx, cy, 14, '#fff0a0');
+      addLog('😇 Dewa <b>mensucikan ' + (su.name || 'hamba-Nya') + '</b> — ia kini Santo bagi ' + (suRelObj ? suRelObj.name : 'umatnya') + '!', 'agama');
+      break;
+    }
+    case 'kontrakMaut': {
+      if(isDrag && now - discreteCd < 300) return; discreteCd = now;
+      var km = nearestIntelligent(cx, cy);
+      if(!km){ addLog('🗡️ <b>Kontrak Maut</b>: tidak ada makhluk cerdas di titik itu.', 'intrik'); break; }
+      var kk2 = roleKingdomOf(km);
+      if(!kk2){ addLog('🗡️ <b>Kontrak Maut</b>: makhluk itu belum berkerajaan.', 'intrik'); break; }
+      if(contractPickKid < 0 || contractPickKid === kk2.id){
+        contractPickKid = kk2.id;
+        badge.innerHTML = '🗡️ Sasaran kontrak: <b>' + kk2.name + '</b> — sekarang klik makhluk dari kerajaan PEMESAN.';
+        addLog('🗡️ Sasaran kontrak dipilih: <b>' + kk2.name + '</b>. Klik makhluk kerajaan lain sebagai pemesan.', 'intrik');
+        break;
+      }
+      var targetK = kingdomById(contractPickKid);
+      contractPickKid = -1;
+      if(!targetK){ addLog('🗡️ Kerajaan sasaran kontrak sudah runtuh — kontrak dibatalkan.', 'intrik'); break; }
+      if(orderContract(kk2, targetK, false)){
+        addLog('🗡️ Dewa memicu <b>kontrak maut</b>: ' + kk2.name + ' mengincar tokoh penting ' + targetK.name + '. Pembunuh bayarannya sedang dalam perjalanan…', 'intrik');
+      } else {
+        addLog('🗡️ <b>Kontrak Maut</b> gagal dipesan — periksa: Hukum Dunia intrik/role menyala, ' + kk2.name + ' punya pembunuh bayaran, belum ada kontrak aktif, dan jeda antar-kontrak sudah lewat.', 'intrik');
+      }
+      break;
+    }
+    case 'cabutPeran': {
+      if(isDrag && now - discreteCd < 300) return; discreteCd = now;
+      var cp = nearestIntelligent(cx, cy);
+      if(!cp){ addLog('🚫 <b>Cabut Peran</b>: tidak ada makhluk cerdas di titik itu.', 'peran'); break; }
+      if(!cp.role){ addLog('🚫 <b>' + (cp.name || 'Makhluk itu') + '</b> tidak memegang peran apa pun.', 'peran'); break; }
+      var cpDef = roleDefOf(cp.role);
+      var cpName = roleDisplayName(cp);
+      var cpK = roleKingdomOf(cp);
+      if(cpK && cpK.rulerName === cp.name && (isRulerRole(cp.role) || cp.role === 'tiran')){
+        // takhta dikosongkan: suksesi kingdoms.ts & krisis takhta court.ts
+        // berjalan lewat jalur biasa tahun berikutnya.
+        cpK.rulerName = 'Takhta Kosong';
+        tyrannyScore.delete(cpK.id);
+        addLog('🚫 Dewa <b>menurunkan ' + (cp.name || 'penguasa') + '</b> dari takhta ' + cpK.name + ' — takhta kosong, suksesi akan berjalan.', 'peran');
+      } else {
+        addLog('🚫 Dewa mencabut peran <b>' + (cpDef ? cpDef.nama : cp.role) + '</b> dari <b>' + (cp.name || 'warga') + '</b>.', 'peran');
+      }
+      addDeed(cp, '🚫 Perannya (' + cpName + ') dicabut oleh Dewa');
+      stripRole(cp);
+      spawnParticles(cx, cy, 8, '#aab2bd');
+      break;
+    }
   }
 }

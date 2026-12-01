@@ -37,6 +37,8 @@
     "src/society/religion.ts",
     "src/society/culture.ts",
     "src/society/diplomacy.ts",
+    "src/society/court.ts",
+    "src/society/sainthood.ts",
     "src/events/disease.ts",
     "src/events/disasters.ts",
     "src/simulation/simulation.ts",

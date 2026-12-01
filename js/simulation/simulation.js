@@ -200,8 +200,9 @@ function stepEntity(e, dt) {
             if (target.hp <= 0 && !target.dead) {
                 target.dead = true;
                 // FASE 10: perbuatan nyata — pemegang role yang menumbangkan musuh dapat XP role
+                // FASE 12: argumen korban untuk pencatatan heroDeeds (pahlawan)
                 if (WORLD_LAWS.roles)
-                    onRoleKillCredit(e);
+                    onRoleKillCredit(e, target);
                 // catat korban perang untuk kelelahan & moral (Fase 5)
                 if (e.village >= 0 && target.village >= 0) {
                     var ev2 = villageById(e.village), tv2 = villageById(target.village);
@@ -318,6 +319,7 @@ function onMonthTick() {
     tickDiplomacyMonthly();
     tickDisastersMonthly();
     tickAbilitiesMonthly(); // FASE 11: kemampuan role aktif (mantra, sembuh, curi) — berbasis cooldown & stagger
+    tickSaintMonthly(); // FASE 12: aura santo & pahlawan (pemegangnya langka — murah)
 }
 /** Dipanggil tiap pergantian tahun sim — sistem tahunan mendaftar di sini. */
 function onYearTick() {
@@ -326,6 +328,8 @@ function onYearTick() {
     tickKingdomsYearly();
     tickRolesYearly(); // FASE 10: sesudah suksesi & ekonomi — penguasa baru langsung berperan, gaji dibayar dari kas terkini
     tickAbilitiesYearly(); // FASE 11: riset penyihir, persepuluhan, sebar agama pendeta, Menara Penyihir
+    tickCourtYearly(); // FASE 12: istana, dekrit, tiran, kekosongan takhta, kontrak & mata-mata
+    tickSaintYearly(); // FASE 12: pengesahan santo, relik & peziarah, nabi, pahlawan
     tickLanguagesYearly();
     tickReligionYearly();
     tickCultureYearly();
@@ -348,6 +352,7 @@ function stepWorld(dt) {
                 addLog('💀 Seekor ' + SPECIES[d.sp].name.toLowerCase() + ' mati ' + (d.age >= d.maxAge ? 'karena usia tua' : 'di alam liar') + '.');
             if (d.stash > 0)
                 returnStash(d); // FASE 11: rampasan bandit yang mati kembali ke kas penerbit (invarian uang)
+            onSocietyEntityDeath(d); // FASE 12: relik santo & kandidat martir — HARUS sebelum role dicabut di bawah
             cleanupRoleOnDeath(d); // FASE 10: pemegang role yang mati dibersihkan (tanpa RNG)
             entities.splice(j, 1);
             markVillagePopDirty();
@@ -434,7 +439,15 @@ function stepWorld(dt) {
     // pop history once per year
     var yr = Math.floor(yearFloat);
     if (popHistory.length === 0 || popHistory[popHistory.length - 1].year !== yr) {
-        popHistory.push({ year: yr, pop: entities.length });
+        // FASE 13: hitung juga populasi per ras cerdas (satu lintasan O(n)
+        // setahun sekali, tanpa RNG) untuk garis statistik per ras di stats.ts.
+        var perRace = {};
+        for (var pe = 0; pe < entities.length; pe++) {
+            var esp = entities[pe].sp;
+            if (raceDefOf(esp))
+                perRace[esp] = (perRace[esp] || 0) + 1;
+        }
+        popHistory.push({ year: yr, pop: entities.length, per: perRace });
         if (popHistory.length > 60)
             popHistory.shift();
     }

@@ -64,6 +64,7 @@ function tickDiseaseMonthly() {
     var mult = eraDiseaseMult();
     // FASE 11: desa berpendeta (role) — penyebaran ke warganya berkurang.
     // Set dibangun 1× per bulan (O(n)), bukan dicari per infeksi.
+    // FASE 12: desa suci (santo hidup / relik) ikut menekan penularan.
     var priestVillages = null;
     if (WORLD_LAWS.roles && WORLD_LAWS.roleAbilities) {
         priestVillages = new Set();
@@ -71,6 +72,10 @@ function tickDiseaseMonthly() {
             var pe = entities[pi];
             if (!pe.dead && pe.role === 'pendeta' && pe.village >= 0)
                 priestVillages.add(pe.village);
+        }
+        if (WORLD_LAWS.sainthood) {
+            var holy = holySiteVillageIds();
+            holy.forEach(function (id) { priestVillages.add(id); });
         }
     }
     for (var i = 0; i < entities.length; i++) {
@@ -105,6 +110,9 @@ function tickDiseaseMonthly() {
                             addLog('🦠 ' + (e.name ? '<b>' + e.name + '</b>' : 'Seekor ' + SPECIES[e.sp].name.toLowerCase()) + ' meninggal karena ' + def.name.toLowerCase() + '.', 'penyakit');
                     }
                     else {
+                        // FASE 12: selamat dari Wabah adalah perbuatan luar biasa (bahan Pahlawan, spek 8.4)
+                        if (e.sickId === 2 && WORLD_LAWS.heroesTyrants)
+                            e.heroDeeds += 2;
                         cure(e);
                         e.immuneT = 3;
                     }

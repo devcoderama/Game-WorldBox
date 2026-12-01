@@ -27,7 +27,7 @@ function getRelation(a: number, b: number): Relation | null {
   var key = relKey(a, b);
   var r = relations.get(key);
   if (!r) {
-    r = { opinion: 0, status: 'damai', truceUntil: 0, warYears: 0, casualtiesA: 0, casualtiesB: 0, tradeYears: 0, pastWar: 0 };
+    r = { opinion: 0, status: 'damai', truceUntil: 0, warYears: 0, casualtiesA: 0, casualtiesB: 0, tradeYears: 0, pastWar: 0, grievance: 0 };
     relations.set(key, r);
   }
   return r;
@@ -126,7 +126,13 @@ function tickKingdomsYearly(): void {
       - Math.max(0, k.taxRate * 100 - 10)
       - (v.starveMonths >= 3 ? 20 : 0)
       - k.warExhaustion / 5
-      + eraLoyaltyFlat();
+      + eraLoyaltyFlat()
+      // FASE 12: istana (tiran menekan, raja adil menenangkan — court.ts,
+      // 0 bila saklar role mati) & loyalitas dasar ras minoritas di
+      // kerajaan multi-ras (spek 8.1; ketidakpuasan berat mengalir ke
+      // jalur pemberontakan yang sudah ada di bawah).
+      + courtLoyaltyMod(k)
+      - (WORLD_LAWS.raceRelations && v.sp !== k.sp ? WORLD_RULES.minorityLoyaltyPenalty : 0);
     v.loyalty = clamp(v.loyalty + clamp(target - v.loyalty, -5, 5), 0, 100);
     spreadOfficialLanguage(v, k);
     // pemberontakan: loyalitas < 25 selama 2 tahun → 20%/tahun memisahkan diri
@@ -145,6 +151,13 @@ function tickKingdomsYearly(): void {
     var kk = kingdoms[ki];
     var mine = kingdomSettlements(kk);
     if (mine.length === 0) {
+      // FASE 12: lepaskan SEMUA permukiman yang masih menunjuk kerajaan
+      // ini — termasuk reruntuhan (kingdomSettlements menyaringnya) —
+      // SEBELUM kerajaan dihapus. Tanpa ini dompet reruntuhan menggantung
+      // pada kingdomId yang hilang: setKingdom sesudahnya tak bisa lagi
+      // mengonversi dompetnya ke simpanan asing, dan koinnya terhitung
+      // ke mata uang yang salah (sumber penyimpangan invarian per mata uang).
+      villages.forEach(function (v) { if (v.kingdomId === kk.id) setKingdom(v, -1); });
       // kerajaan runtuh: kas mata uangnya hangus (dicatat agar invarian benar)
       if (kk.currencyId >= 0) {
         var cur = currencyById(kk.currencyId);
@@ -161,20 +174,29 @@ function tickKingdomsYearly(): void {
     var alive = false;
     entities.forEach(function (e) { if (!e.dead && e.name === kk.rulerName && e.village >= 0) { var vv = villageById(e.village); if (vv && vv.kingdomId === kk.id) alive = true; } });
     if (!alive) {
-      // suksesi: tetua klan penguasa → kalau tidak ada, perebutan takhta
+      // suksesi: FASE 12 — bila sistem role menyala, pewaris dipilih per
+      // tipe pemerintahan ras penguasa (court.ts pickHeirForKingdom:
+      // turun-temurun/dewan/duel/pemilihan/tertua/alfa/terlicik);
+      // 'turun-temurun' di sana mereplikasi pilihan lama di bawah ini,
+      // yang tetap berjalan persis sama bila saklar role MATI.
       var heir: Entity | null = null;
-      entities.forEach(function (e) {
-        if (e.dead || e.village < 0 || e.age < SPECIES[e.sp].adultAge) return;
-        var vv = villageById(e.village);
-        if (!vv || vv.kingdomId !== kk.id) return;
-        if (e.clanId === kk.clanId && (!heir || e.age > heir.age)) heir = e;
-      });
-      if (!heir) {
+      if (WORLD_LAWS.roles) {
+        heir = pickHeirForKingdom(kk);
+      } else {
+        // jalur lama: tetua klan penguasa → kalau tidak ada, perebutan takhta (tetua kerajaan)
         entities.forEach(function (e) {
           if (e.dead || e.village < 0 || e.age < SPECIES[e.sp].adultAge) return;
           var vv = villageById(e.village);
-          if (vv && vv.kingdomId === kk.id && (!heir || e.age > heir.age)) heir = e;
+          if (!vv || vv.kingdomId !== kk.id) return;
+          if (e.clanId === kk.clanId && (!heir || e.age > heir.age)) heir = e;
         });
+        if (!heir) {
+          entities.forEach(function (e) {
+            if (e.dead || e.village < 0 || e.age < SPECIES[e.sp].adultAge) return;
+            var vv = villageById(e.village);
+            if (vv && vv.kingdomId === kk.id && (!heir || e.age > heir.age)) heir = e;
+          });
+        }
       }
       if (heir) {
         var oldName = kk.rulerName;

@@ -127,6 +127,8 @@ function resetWorldState() {
     villageColorIdx = 0;
     weatherNow = 'cerah';
     resetAbilityState(); // FASE 11: metrik kemampuan mulai dari nol di dunia baru
+    resetCourtState(); // FASE 12: istana, kontrak, intel mulai dari nol di dunia baru
+    resetSaintState(); // FASE 12: relik, martir, nabi, metrik kesantoan mulai dari nol
 }
 function presetName(p) {
     return { kepulauan: 'Kepulauan', benua: 'Benua', pangaea: 'Pangaea', dataran: 'Dataran Luas' }[p] || p;

@@ -76,6 +76,25 @@ function endWar(r: Relation, a: Kingdom, b: Kingdom, forced: boolean): void {
   addLog('🕊️ Perang <b>' + a.name + '</b> vs <b>' + b.name + '</b> berakhir' + (forced ? ' (kelelahan perang memaksa damai)' : '') + ' — gencatan senjata 10 tahun.', 'perang');
 }
 
+/** FASE 12: dekrit perang — jalur pengumuman perang dari istana
+   (court.ts). Memakai status & aturan yang sama seperti deklarasi
+   organik di tickDiplomacyYearly; alasan dicatat di kronik. */
+function declareWarByDecree(a: Kingdom, b: Kingdom, reason: string): void {
+  if (!WORLD_LAWS.war || WORLD_LAWS.peacefulWorld) return;
+  var r = getRelation(a.id, b.id);
+  if (!r || r.status === 'perang') return;
+  r.status = 'perang';
+  r.warYears = 0; r.casualtiesA = 0; r.casualtiesB = 0;
+  addLog('⚔️ <b>' + a.name + '</b> menyatakan PERANG kepada <b>' + b.name + '</b> (' + reason + ')!', 'perang');
+}
+/** FASE 12: dekrit damai — mengakhiri perang lewat endWar yang sama. */
+function makePeaceByDecree(a: Kingdom, b: Kingdom, reason: string): void {
+  var r = getRelation(a.id, b.id);
+  if (!r || r.status !== 'perang') return;
+  endWar(r, a, b, false);
+  addLog('📜 Perdamaian ' + a.name + ' ↔ ' + b.name + ' diumumkan lewat ' + reason + '.', 'perang');
+}
+
 function tickDiplomacyYearly(): void {
   // kelelahan perang: +10/tahun berperang → 100 = damai paksa (perang selalu berakhir)
   kingdoms.forEach(function (k) { if (kingdomAtWar(k.id)) k.warExhaustion = clamp(k.warExhaustion + 10, 0, 100); });
@@ -85,6 +104,8 @@ function tickDiplomacyYearly(): void {
       var r = getRelation(a.id, b.id);
       if (!r) continue;
       if (r.pastWar > 0) r.pastWar--;
+      // FASE 12: dendam peristiwa (grievance) pulih pelan tiap tahun
+      if (r.grievance) r.grievance = Math.max(0, r.grievance - WORLD_RULES.grievanceDecay);
       if (r.status === 'gencatan' && Math.floor(yearFloat) >= r.truceUntil) r.status = 'damai';
       if (!WORLD_LAWS.diplomacy && r.status !== 'perang') continue;
       // hitung opini dari faktor-faktor (Bagian 15)
@@ -102,11 +123,15 @@ function tickDiplomacyYearly(): void {
       if (a.leaderTrait === 'Agresif' || b.leaderTrait === 'Agresif') op -= 20;
       if (a.leaderTrait === 'Diplomatis' || b.leaderTrait === 'Diplomatis') op += 20;
       op += eraOpinionFlat();
-      // FASE 9: opini dasar antar ras dari RACE_DEFS.afinitas — hanya
-      // untuk pasangan yang melibatkan ras baru (pasangan dua ras lama
-      // tidak berubah sama sekali) dan hanya bila saklar Hubungan
-      // antar ras (raceRelations) menyala.
-      if (WORLD_LAWS.raceRelations && (isNewRace(a.sp) || isNewRace(b.sp))) op += raceAffinityBetween(a.sp, b.sp);
+      // FASE 9 → FASE 12: opini dasar antar ras dari RACE_DEFS.afinitas
+      // (spek 8.1) — kini berlaku untuk SEMUA pasangan berbeda ras
+      // (Fase 9 membatasinya ke pasangan yang melibatkan ras baru);
+      // tetap hanya bila saklar Hubungan antar ras menyala, jadi jalur
+      // saklar MATI tidak berubah sama sekali.
+      if (WORLD_LAWS.raceRelations && a.sp !== b.sp) op += raceAffinityBetween(a.sp, b.sp);
+      // FASE 12: dendam peristiwa (pembunuhan raja, penodaan relik,
+      // intrik terbongkar) menekan opini sampai pulih — casus belli.
+      op -= (r.grievance || 0);
       var relA2 = a.religionId >= 0 ? religionById(a.religionId) : null;
       if (relA2 && relA2.tenets.indexOf('Damai') >= 0) op += 10;
       r.opinion = clamp(op, -100, 100);

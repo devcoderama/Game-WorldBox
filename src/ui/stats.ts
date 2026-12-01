@@ -29,12 +29,30 @@ function updateStats(): void {
     return '<li><span class="dot" style="background:'+v.color+'"></span>' + v.name +
            '<span class="meta">' + SPECIES[v.sp].icon + ' ' + villagePop(v) + ' jiwa · ' + v.houses.length + ' rumah</span></li>';
   }).join('');
-  // sparkline
+  // sparkline: garis total (emas) + FASE 13 garis tipis populasi per ras
   var g = popChart.getContext('2d') as CanvasRenderingContext2D;
   g.clearRect(0,0,popChart.width,popChart.height);
   if(popHistory.length>1){
     var max = 10;
     popHistory.forEach(function(p){ if(p.pop>max) max=p.pop; });
+    var plotLine = function(val: (p: PopRecord) => number, style: string, width: number): void {
+      g.beginPath();
+      var started = false;
+      popHistory.forEach(function(p,i){
+        var x = i/(popHistory.length-1) * (popChart.width-8) + 4;
+        var y = popChart.height - 6 - (val(p)/max)*(popChart.height-14);
+        if(!started){ g.moveTo(x,y); started = true; } else g.lineTo(x,y);
+      });
+      g.strokeStyle = style; g.lineWidth = width; g.stroke();
+    };
+    // garis per ras cerdas yang pernah hidup di rentang catatan ini
+    var raceSeen: Record<string, boolean> = {};
+    popHistory.forEach(function(p){ if(p.per) Object.keys(p.per).forEach(function(k){ raceSeen[k]=true; }); });
+    (Object.keys(RACE_DEFS) as SpeciesId[]).forEach(function(sp){
+      if(!raceSeen[sp]) return;
+      var rd = RACE_DEFS[sp as string];
+      plotLine(function(p){ return p.per ? (p.per[sp] || 0) : 0; }, rd ? rd.warna : '#888', 1.2);
+    });
     g.beginPath();
     popHistory.forEach(function(p,i){
       var x = i/(popHistory.length-1) * (popChart.width-8) + 4;

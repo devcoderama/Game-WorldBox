@@ -16,10 +16,16 @@
    entity membawa deeds (3 perbuatan terakhir pemegang role).
    v4 (Fase 11): entity membawa school, fxAtk, fxDef, fxUntil,
    blessUntil, stash, stashCur; desa membawa flags.mageTower.
-   Simpanan v1–v3 tetap diterima — field baru diisi default, dan
+   v5 (Fase 12): entity membawa careDeeds & heroDeeds; state
+   masyarakat (kontrak, dekrit, tiran, intel, relik, martir, metrik)
+   disimpan di kunci society; urutan set tile terbakar (burning)
+   disimpan apa adanya — dibangun ulang dari layer api mengubah
+   URUTAN pemrosesan api dan menggeser urutan undian RNG sesudah
+   muat (salah satu sumber penyimpangan kelanjutan simpan→muat).
+   Simpanan v1–v4 tetap diterima — field baru diisi default, dan
    untuk v<4 pengali HP role (statMod.hp) diterapkan sekali saat
    muat karena di versi itu maxHp belum memuat pengali tersebut. */
-const SAVE_VERSION: number = 4;
+const SAVE_VERSION: number = 5;
 let quickSave: string = '';
 
 function serializeWorld(): string {
@@ -52,7 +58,8 @@ function serializeWorld(): string {
         role: e.role, roleTier: e.roleTier, roleXp: e.roleXp, mana: e.mana, manaMax: e.manaMax, abilityCd: e.abilityCd,
         deeds: e.deeds,
         school: e.school, fxAtk: e.fxAtk, fxDef: e.fxDef, fxUntil: e.fxUntil, blessUntil: e.blessUntil,
-        stash: e.stash, stashCur: e.stashCur
+        stash: e.stash, stashCur: e.stashCur,
+        careDeeds: e.careDeeds, heroDeeds: e.heroDeeds
       };
     }),
     villages: villages,
@@ -69,6 +76,9 @@ function serializeWorld(): string {
       villageColorIdx: villageColorIdx
     },
     usedNames: Array.from(usedNames),
+    everLived: Array.from(everLivedSpecies), // FASE 12 (perbaikan 12.5): registry "pernah hidup" disimpan persis — lihat applySave
+    burning: Array.from(burningTiles), // FASE 12: urutan penyalaan dipertahankan persis (lihat catatan versi)
+    society: { court: serializeCourtState(), saint: serializeSaintState() }, // FASE 12: istana, intrik, kesantoan
     traded: Array.from(tradedThisYear),
     colonizeCd: Array.from(colonizeCd.entries()),
     activeEvents: activeEvents,
@@ -108,7 +118,7 @@ function applySave(json: string): boolean {
   var data: any;
   try { data = JSON.parse(json); } catch (err) { addLog('⚠️ File simpanan <b>rusak</b> — bukan JSON yang valid. Muat dibatalkan.', 'umum'); return false; }
   data = sanitizeSaveStrings(data, 0);
-  if (!data || (data.version !== SAVE_VERSION && data.version !== 1 && data.version !== 2 && data.version !== 3) || !Array.isArray(data.tiles) || data.tiles.length !== TW * TH || !Array.isArray(data.entities)) {
+  if (!data || (data.version !== SAVE_VERSION && data.version !== 1 && data.version !== 2 && data.version !== 3 && data.version !== 4) || !Array.isArray(data.tiles) || data.tiles.length !== TW * TH || !Array.isArray(data.entities)) {
     addLog('⚠️ File simpanan <b>tidak cocok</b> (versi skema / ukuran dunia berbeda). Muat dibatalkan.', 'umum');
     return false;
   }
@@ -146,6 +156,9 @@ function applySave(json: string): boolean {
     if (typeof e.blessUntil !== 'number') e.blessUntil = 0;
     if (typeof e.stash !== 'number') e.stash = 0;
     if (typeof e.stashCur !== 'number') e.stashCur = -1;
+    // Simpanan v1–v4 (sebelum Fase 12) tidak punya penghitung perbuatan.
+    if (typeof e.careDeeds !== 'number') e.careDeeds = 0;
+    if (typeof e.heroDeeds !== 'number') e.heroDeeds = 0;
     // v<4: maxHp pemegang role belum memuat statMod.hp — terapkan
     // sekali di sini (tanpa RNG) agar stripRole sesudahnya simetris.
     if (data.version < 4 && e.role) {
@@ -156,6 +169,19 @@ function applySave(json: string): boolean {
     entities.push(e);
     everLivedSpecies.add(e.sp);
   });
+  // FASE 12 (perbaikan kriteria 12.5): pulihkan registry spesies yang
+  // PERNAH hidup persis seperti saat disimpan. Pembangunan ulang hanya
+  // dari makhluk yang masih hidup (perilaku lama di atas) menghilangkan
+  // spesies yang sudah punah sebelum penyimpanan — padahal
+  // tickNatureYearly menggantungkan undian reintroduksi (rngChance) pada
+  // registry ini, jadi registry yang menyusut sesudah muat menggeser
+  // seluruh aliran RNG dan kelanjutan run menyimpang dari jalan lurus
+  // (akar masalah penyimpangan simpan→muat sejak Fase 8). Simpanan
+  // v1–v4 tidak punya field ini; untuk mereka pembangunan ulang dari
+  // makhluk hidup di atas tetap dipakai sebagai perkiraan terbaik.
+  if (Array.isArray((data as any).everLived)) {
+    (data as any).everLived.forEach(function (sp: SpeciesId) { everLivedSpecies.add(sp); });
+  }
   (data.entities as any[]).forEach(function (raw, i) {
     if (raw.preyIdx >= 0 && raw.preyIdx < entities.length) entities[i].preyRef = entities[raw.preyIdx];
   });
@@ -200,9 +226,21 @@ function applySave(json: string): boolean {
   fireTimer = data.misc.fireTimer || 0; villageTimer = data.misc.villageTimer || 0;
   lastMonthIdx = typeof data.misc.lastMonthIdx === 'number' ? data.misc.lastMonthIdx : -1;
   lastYearIdx = typeof data.misc.lastYearIdx === 'number' ? data.misc.lastYearIdx : -1;
-  // set tile terbakar dibangun ulang dari layer api
+  // set tile terbakar: FASE 12 — pulihkan dengan URUTAN yang disimpan
+  // (urutan penyalaan), bukan memindai layer api; urutan ini menentukan
+  // urutan undian RNG pemrosesan api di stepWorld. Simpanan lama tanpa
+  // kunci burning jatuh ke pemindaian lama.
   burningTiles.clear();
-  for (var bi = 0; bi < fireT.length; bi++) if (fireT[bi] > 0) burningTiles.add(bi);
+  if (Array.isArray(data.burning)) {
+    (data.burning as number[]).forEach(function (id) { if (typeof id === 'number' && fireT[id] > 0) burningTiles.add(id); });
+    // tile terbakar yang tidak tercatat (tak boleh terjadi di v5) tetap disertakan
+    for (var bi2 = 0; bi2 < fireT.length; bi2++) if (fireT[bi2] > 0 && !burningTiles.has(bi2)) burningTiles.add(bi2);
+  } else {
+    for (var bi = 0; bi < fireT.length; bi++) if (fireT[bi] > 0) burningTiles.add(bi);
+  }
+  // FASE 12: state masyarakat (istana/intrik/kesantoan); simpanan lama → kosong
+  applyCourtState(data.society ? data.society.court : null);
+  applySaintState(data.society ? data.society.saint : null);
   if (data.misc.adultsCache === null) {
     adultsCache = null;
   } else if (Array.isArray(data.misc.adultsCache)) {

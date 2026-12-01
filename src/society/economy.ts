@@ -42,7 +42,11 @@ function checkMoneyInvariant(): number {
     var issuer = kingdomById(c.issuerId);
     if (issuer && issuer.currencyId === c.id) total += issuer.treasury;
     villages.forEach(function (v) {
-      if (v.ruin) return;
+      // FASE 12: reruntuhan IKUT dihitung — koin di dompet & simpanan
+      // asing reruntuhan tetap uang beredar (desa yang dihuni kembali
+      // membelanjakannya lagi). Melewatkannya adalah sumber utama
+      // "penyimpangan invarian" lama (terukur: selisih fisik total
+      // selalu 0, yang bocor hanya penghitungan per mata uang).
       var vk = v.kingdomId >= 0 ? kingdomById(v.kingdomId) : null;
       if (vk && vk.currencyId === c.id) total += v.wallet;
       total += v.foreign[c.id] || 0;

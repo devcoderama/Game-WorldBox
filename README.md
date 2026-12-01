@@ -69,7 +69,7 @@ sembarangan.
 ├── index.html          # Satu-satunya halaman: CSS + layout + memuat js/ berurutan
 ├── tsconfig.json       # Konfigurasi TypeScript + URUTAN compile (daftar "files")
 ├── README.md           # File ini
-├── src/                # Sumber TypeScript — EDIT DI SINI (40 modul)
+├── src/                # Sumber TypeScript — EDIT DI SINI (42 modul)
 │   ├── main.ts             # Entry point: main loop + inisialisasi dunia pertama
 │   ├── core/
 │   │   ├── types.ts        # Tipe data inti: enum Tile + semua type/interface game
@@ -96,12 +96,14 @@ sembarangan.
 │   │   ├── language.ts     # Bahasa proto, drift → dialek → bahasa baru, saling mengerti (Fase 4)
 │   │   ├── religion.ts     # Agama fiktif: lahir, menyebar, skisma, punah (Fase 4)
 │   │   ├── culture.ts      # Budaya & 5 tingkat teknologi, poin riset (Fase 4)
-│   │   └── diplomacy.ts    # Opini, aliansi, perang, kelelahan perang, penaklukan (Fase 5)
+│   │   ├── diplomacy.ts    # Opini, aliansi, perang, kelelahan perang, penaklukan (Fase 5)
+│   │   ├── court.ts        # Istana, dekrit, suksesi per pemerintahan, tiran, kontrak & mata-mata (Fase 12; pratinjau pewaris Fase 13)
+│   │   └── sainthood.ts    # Santo → pengesahan → aura → mukjizat → relik, nabi, pahlawan (Fase 12)
 │   ├── events/
 │   │   ├── disease.ts      # Penyakit: Demam, Wabah, Racun Rawa — inkubasi → sakit → sembuh/kebal (Fase 5)
 │   │   └── disasters.ts    # 12 bencana terjadwal musiman + 10 era dunia (Fase 6)
 │   ├── simulation/
-│   │   └── simulation.ts   # Loop simulasi: AI makhluk, api menjalar, regrowth alam + fixed timestep 0,05 dtk
+│   │   └── simulation.ts   # Loop simulasi: AI makhluk, api menjalar, regrowth alam + fixed timestep 0,05 dtk + catatan populasi per ras (Fase 13)
 │   ├── render/           # Visual Zoom Tahap 1–6: tampilan saat zoom, detail & hidup
 │   │   ├── palette.ts      # Palet warna semua material (Tahap 2)
 │   │   ├── sprites.ts      # Definisi sprite piksel + atlas offscreen (Tahap 2)
@@ -114,11 +116,11 @@ sembarangan.
 │   │   ├── quality.ts      # LOD, kualitas otomatis (Otomatis/Rendah/Sedang/Tinggi) + panel FPS tombol P (Tahap 1 & 6)
 │   │   └── renderer.ts     # Orkestrasi lapisan render: tanah, air, objek y-sort, efek, atmosfer + culling
 │   ├── tools/
-│   │   └── tools.ts        # Definisi 29 alat dewa + logika kuas, ledakan, petir + toolbar dewa bawah
+│   │   └── tools.ts        # Definisi 39 alat dewa (termasuk 5 alat Ras & Role Fase 13) + logika kuas, ledakan, petir + toolbar dewa bawah
 │   └── ui/
 │       ├── ui.ts           # Inspeksi, kronik dunia, audio beep, input pointer & tombol + zoom/pan/cubit + layar penuh
-│       ├── panels.ts       # Panel Hukum Dunia, Kerajaan, Ekonomi, Bahasa, Agama, Diplomasi (Fase 6–7)
-│       └── stats.ts        # Panel statistik: populasi per spesies, desa, grafik
+│       ├── panels.ts       # Panel Hukum Dunia (27 saklar), Kerajaan + istana, Ekonomi, Bahasa, Agama, Diplomasi, Ras & Peran (Fase 6–7, 12–13)
+│       └── stats.ts        # Panel statistik: populasi per spesies, desa, grafik (garis per ras — Fase 13)
 └── js/                 # Hasil compile TypeScript — JANGAN EDIT LANGSUNG
     └── (struktur identik dengan src/, satu .js per .ts)
 ```
@@ -145,6 +147,8 @@ Peta cepat kalau mau mengubah sesuatu:
 | Agama, penyebaran, skisma | `src/society/religion.ts` |
 | Budaya & teknologi | `src/society/culture.ts` |
 | Diplomasi & perang | `src/society/diplomacy.ts` |
+| Istana, dekrit & suksesi | `src/society/court.ts` |
+| Santo, relik, nabi & pahlawan | `src/society/sainthood.ts` |
 | Penyakit | `src/events/disease.ts` |
 | Bencana & era dunia | `src/events/disasters.ts` |
 | Simpan/muat dunia | `src/core/save.ts` |
@@ -160,7 +164,8 @@ Peta cepat kalau mau mengubah sesuatu:
 | Atmosfer (awan, hujan, kupu-kupu, kunang-kunang) | `src/render/ambient.ts` |
 | LOD, kualitas otomatis, panel FPS | `src/render/quality.ts` |
 | Panel, tombol, kronik, inspeksi + zoom/pan + layar penuh | `src/ui/ui.ts` |
-| Panel Hukum Dunia, Kerajaan, Ekonomi, Bahasa, Agama, Diplomasi | `src/ui/panels.ts` |
+| Panel Hukum Dunia, Kerajaan, Ekonomi, Bahasa, Agama, Diplomasi, Ras & Peran | `src/ui/panels.ts` |
+| Alat dewa Ras & Role (Angkat Penguasa, Anugerahi Peran, Sucikan, Kontrak Maut, Cabut Peran) | `src/tools/tools.ts` |
 | Statistik & grafik populasi | `src/ui/stats.ts` |
 | Tipe data / interface baru | `src/core/types.ts` |
 
@@ -660,6 +665,412 @@ modul baru: `tsconfig.json` & `index.html` **tidak berubah**.
   terverifikasi dari kode + muat penuh headless; keterbacaan di HP
   asli & uji sentuh/pinch **tidak diuji** — hanya bisa dinilai
   pemilik repo.
+
+## Ras & Role — Fase 12 (integrasi masyarakat)
+
+Fase 12 menyambungkan semua sistem role ke masyarakat: istana,
+dekrit, suksesi per pemerintahan, santo & relik, nabi, pahlawan,
+kontrak pembunuhan & mata-mata, hubungan antar ras, plus kalibrasi
+keseimbangan. Dua modul **baru**: `society/court.ts` (614 baris)
+dan `society/sainthood.ts` (441 baris), keduanya terdaftar di
+`tsconfig.json` **dan** `index.html` sesudah `society/diplomacy`,
+sebelum `events/disease`. Simpanan naik ke **v5** (v1–v4 tetap
+termuat).
+
+- **Istana & dekrit (7.5):** posisi istana *diturunkan* dari role
+  yang sudah ada (penasihat, panglima, kepala pendeta, bangsawan —
+  tanpa field entitas baru); kekosongan diisi bertahap lewat promosi
+  role bawahan. Dekrit maks 1 per 3 tahun per kerajaan, dipilih AI
+  dari sifat penguasa & kondisi: naik/turun pajak, dekrit damai saat
+  kelelahan perang ≥ 70, dekrit perang melawan tetangga yang lebih
+  lemah & dibenci (lewat `declareWarByDecree` di `diplomacy.ts`),
+  perburuan penyihir (mencabut `penyihirHitam`/`pemintalKutukan`),
+  dekrit pembangunan (kas → dompet ibu kota, memindahkan uang),
+  dekrit riset penasihat. Skor tirani (pajak di atas ambang,
+  eksekusi, perburuan) ≥ ambang → penguasa menjadi **Tiran** (role
+  peristiwa); raja adil menaikkan loyalitas lewat `courtLoyaltyMod`
+  yang disambungkan ke target loyalitas lama di `kingdoms.ts`.
+  Takhta kosong ditangani `tickVacancy`: wali paksa atau kerajaan
+  bubar sesudah `rulerVacancyMaxYears` (2 tahun).
+- **Suksesi per pemerintahan (5.3):** cabang baru di `kingdoms.ts`
+  lewat `pickHeirForKingdom` — hanya bila saklar `roles` menyala;
+  saklar mati → jalur lama persis sama. Turun-temurun mereplikasi
+  pilihan lama, tertua, dewan (tetua bijak/cendekia/pendeta/
+  penasihat/pujangga), duel/alfa (terkuat: maxHp × pengali serang
+  ras + tingkat + bonus militer), pemilihan (undi berbobot
+  ber-seed), terlicik (pemegang role bayangan tertinggi, cadangan
+  tetua lincah).
+- **Santo & relik (7.3):** perbuatan perawatan dihitung di
+  `careDeeds` (hook di `healTarget` `abilities.ts`: menyembuhkan
+  sakit +2, merawat +1, menyelamatkan nyaris mati +1) dan perbuatan
+  tempur di `heroDeeds` (hook `onRoleKillCredit`). Kandidat:
+  Pendeta tingkat ≥ 3 + sifat saleh + `careDeeds` ≥ 20;
+  pengesahan hanya bila pengikut agama ≥ 150 dan belum ada santo
+  hidup seagama — berpeluang per tahun saat hidup (jarang), atau
+  anumerta dari martir (pendeta gugur saat merawat/melindungi,
+  dicatat sebelum role dibersihkan). Aura bulanan: pulihkan sekutu
+  radius + peluang menyembuhkan Demam; desa santo/relik ikut
+  menekan penularan penyakit (hook di `disease.ts` bersama desa
+  pendeta). Mukjizat tiap 10 tahun: sembuh massal / padamkan api
+  radius 6 / berkati ladang & lumbung desa. Santo wafat → **relik**
+  di desanya: peziarah seagama datang membawa persembahan (dompet
+  desa asal → dompet desa relik / simpanan asing — memindahkan
+  uang), kesalehan & pangan desa naik. Relik di wilayah kerajaan
+  berperang beda agama bisa dinodai → dendam (`grievance`) +
+  peluang skisma lewat mesin agama yang sudah ada. **Nabi:**
+  kejadian krisis (letusan/meteor/gempa/banjir/kekeringan — hook
+  `noteCrisisEvent` di `disasters.ts`; wahyu alat dewa yang sudah
+  ada) membuka peluang nabi; nabi mendirikan agama baru lewat
+  `foundReligion` atau memicu skisma lewat pola `spawnSchism` —
+  tidak ada sistem agama kedua. **Pahlawan (7.7):** `heroDeeds` ≥
+  8, maks ⌊populasi global / 100⌋ yang hidup bersamaan; aura moral
+  menetapkan `blessUntil` bagi sekutu. Semua pengesahan, mukjizat,
+  wafat santo, kelahiran nabi/pahlawan masuk kronik (kategori
+  `intrik` untuk intrik istana — kategori yang sudah ada sejak
+  Fase 11).
+- **Kontrak & mata-mata (7.4):** maks 1 kontrak aktif per kerajaan,
+  jeda minimal antar-kontrak, dibayar dari kas pemesan ke dompet
+  desa asal pembunuh (memindahkan uang). Waktu tempuh dari jarak ibu
+  kota; resolusi tahunan: peluang = peluang dasar + per tingkat +
+  bonus lincah/bayangan − penalti penjaga terdeteksi (radius
+  deteksi) − penalti sasaran penguasa. Sukses: sasaran mati lewat
+  jalur kematian normal — krisis suksesinya dijalankan
+  `kingdoms.ts`, bukan jalur baru. Gagal: pembunuh dieksekusi.
+  Terbongkar: `grievance` +35 ke relasi korban → opini diplomasi
+  turun & menjadi casus belli. Mata-mata: misi bergilir per
+  kerajaan; intel (isi kas + kekuatan militer kerajaan lain)
+  tampil sebagai info tambahan di panel Diplomasi yang sudah ada
+  selama `spyIntelYears`; insiden/tertangkap → `grievance` +
+  kronik.
+- **Integrasi (bagian 8):** afinitas ras kini berlaku untuk semua
+  pasangan kerajaan beda ras (Fase 9 membatasinya ke pasangan yang
+  melibatkan ras baru); ras minoritas di kerajaan multi-ras:
+  loyalitas dasar −`minorityLoyaltyPenalty`, ketidakpuasan berat
+  mengalir ke jalur pemberontakan lama. Alasan perang baru:
+  pembunuhan raja, penodaan relik, perburuan penyihir (semua lewat
+  `grievance` di relasi, meluruh per tahun). Gaji role,
+  persepuluhan, pencurian & jarahan tetap jalur lama. Poin riset
+  budaya dari Penyihir/Alkemis/Pandai Besi/Pujangga adalah jalur
+  Fase 11 yang sudah berjalan (tidak diubah).
+- **Dua utang teknis lama — DILACAK & DIPERBAIKI (akar di kode
+  game):**
+  - **Invarian uang (12.4).** Diagnostik (seed 12345, 100 thn):
+    total uang *fisik* selalu lestari persis (2289,55 = 2289,55),
+    tetapi `checkMoneyInvariant()` resmi melaporkan selisih sampai
+    **1545,46** — jadi uang tidak pernah tercipta/hilang; yang
+    rusak adalah *penghitungan & atribusi*. Dua penyebab: (1)
+    `checkMoneyInvariant` melewatkan desa reruntuhan, padahal
+    reruntuhan menyimpan dompet & simpanan asing dan desa yang
+    dihuni lagi membelanjakannya; (2) saat kerajaan runtuh,
+    `tickKingdomsYearly` hanya melepaskan permukiman
+    non-reruntuhan — reruntuhan mempertahankan `kingdomId` yang
+    menggantung, sehingga `setKingdom` berikutnya tak bisa lagi
+    mengonversi dompetnya ke simpanan asing mata uang lama dan
+    koinnya terhitung ke mata uang yang salah. Perbaikan: invarian
+    menghitung reruntuhan juga; jalur runtuh melepaskan **semua**
+    desa (termasuk reruntuhan) *sebelum* kerajaan dihapus. Sesudah
+    perbaikan: selisih **0,0000 di setiap titik periksa dasawarsa
+    sampai tahun 100** (sebelumnya 607,86 di tahun 61 — angka
+    Fase 11 — dan 1545,46 di tahun 100).
+  - **Simpan→muat (12.5).** Pelacakan per-undian RNG: state
+    sesudah muat identik, tetapi pada step pergantian tahun pertama
+    sesudah muat, run lurus mengonsumsi **tepat 1 undian lebih
+    banyak** daripada run muat — di `tickNatureYearly`, undian
+    reintroduksi spesies punah (`everLivedSpecies.has(sp) &&
+    rngChance(0.10)`). Akarnya: `applySave` membangun ulang
+    registry `everLivedSpecies` *hanya dari makhluk yang masih
+    hidup*, jadi spesies yang pernah hidup lalu punah sebelum
+    disimpan hilang dari registry, undiannya terlewat, dan seluruh
+    aliran RNG sesudahnya bergeser. Perbaikan: registry disimpan
+    persis di simpanan v5 (`everLived`) dan dipulihkan utuh;
+    simpanan v1–v4 (yang memang tidak pernah menyimpan field ini)
+    tetap memakai pembangunan ulang sebagai perkiraan terbaik.
+    Urutan penyalaan api (`burningTiles`) juga kini disimpan
+    sebagai array berurutan. Sesudah perbaikan: simpan thn 20 →
+    muat → lanjut thn 40 **hash, populasi, rngState, dan metrik
+    identik** dengan jalan lurus (hash −1106134345 = −1106134345).
+- **Bug integrasi Fase 10×12 yang ditemukan & diperbaiki:** kuota
+  role bayangan (`pembunuh`/`matamata`/`bayangan`) berupa
+  `rasioPopulasi` 0,005–0,01 dihitung `Math.floor` per kerajaan →
+  **0** untuk kerajaan berpopulasi < 200, sehingga
+  `trimRolesToQuota` mencabut semua pembunuh bayaran setiap tahun:
+  kontrak hampir selalu gugur di perjalanan (4 dari 5 percobaan
+  pertama gugur diam-diam) dan AI praktis tak pernah bisa memesan.
+  Perbaikan: kuota ketiga role menjadi `maksPerKerajaan: 2` di
+  `ROLE_DEFS`, dan pembunuh yang sedang menjalankan kontrak aktif
+  dilindungi dari pemangkasan kuota sampai kontraknya beresolusi
+  (hook `isActiveContractAssassin`). Sesudahnya: 7 kontrak
+  terlaksana, **0 gugur**.
+- **Kalibrasi (angka lama → baru, semua di `WORLD_RULES` /
+  `ROLE_DEFS` / `ABILITY_DEFS` / `SPECIES`):** Kontrak: penguasa
+  tipikal dikelilingi 4–18 "penjaga" terdeteksi → peluang sukses
+  selalu mentok di batas bawah 0,05. `contractBaseChance` 0,45 →
+  0,50; `contractPerTier` 0,06 → 0,07; `contractGuardPenalty`
+  0,12 → 0,04 (penguasa di tengah pasukan besar tetap nyaris
+  kebal — disengaja). Pencuri (Fase 11: tertangkap 366 vs curi
+  258): `tertangkapDasar` 0,30 → 0,22, `tertangkapPerPenjaga`
+  0,07 → 0,05 → run Fase 12: **curi 322 vs tertangkap 246**.
+  Berkat (Fase 11: 1863×/60 thn): cooldown `berkat` 1 → 3 tahun
+  → **1470×/60 thn**. Goblin (lonjakan awal): `gapYears` 0,85 →
+  1,00, `twinChance` 0,15 → 0,08. Halfling (menetap lambat):
+  `gapYears` 1,25 → 1,10, `twinChance` 0,03 → 0,05.
+- **Hasil uji Fase 12** (harness `tools/fase12-test.js`, mesin uji
+  VM ini): compile `tsc` 5.9.3 `--strict` **0 error** (sinkronisasi
+  proyek memverifikasi ulang dengan 5.6.3); `node --check` semua
+  file `js/` lolos; compile ulang identik byte-per-byte; server
+  lokal semua file HTTP 200, 0 error konsol saat muat penuh
+  headless. **Ekuivalensi (12.3):** semua saklar baru MATI, seed
+  12345/60 thn → hash **1133676865**, pop **849** = baseline Fase 8
+  persis. **Determinisme:** semua aktif, seed 12345/60 thn, 2×
+  jalan → hash **1239754642**, pop **843**, rngState & seluruh
+  metrik identik; **0 NaN**. Metrik organik 60 thn: dekrit 64,
+  insiden mata-mata 5, mata-mata tertangkap 9, tiran lahir 12
+  (kumulatif), santo terkanonisasi **1** secara organik, relik 1,
+  peziarah 5, nabi 1, pahlawan 21 (kumulatif; bersamaan ≤ 7 ≈ 1%
+  populasi). **Invarian (12.4):** 100 thn semua sistem → selisih
+  **0,0000**. **Simpan–muat (12.5):** identik penuh; simpanan v4
+  tetap termuat & berjalan normal. **Kontrak (12.6):** 7 kontrak
+  terpandu di 8 seed: **3 sukses** (sasaran mati), **4 gagal**
+  (pembunuh dieksekusi), **3 pemesan terbongkar** (dendam
+  tercatat). Probe suksesi (seed 42, kerajaan orc berperintahan
+  *duel*): Raja Zogok terbunuh → takhta terisi lagi oleh Todka
+  dalam **< 1 tahun** (batas `rulerVacancyMaxYears` 2) lewat jalur
+  duel, stabil 4 tahun. **Santo (12.7):** skenario terpandu lulus
+  seluruh rantai — kandidat pendeta tk. 3 saleh → pengesahan →
+  aura memulihkan sekutu (HP 13,2 → 17,3) → mukjizat berselang
+  cooldown → relik sesudah wafat → peziarah membawa persembahan
+  (invarian tetap 0,0000) → kasus negatif: agama terlalu kecil →
+  **tidak** disahkan. **Perang & role (12.8):** dekrit perang
+  mengobarkan perang; panglima gugur → krisis moral tercatat; kas
+  dikosongkan → loyalitas rata-rata **51,3 → 29,3**; perang selalu
+  berakhir (kelelahan perang memaksa damai). **Rasio role (12.10):**
+  0 pelanggaran kuota di semua cakupan. Distribusi 60 thn (pop
+  cerdas 698): prajurit 60 (8,6%), pemanah 28, pengawal 16,
+  bangsawan 14, penyihir 11, pandai besi 11, pendeta 8, pencuri 8,
+  bandit 8, pahlawan 7, penasihat 7, berserker 7, pujangga 6, druid
+  5, alkemis 3, raja 3, tiran 2, penyihir hitam 1, inkuistor 1,
+  pembunuh 1, mata-mata 1. **Kebersihan (12.11):** 0 NaN; ≤ 1
+  peran penguasa per kerajaan hidup; kontrak & relik hanya menunjuk
+  entitas yang masih ada. **Saklar (12.12):** `intrigue` MATI → 0
+  kontrak & 0 insiden; `sainthood`+`heroesTyrants` MATI → 0 santo,
+  relik, nabi, pahlawan, tiran; semua sistem Fase 12 juga membeku
+  bila `roles` MATI. **Performa (12.13):** protokol sim-test
+  (dunia sama, pop diisi ke ±800, 2000 step): semua fitur NYALA
+  **4,798 ms/step** vs role MATI **4,774 ms/step** di pop 807 →
+  kenaikan **+0,5%** (batas +25%). **Keseimbangan ras (12.9)** —
+  3 seed × 200 thn, spawn setara (angka *sebelum* kalibrasi): seed
+  12345 → orc dominan 379 (45%), manusia 212, halfling 256; seed
+  777 → halfling 436 (51%), orc 253, goblin 158 — tetapi goblin
+  sempat **688 (81%) di tahun 50**; seed 999 → lupin 538 (63%),
+  goblin 241, orc 70, halfling **0 sebelum tahun 50**. Probe
+  kontrol seed 999 dengan perang dimatikan: halfling tetap 0 di
+  tahun 30 → kepunahannya **bukan** akibat perang, melainkan
+  kegagalan menetap khas geografi seed itu (goblin sudah 403 di
+  tahun 30 dan merebut ruang cap populasi). *Sesudah* kalibrasi
+  (verifikasi 2 seed): seed 777 — lonjakan goblin hilang (puncak
+  394 = 46% di thn 30 → 179 di thn 200; dominan halfling 338 =
+  40%); seed 999 — halfling tetap 0 di thn 30 (buff kesuburan
+  tidak menolong kelompok yang tidak pernah mendirikan desa),
+  dominan goblin 433 (51%). Kesimpulan terhadap target: tidak ada
+  ras > 80% populasi di tahun 200 pada seed mana pun (maks 63%
+  sebelum, 51% sesudah kalibrasi pada seed terverifikasi), dan
+  tidak ada ras yang punah < 50 thn di *semua* seed — setiap ras
+  bertahan ≥ 50 thn setidaknya di satu seed.
+- **Catatan jujur:** **Kontrak AI organik masih langka:** di run
+  determinisme 60 thn seed 12345, `kontrakDipesan` = 0 (mata-mata
+  organik berjalan: 5 insiden, 9 tertangkap). Pemesanan AI
+  mensyaratkan pembunuh tersedia + kas cukup + dendam/perang
+  selaras; mekaniknya terbukti lewat skenario terpandu 12.6,
+  tetapi frekuensi organiknya belum dikalibrasi naik — dicatat
+  apa adanya. **Tiran cukup sering lahir** (12 kumulatif/60 thn di
+  run determinisme; bersamaan 2 di potret rasio) — ambang skor
+  tirani mungkin longgar; tidak diubah di fase ini karena tak ada
+  kriteria yang menuntutnya, dicatat untuk kalibrasi Fase 13.
+  **Kepunahan ras campuran tetap keras:** hanya 3–4 dari 9 ras
+  bertahan 200 thn di tiap dunia campuran; drakon punah di ketiga
+  seed (memang ras langka berumur panjang & lambat berbiak —
+  bertahan ≥ 50 thn di seed 999: 13 jiwa di thn 50). Elf punah di
+  ketiga seed sebelum thn 100. Ini dinamika dunia campuran yang
+  sudah ada sejak Fase 9, bukan regresi Fase 12. Simpanan v1–v4
+  tetap termuat, tetapi kelanjutan bit-exact untuk registry
+  `everLived` tidak mungkin bagi simpanan lama (datanya memang
+  tidak pernah disimpan di versi itu) — pembangunan ulang dari
+  makhluk hidup adalah perkiraan terbaiknya. Angka performa &
+  semua uji berasal dari VM uji headless (Node, viewport emulator)
+  — **bukan** bukti di HP asli; keterbacaan penanda istana/relik
+  di peta, efek mukjizat, dan uji sentuh/pinch-zoom **tidak diuji**
+  — hanya bisa dinilai pemilik repo di HP beneran.
+- **Risiko/utang untuk Fase 13:** frekuensi kontrak AI organik &
+  ambang tirani perlu kalibrasi lanjutan; kerapuhan *penetapan*
+  awal ras (spawn `seedCivilization` di ui.ts — di luar cakupan
+  Fase 12) menentukan nasib ras lebih dari angka kesuburannya
+  (kasus halfling seed 999); drakon/elf di dunia campuran mungkin
+  perlu perhatian bila Fase 13 menyentuh keseimbangan lagi.
+
+## Ras & Role — Fase 13 (UI, Hukum Dunia, penyempurnaan & dokumentasi) — FASE TERAKHIR
+
+Fase penutup Ras & Role: semua sistem Fase 8–12 kini terekspos di
+UI. **Tidak ada modul baru** — perubahan di `tools/tools.ts`
+(5 alat dewa), `ui/panels.ts` (panel Ras & Peran, panel Kerajaan
+diperluas, 10 saklar baru), `ui/stats.ts` (garis per ras),
+`society/court.ts` (`previewHeirForKingdom` khusus tampilan),
+`simulation/simulation.ts` (catatan populasi per ras setahun
+sekali), `core/rules.ts` (kalibrasi tiran), `core/types.ts`
+(ToolId baru + `PopRecord.per`), dan `index.html` (popup 🎭 Ras &
+Peran, tile dock, filter kronik, wadah keterangan hukum).
+Simpanan tetap **v5** — satu-satunya perubahan format adalah field
+opsional `per` (populasi per ras) di catatan `popHistory`;
+simpanan lama tanpa field itu tetap termuat (diuji).
+
+- **5 alat dewa baru** (tab Kekuatan Dewa, `tools.ts`) — semua
+  lewat jalur yang sudah ada, tanpa sistem paralel dan tanpa
+  undian RNG: **👑 Angkat Penguasa** (klik makhluk cerdas
+  berkerajaan → `rulerName` & klan kerajaannya diganti, role
+  penguasa lama dicabut & role penguasa baru diberikan lewat
+  `grantRole`/`rulerRoleFor`, skor tiran direset — sinkronisasi
+  tahunan `syncRulerRoles` menjaganya tetap tepat 1 penguasa);
+  **🎖️ Anugerahi Peran** (peran dipilih lewat `<select>` di panel
+  Ras & Peran; `roleSyaratOk` + `roleQuotaOk` ditegakkan kecuali
+  saklar `godBreaksQuota` menyala; peran penguasa & peran peristiwa
+  ditolak dengan penjelasan — penguasa lewat Angkat Penguasa,
+  Santo lewat Sucikan); **😇 Sucikan** (pengesahan Santo paksa
+  lewat jalur sainthood.ts: wajib beragama, pengikut ≥
+  `saintMinFollowers` & belum ada santo hidup seagama, kecuali
+  `godBreaksQuota` menyala); **🗡️ Kontrak Maut** (klik pertama
+  memilih kerajaan sasaran, klik kedua kerajaan pemesan →
+  `orderContract` di court.ts dengan semua batasnya: saklar
+  intrik, maks 1 kontrak aktif, jeda antar-kontrak, perlu
+  pembunuh bayaran); **🚫 Cabut Peran** (`stripRole`; bila
+  sasarannya penguasa, `rulerName` dikosongkan menjadi penanda
+  "Takhta Kosong" sehingga suksesi & krisis takhta biasa yang
+  mengambil alih). Sasaran dipilih dengan `nearestIntelligent`
+  lewat spatial hash. Semua penolakan dijelaskan di kronik
+  (kategori `peran`/`intrik`/`agama`), bukan gagal diam-diam.
+- **Panel 🎭 Ras & Peran** (tile baru di dock, popup
+  `pop-races`): ringkasan per ras (populasi, desa, kerajaan,
+  pemegang peran), daftar peran dengan jumlah pemegang (urut
+  terbanyak), tokoh penting (penguasa tiap kerajaan, santo, nabi,
+  pahlawan, tiran, penyihir agung), santo & relik aktif, dan
+  kontrak aktif — semuanya dihitung ulang dari entity hidup saat
+  panel dirender (`renderRacesPanel`), tanpa registry baru. Panel
+  ini juga rumah bagi `<select>` peran untuk alat Anugerahi Peran.
+- **Panel Kerajaan diperluas:** jenis pemerintahan & gelar ras
+  penguasa, komposisi ras warga, **istana** dari `courtOf`
+  (penasihat, panglima, kepala pendeta, bangsawan), tahun dekrit
+  terakhir (`lastDecreeYear`), dan **pewaris berikutnya
+  (pratinjau)** lewat `previewHeirForKingdom` — peniru cabang
+  `pickHeirForKingdom` yang TIDAK menyentuh RNG (cabang pemilihan
+  diganti kandidat berbobot tertinggi; khusus tampilan, suksesi
+  sungguhan tetap `pickHeirForKingdom`). Intel mata-mata tetap di
+  panel Diplomasi (Fase 12) dan konsisten dengan daftar kontrak
+  di panel Ras & Peran.
+- **Statistik per ras:** grafik populasi di panel Info kini
+  menggambar garis tipis berwarna per ras cerdas di bawah garis
+  total emas — datanya `PopRecord.per` yang diisi
+  `simulation.ts` setahun sekali (satu lintasan O(n), tanpa RNG).
+  Panel Desa & Info yang sudah ada (daftar per spesies, ikon
+  spesies per desa) tidak diubah.
+- **Filter kronik "Peran" & "Intrik":** dua tombol filter baru di
+  popup Kronik; `renderLog` yang sudah ada menyaring berdasarkan
+  `cat` — kategori ini memang sudah diisi Fase 10–12 (terukur:
+  59 entri `peran` organik dalam 30 tahun di seed 12345).
+- **10 saklar Hukum Dunia tampil di panel** (`LAW_DEFS` kini 27
+  tombol): Ras baru aktif, Role aktif, Kemampuan role, Mantra
+  membakar hutan, Intrik & kontrak maut, Santo/relik/mukjizat,
+  Pahlawan & Tiran, Hubungan antar ras, Gaji role, Dewa langgar
+  kuota (default MATI) — masing-masing dengan keterangan singkat
+  (tooltip + daftar keterangan di bawah tombol). Saklar-saklar ini
+  sudah berfungsi sejak Fase 8–12; Fase 13 hanya mengeksposnya,
+  dan harness memverifikasi panel merender & pratinjau pewaris
+  tidak mengonsumsi RNG.
+- **Kalibrasi tiran (hanya `WORLD_RULES`):**
+  `tyrantTaxThreshold` 0,22 → **0,30** dan
+  `tyrantScoreThreshold` 6 → **14**. Percobaan pertama (0,25/10)
+  hampir tidak berpengaruh (12 → 11 di seed 12345) karena pajak
+  kerajaan merayap ke batas 0,4 dan jarang turun; ambang akhir
+  menuntut ±14 tahun penekanan nyata. Hasil ukur ulang (60 tahun,
+  konsisten di 3 jalur: skenario `det`, `tiran`, dan probe lintas
+  proses): seed 12345 **12 → 6**, seed 777 **9 → 2**, seed 42
+  **15 → 3** tiran kumulatif (total 36 → 11). Angka goblin/halfling
+  hasil kalibrasi Fase 12 tidak disentuh.
+- **Konsistensi UI:** tidak ada panel baru yang menutupi peta saat
+  tidak dibuka (popup 🎭 mengikuti pola overlay yang sama,
+  tertutup secara default); teks bantuan diperbarui (42 modul,
+  panel & alat baru); petunjuk panel Desa kini menyebut 9 ras.
+- **Hasil uji Fase 13** (harness baru `tools/fase13-test.js` +
+  `tools/probe13-det.js`, TypeScript 5.9, `--strict`): compile
+  `tsc` **0 error** (sinkronisasi proyek memverifikasi ulang
+  dengan 5.6.3); `node --check` 42/42 file `js/` lolos; compile
+  ulang identik byte-per-byte; server lokal semua file HTTP 200.
+  **Ekuivalensi (12.3):** SEMUA 10 saklar baru MATI, seed 12345,
+  60 tahun → **hash 1133676865, pop 849** — persis baseline Fase 8;
+  metrik masyarakat & kesantoan semuanya 0. **Determinisme
+  (12.2)** pasca-kalibrasi: semua aktif, seed 12345, 60 tahun, 2×
+  jalan → **hash 301508361, pop 850, rngState identik**; metrik
+  kemampuan/masyarakat/kesantoan identik antar run; 0 NaN. Probe
+  terpisah (`probe13-det.js`): 4 run dalam 2 proses Node berbeda
+  → hash & rngState sama persis (301508361 / 559994442).
+  (Sebelum kalibrasi tiran, hash semua-aktif masih 1239754642/843
+  — persis angka Fase 12, bukti perubahan UI Fase 13 sendiri
+  tidak menggeser simulasi sama sekali.) **Simpan–muat (12.5):**
+  lurus 40 tahun vs simpan@20 → muat → 40 tahun **identik**
+  (hash, pop, rngState); simpanan tanpa field `per` (pra-Fase 13)
+  tetap termuat & berjalan normal. **Invarian uang (12.4):**
+  **0,0000 sesudah 100 tahun** semua sistem aktif
+  (pasca-kalibrasi). **Skenario alat dewa (`dewa`):** kerajaan ≥ 2
+  terbentuk; Anugerahi prajurit ✓; kuota pengawal berhenti tepat
+  di 4/kerajaan dan anugerah ke-5 **ditolak** tanpa
+  `godBreaksQuota`, **lolos** dengan `godBreaksQuota` NYALA; Cabut
+  Peran ✓; Angkat Penguasa mengganti `rulerName` + role penguasa
+  ✓; Kontrak Maut dua klik memesan kontrak lewat `orderContract`
+  ✓ dan tertahan saat saklar intrik MATI ✓; Sucikan ditolak saat
+  pengikut agama belum cukup, lolos dengan `godBreaksQuota` ✓;
+  klik di titik kosong tidak error ✓. (Target klik diisolasi
+  dengan memindah makhluk ke titik sepi — keanggotaan
+  desa/kerajaan tidak berubah oleh posisi.) **Kronik:** filter
+  `peran` & `intrik` menampilkan entri sesuai kategori; kategori
+  `peran` terisi organik (59 entri/30 tahun). **Performa
+  (12.13):** populasi ±800, semua fitur aktif → **2,830
+  ms/step** (2000 step) di VM uji; pengukuran Fase 11 di VM yang
+  sama 4,274 ms/step dan Fase 12 melaporkan +0,5% dari itu —
+  tidak ada regresi (angka absolut VM berisik antar sesi; jalur
+  simulasi Fase 13 hanya menambah hitungan per ras setahun
+  sekali). Skenario lama 12.6–12.12 tidak dijalankan ulang penuh
+  di Fase 13 (kode court/sainthood/roles/abilities tidak berubah
+  selain `previewHeirForKingdom` yang murni tampilan); regresinya
+  dijaga lewat ekuivalensi, determinisme, simpan–muat, dan
+  invarian di atas, yang semuanya sensitif terhadap perubahan
+  perilaku modul-modul itu.
+- **Opsional yang TIDAK dikerjakan** (sesuai aturan "hanya bila
+  semua kriteria inti lulus & tidak berisiko"): Duyung, Mayat
+  Hidup, dan bangunan khusus baru — dilewati; risikonya (aturan
+  permukiman pantai, siklus hidup tanpa kelahiran) tidak sebanding
+  dengan sisa waktu fase penutup, dan tidak ada kriteria inti yang
+  bergantung padanya.
+- **Catatan jujur:** Uji di **HP asli tidak dilakukan**
+  (pinch-zoom, sentuhan alat dewa baru, keterbacaan panel 🎭 di
+  layar sempit) — ditandai **tidak diuji**; panel baru memakai
+  pola overlay & tile dock yang sama dengan panel lama yang sudah
+  terverifikasi di emulator pada fase sebelumnya. Pratinjau
+  pewaris di panel Kerajaan adalah **perkiraan tampilan**: untuk
+  pemerintahan "pemilihan", pewaris sungguhan diundi RNG ber-seed
+  saat suksesi terjadi, jadi nama yang tampil bisa berbeda dari
+  yang akhirnya naik takhta. Dua run pengukuran kalibrasi awal
+  sempat menghasilkan hash yang menyimpang dari run lain pada
+  invokasi yang dirangkai dengan kompilasi dalam satu perintah
+  shell; keadaan final diverifikasi ulang dari tiga jalur
+  independen (skenario `det`, skenario `tiran`, probe lintas
+  proses) dan ketiganya sepakat persis — angka kalibrasi di atas
+  diambil dari run yang konsisten itu. Kontrak AI organik tetap 0
+  di run 60 tahun seed 12345 (sama seperti catatan Fase 12) —
+  mekanik kontrak terbukti lewat skenario alat dewa & skenario
+  Fase 12, bukan dari kemunculan organik di seed ini.
+
+Dengan Fase 13 ini, seluruh Fase 8–13 PROMPT_RAS_DAN_ROLE.md
+selesai: 9 ras, 44 role, 41 kemampuan, istana/dekrit/suksesi,
+santo & relik, kontrak & mata-mata, 10 saklar Hukum Dunia baru —
+semuanya deterministik, tersimpan di simpanan v5, dan bisa
+dimatikan per sistem.
 
 ## Cara edit & compile ulang
 

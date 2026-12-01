@@ -24,7 +24,10 @@ type ToolId =
   | 'land' | 'ocean' | 'sand' | 'forest' | 'mountain' | 'snow'
   | SpeciesId
   | 'rain' | 'lightning' | 'fire' | 'meteor' | 'bomb' | 'bless' | 'plague' | 'inspect'
-  | 'gempa' | 'tornado' | 'banjir' | 'benih' | 'ilham' | 'wahyu' | 'damaikan' | 'adu' | 'era';
+  | 'gempa' | 'tornado' | 'banjir' | 'benih' | 'ilham' | 'wahyu' | 'damaikan' | 'adu' | 'era'
+  // FASE 13: alat dewa Ras & Role (tab Kekuatan Dewa) — jalur court.ts /
+  // sainthood.ts / roles.ts, hormati saklar Hukum Dunia & kuota.
+  | 'angkatRaja' | 'anugerahi' | 'sucikan' | 'kontrakMaut' | 'cabutPeran';
 
 
 enum Tile { Deep = 0, Water = 1, Sand = 2, Grass = 3, Forest = 4, Mountain = 5, Snow = 6 }
@@ -125,6 +128,10 @@ interface Entity {
   blessUntil: number;     // tahun berakhirnya berkat pendeta (tahan penyakit ringan + moral); 0 = tidak diberkati
   stash: number;          // rampasan koin yang dibawa bandit (mata uang stashCur) — bagian dari invarian uang economy.ts
   stashCur: number;       // currencyId rampasan; -1 = tidak membawa rampasan
+  // Fase 12: penghitung perbuatan untuk peristiwa Santo & Pahlawan —
+  // konstanta 0 di spawnCritter, TANPA undian RNG (ekuivalensi terjaga).
+  careDeeds: number;      // kali merawat orang sakit / menyelamatkan yang sekarat (bahan kandidat santo)
+  heroDeeds: number;      // perbuatan luar biasa: menumbangkan musuh kuat, selamat dari wabah (bahan pahlawan)
 }
 
 /* Village dikembangkan menjadi Settlement (Bagian 19) — nama tipe
@@ -230,6 +237,7 @@ interface Relation {
   casualtiesB: number;
   tradeYears: number;     // akumulasi bonus dagang
   pastWar: number;        // sisa penalti bekas perang (pulih 1/tahun)
+  grievance?: number;     // FASE 12: dendam peristiwa (pembunuhan, penodaan relik, intrik) — pulih grievanceDecay/tahun; field opsional agar simpanan lama tetap terbaca
 }
 
 interface ActiveEvent {
@@ -251,7 +259,7 @@ interface Particle {
   t: number; max: number; color: string; size: number;
 }
 
-interface PopRecord { year: number; pop: number; }
+interface PopRecord { year: number; pop: number; per?: Record<string, number>; } // per: FASE 13 — populasi per ras cerdas untuk garis grafik (opsional agar simpanan lama tetap terbaca)
 
 interface ToolDef {
   id: ToolId;

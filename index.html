@@ -324,6 +324,10 @@
       .law-btn.active{ background:var(--gold); color:var(--gold-ink); border-color:var(--gold); }
       .law-era{ flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:4px; }
       .law-era .lbl{ font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--faint); }
+      .law-desc{ font-size:11.5px; line-height:1.5; color:var(--muted); padding:5px 0; border-bottom:1px dashed var(--line); }
+      .law-desc b{ color:var(--ink); }
+      #lawsDesc{ margin-top:10px; }
+      #lawsDesc:empty{ display:none; }
       .panel-row{ font-size:12.5px; line-height:1.55; padding:7px 0; border-bottom:1px dashed var(--line); }
       .panel-row:last-child{ border-bottom:none; }
       .panel-row span{ color:var(--muted); }
@@ -364,6 +368,7 @@
               <div id="speciesStats"></div>
               <h2>📈 Grafik Populasi</h2>
               <canvas id="popChart" width="440" height="88"></canvas>
+              <p class="hint">Garis emas = total populasi; garis tipis berwarna = populasi per ras (warna ras seperti di panel 🎭 Ras &amp; Peran).</p>
             </div>
           </section>
 
@@ -371,7 +376,7 @@
             <div class="pop-head"><h3>🏘️ Desa &amp; Peradaban</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
             <div class="pop-body">
               <button type="button" class="btn gold" id="btnCiv">🏛️ Lahirkan Peradaban</button>
-              <p class="hint">Menurunkan manusia, elf, orc, dwarf, domba, dan serigala di titik-titik subur dunia. Desa juga lahir sendiri saat 6 makhluk sejenis berkumpul berdekatan.</p>
+              <p class="hint">Menurunkan manusia, elf, orc, dwarf, halfling, goblin, elf kelam, lupin, drakon, domba, dan serigala di titik-titik subur dunia (ras baru hanya bila Hukum Dunia “Ras baru aktif” menyala). Desa juga lahir sendiri saat 6 makhluk sejenis berkumpul berdekatan.</p>
               <h2>🏘️ Daftar Permukiman</h2>
               <ul class="village-list" id="villageList"></ul>
               <div class="empty" id="villageEmpty">Belum ada desa. Kumpulkan 6 makhluk sejenis berdekatan, atau tekan “Lahirkan Peradaban”.</div>
@@ -398,6 +403,16 @@
             <div class="pop-body"><div id="religionPanel"></div></div>
           </section>
 
+          <section class="popup" id="pop-races" hidden aria-label="Ras dan peran">
+            <div class="pop-head"><h3>🎭 Ras &amp; Peran</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
+            <div class="pop-body">
+              <h2>🎖️ Anugerahi Peran — pilihan peran</h2>
+              <select id="godRoleSelect" class="set-select" aria-label="Peran yang diberikan alat Anugerahi Peran"></select>
+              <p class="hint">Dipakai alat <b>🎖️ Anugerahi Peran</b> di tab Kekuatan Dewa: pilih peran di sini, lalu klik makhluknya di peta. Alat dewa lain di tab yang sama: <b>👑 Angkat Penguasa</b>, <b>😇 Sucikan</b>, <b>🗡️ Kontrak Maut</b> (klik kerajaan sasaran, lalu kerajaan pemesan), <b>🚫 Cabut Peran</b>.</p>
+              <div id="racesPanel"></div>
+            </div>
+          </section>
+
           <section class="popup" id="pop-diplomacy" hidden aria-label="Diplomasi">
             <div class="pop-head"><h3>🤝 Diplomasi</h3><button type="button" class="pop-close" data-close aria-label="Tutup panel">✕</button></div>
             <div class="pop-body"><div id="diplomacyPanel"></div></div>
@@ -408,6 +423,7 @@
             <div class="pop-body">
               <p class="hint">Saklar sistem — matikan untuk benar-benar menghentikan sistemnya. Tombol emas = sistem nyala.</p>
               <div id="lawsPanel" class="laws-wrap"></div>
+              <div id="lawsDesc"></div>
             </div>
           </section>
 
@@ -420,6 +436,8 @@
                 <button type="button" data-logcat="kerajaan">Kerajaan</button>
                 <button type="button" data-logcat="agama">Agama</button>
                 <button type="button" data-logcat="perang">Perang</button>
+                <button type="button" data-logcat="peran">Peran</button>
+                <button type="button" data-logcat="intrik">Intrik</button>
                 <button type="button" data-logcat="bencana">Bencana</button>
                 <button type="button" data-logcat="ekonomi">Ekonomi</button>
               </div>
@@ -528,7 +546,8 @@
               <p class="txt">⚖️ <b>Aturan Dunia:</b> dunia hidup dengan kalender &amp; musim, permukiman bertingkat, kerajaan, mata uang, bahasa yang bergeser, agama yang lahir dari perbuatanmu, perang, penyakit, bencana, dan era — atur semuanya dari panel <b>⚖️ Hukum Dunia</b>, dan simpan duniamu ke file JSON untuk dilanjutkan kapan pun.</p>
               <p class="txt">🌤️ <b>Atmosfer &amp; kualitas:</b> bayangan awan melintas, siklus siang–malam perlahan menggelapkan lalu menerangkan peta (tombol 🌗 di Pengaturan), rona musim &amp; era mewarnai cahaya, hujan &amp; salju mengikuti cuaca dunia, kupu-kupu beterbangan di padang, kunang-kunang berkelip pas gelap, dan burung sesekali melintas. Di zoom ≥ 350% makhluk tampil sebagai sprite piksel animasi (jalan, makan, menyerang, berenang), pohon &amp; rumah berlapis urut baris dengan kanopi bergoyang angin, dan api menyala 4 frame dengan bara &amp; asap.</p>
               <p class="txt">📊 <b>Panel performa:</b> tekan tombol <b>P</b> buat lihat FPS, waktu render, LOD, dan statistik culling/chunk saat main.</p>
-              <p class="txt">Engine: TypeScript modular (37 file: core · world · entities · society · events · simulation · render · tools · ui) + HTML5 Canvas — tanpa install, langsung main di browser.</p>
+              <p class="txt">🎭 <b>Ras &amp; Peran:</b> sembilan ras cerdas hidup dengan peran masing-masing — raja &amp; istana, panglima, penyihir, pendeta, santo, pembunuh bayaran, pahlawan, sampai tiran. Lihat ringkasannya di panel <b>🎭 Ras &amp; Peran</b>, dan campur tangan langsung lewat alat dewa di tab Kekuatan Dewa: <b>👑 Angkat Penguasa</b>, <b>🎖️ Anugerahi Peran</b>, <b>😇 Sucikan</b>, <b>🗡️ Kontrak Maut</b>, <b>🚫 Cabut Peran</b>. Semua sistem ini bisa dimatikan dari ⚖️ Hukum Dunia.</p>
+              <p class="txt">Engine: TypeScript modular (42 file: core · world · entities · society · events · simulation · render · tools · ui) + HTML5 Canvas — tanpa install, langsung main di browser.</p>
             </div>
           </section>
         </div><!-- /map-wrap -->
@@ -546,6 +565,7 @@
               <button type="button" class="menu-tile" data-pop="pop-info"><span class="ic">📊</span>Info</button>
               <button type="button" class="menu-tile" data-pop="pop-desa"><span class="ic">🏘️</span>Desa</button>
               <button type="button" class="menu-tile" data-pop="pop-kingdom"><span class="ic">👑</span>Kerajaan</button>
+              <button type="button" class="menu-tile" data-pop="pop-races"><span class="ic">🎭</span>Ras &amp; Peran</button>
               <button type="button" class="menu-tile" data-pop="pop-economy"><span class="ic">🪙</span>Ekonomi</button>
               <button type="button" class="menu-tile" data-pop="pop-language"><span class="ic">🗣️</span>Bahasa</button>
               <button type="button" class="menu-tile" data-pop="pop-religion"><span class="ic">⛪</span>Agama</button>
@@ -615,6 +635,8 @@
     <script src="js/society/religion.js"></script>
     <script src="js/society/culture.js"></script>
     <script src="js/society/diplomacy.js"></script>
+    <script src="js/society/court.js"></script>
+    <script src="js/society/sainthood.js"></script>
     <script src="js/events/disease.js"></script>
     <script src="js/events/disasters.js"></script>
     <script src="js/simulation/simulation.js"></script>
