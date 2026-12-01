@@ -54,6 +54,9 @@ function checkMoneyInvariant() {
                 total += v.wallet;
             total += v.foreign[c.id] || 0;
         });
+        // FASE 11: rampasan yang dibawa bandit (stash) adalah uang beredar juga
+        entities.forEach(function (e) { if (e.stashCur === c.id)
+            total += e.stash; });
         var diff = Math.abs(total - c.circulating);
         if (diff > worst)
             worst = diff;

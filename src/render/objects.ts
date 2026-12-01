@@ -508,6 +508,16 @@ function drawFlagStatic(g: CanvasRenderingContext2D, hx: number, hy: number, col
   g.fillStyle = color; g.fillRect(px + 1, py - 5, 4, 3);
   g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(px + 1, py - 3, 4, 1);
 }
+/* FASE 11 — Menara Penyihir: menara ramping ungu dengan bola kristal,
+   digambar di rumah pusat permukiman yang flags.mageTower-nya berdiri
+   (sprite sederhana dari rect, gaya yang sama seperti bendera desa). */
+function drawMageTowerStatic(g: CanvasRenderingContext2D, hx: number, hy: number): void {
+  var px = hx * CELL + 4 - 6, py = hy * CELL + CELL - HOUSE_H;
+  g.fillStyle = '#4b3a63'; g.fillRect(px, py - 9, 4, 10);          // badan menara
+  g.fillStyle = '#6d4c9f'; g.fillRect(px - 1, py - 11, 6, 2);      // atap
+  g.fillStyle = '#c9a7ff'; g.fillRect(px + 1, py - 14, 2, 3);      // bola kristal
+  g.fillStyle = '#fff0a0'; g.fillRect(px + 1, py - 6, 2, 2);       // jendela menyala
+}
 function bakeObjectsChunk(cx: number, cy: number): void {
   var M = DIRTY_MARGIN_TILES;
   var x0 = Math.max(0, cx * CHUNK_TILES - M), y0 = Math.max(0, cy * CHUNK_TILES - M);
@@ -546,7 +556,10 @@ function bakeObjectsChunk(cx: number, cy: number): void {
       var hh = v.houses[hj];
       if (hh.x < ax0 || hh.x > ax1 || hh.y < y0 || hh.y > ay1) continue;
       drawHouseFull(objCtx, hh.x, hh.y, spI, houseVariantAt(hh.x, hh.y));
-      if (hh.x === bestHx && hh.y === bestHy) drawFlagStatic(objCtx, hh.x, hh.y, v.color);
+      if (hh.x === bestHx && hh.y === bestHy) {
+        drawFlagStatic(objCtx, hh.x, hh.y, v.color);
+        if (v.flags && v.flags.mageTower) drawMageTowerStatic(objCtx, hh.x, hh.y); // FASE 11
+      }
     }
   }
   objCtx.restore();

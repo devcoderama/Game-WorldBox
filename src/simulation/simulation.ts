@@ -222,6 +222,7 @@ function onMonthTick(): void {
   tickDiseaseMonthly();
   tickDiplomacyMonthly();
   tickDisastersMonthly();
+  tickAbilitiesMonthly(); // FASE 11: kemampuan role aktif (mantra, sembuh, curi) — berbasis cooldown & stagger
 }
 /** Dipanggil tiap pergantian tahun sim — sistem tahunan mendaftar di sini. */
 function onYearTick(): void {
@@ -229,6 +230,7 @@ function onYearTick(): void {
   tickEconomyYearly();
   tickKingdomsYearly();
   tickRolesYearly(); // FASE 10: sesudah suksesi & ekonomi — penguasa baru langsung berperan, gaji dibayar dari kas terkini
+  tickAbilitiesYearly(); // FASE 11: riset penyihir, persepuluhan, sebar agama pendeta, Menara Penyihir
   tickLanguagesYearly();
   tickReligionYearly();
   tickCultureYearly();
@@ -246,6 +248,7 @@ function stepWorld(dt: number): void {
     if(entities[j].dead){
       var d = entities[j];
       if(rngChance(0.10)) addLog('💀 Seekor ' + SPECIES[d.sp].name.toLowerCase() + ' mati ' + (d.age>=d.maxAge ? 'karena usia tua' : 'di alam liar') + '.');
+      if(d.stash > 0) returnStash(d); // FASE 11: rampasan bandit yang mati kembali ke kas penerbit (invarian uang)
       cleanupRoleOnDeath(d); // FASE 10: pemegang role yang mati dibersihkan (tanpa RNG)
       entities.splice(j,1);
       markVillagePopDirty();

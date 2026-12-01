@@ -14,6 +14,9 @@ const DISEASES: Record<number, DiseaseDef> = {
 
 function infect(e: Entity, diseaseId: number): void {
   if (!WORLD_LAWS.disease || e.dead || e.sickId > 0 || e.immuneT > 0) return;
+  // FASE 11: berkat pendeta menahan penyakit ringan (Demam) — mantra
+  // Cahaya mengusirnya, berkat mencegahnya (peluang lewat RNG ber-seed).
+  if (WORLD_LAWS.roleAbilities && diseaseId === 1 && e.blessUntil > 0 && yearFloat < e.blessUntil && rngChance(0.5)) return;
   var def = DISEASES[diseaseId];
   e.sickId = diseaseId;
   e.sickWillDie = false;
@@ -27,6 +30,7 @@ function rollDiseaseDeath(e: Entity): void {
   if (st === 'bayi' || st === 'tua') m *= 2;
   if (e.hunger <= 0) m *= 2;
   if (hasTrait(e, 'tahanpenyakit')) m *= 0.5;
+  if (WORLD_LAWS.roleAbilities && e.blessUntil > 0 && yearFloat < e.blessUntil) m *= 0.6; // FASE 11: berkat mengurangi kematian penyakit
   if (e.village >= 0) {
     var v = villageById(e.village);
     if (v && v.religionId >= 0) {
@@ -43,6 +47,16 @@ function cure(e: Entity): void {
 function tickDiseaseMonthly(): void {
   if (!WORLD_LAWS.disease) return;
   var mult = eraDiseaseMult();
+  // FASE 11: desa berpendeta (role) — penyebaran ke warganya berkurang.
+  // Set dibangun 1× per bulan (O(n)), bukan dicari per infeksi.
+  var priestVillages: Set<number> | null = null;
+  if (WORLD_LAWS.roles && WORLD_LAWS.roleAbilities) {
+    priestVillages = new Set<number>();
+    for (var pi = 0; pi < entities.length; pi++) {
+      var pe = entities[pi];
+      if (!pe.dead && pe.role === 'pendeta' && pe.village >= 0) (priestVillages as Set<number>).add(pe.village);
+    }
+  }
   for (var i = 0; i < entities.length; i++) {
     var e = entities[i];
     if (e.dead) continue;
@@ -53,6 +67,7 @@ function tickDiseaseMonthly(): void {
         forEachNear(e.x, e.y, 2, function (o) {
           if (o !== e && o.sickId === 0 && o.immuneT <= 0) {
             var p = def.spreadPerMonth * mult * (hasTrait(o, 'tahanpenyakit') ? 0.5 : 1);
+            if (priestVillages && o.village >= 0 && priestVillages.has(o.village)) p *= 0.5; // FASE 11: pendeta desa menekan penularan
             if (rngChance(p)) infect(o, e.sickId);
           }
         });

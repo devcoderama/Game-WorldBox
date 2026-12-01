@@ -116,6 +116,15 @@ interface Entity {
   // Fase 10: 3 perbuatan terakhir pemegang role (teks siap tampil untuk
   // inspeksi; diisi roles.ts lewat addDeed — tanpa undian RNG).
   deeds: string[];
+  // Fase 11: kemampuan role — semua diisi default TANPA undian RNG di
+  // spawnCritter (ekuivalensi baseline saklar mati tetap terjaga).
+  school: string;         // aliran sihir role gaib: '' | 'api' | 'petir' | 'cahaya' | 'alam' | 'kegelapan' (deterministik dari ras+sifat, abilities.ts)
+  fxAtk: number;          // pengali serang sementara dari kemampuan (kutuk/berkat amarah/aura gugur) — 1 = netral
+  fxDef: number;          // pengali damage DITERIMA sementara — 1 = netral, <1 = lebih tahan
+  fxUntil: number;        // tahun (yearFloat) berakhirnya fxAtk/fxDef; 0 = tidak ada efek aktif
+  blessUntil: number;     // tahun berakhirnya berkat pendeta (tahan penyakit ringan + moral); 0 = tidak diberkati
+  stash: number;          // rampasan koin yang dibawa bandit (mata uang stashCur) — bagian dari invarian uang economy.ts
+  stashCur: number;       // currencyId rampasan; -1 = tidak membawa rampasan
 }
 
 /* Village dikembangkan menjadi Settlement (Bagian 19) — nama tipe
@@ -144,7 +153,7 @@ interface Village {
   loyaltyLowYears: number;
   starveMonths: number;   // bulan berturut tanpa makanan
   noDefendMonths: number; // bulan tanpa pembela (penaklukan)
-  flags: { market: boolean; temple: boolean; library: boolean; walls: boolean; barracks: boolean; palace: boolean };
+  flags: { market: boolean; temple: boolean; library: boolean; walls: boolean; barracks: boolean; palace: boolean; mageTower: boolean }; // mageTower: FASE 11 — Menara Penyihir (permukiman Kota+ berpenghuni penyihir)
   ruin: boolean;
 }
 

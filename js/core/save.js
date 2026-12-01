@@ -14,8 +14,12 @@
 /* Versi skema simpanan. v2 (Fase 8): entity membawa field role
    (role, roleTier, roleXp, mana, manaMax, abilityCd). v3 (Fase 10):
    entity membawa deeds (3 perbuatan terakhir pemegang role).
-   Simpanan v1 & v2 tetap diterima — field baru diisi default. */
-const SAVE_VERSION = 3;
+   v4 (Fase 11): entity membawa school, fxAtk, fxDef, fxUntil,
+   blessUntil, stash, stashCur; desa membawa flags.mageTower.
+   Simpanan v1–v3 tetap diterima — field baru diisi default, dan
+   untuk v<4 pengali HP role (statMod.hp) diterapkan sekali saat
+   muat karena di versi itu maxHp belum memuat pengali tersebut. */
+const SAVE_VERSION = 4;
 let quickSave = '';
 function serializeWorld() {
     var data = {
@@ -45,7 +49,9 @@ function serializeWorld() {
                 sickId: e.sickId, sickPhase: e.sickPhase, sickT: e.sickT, sickWillDie: e.sickWillDie, immuneT: e.immuneT,
                 grazeMult: e.grazeMult,
                 role: e.role, roleTier: e.roleTier, roleXp: e.roleXp, mana: e.mana, manaMax: e.manaMax, abilityCd: e.abilityCd,
-                deeds: e.deeds
+                deeds: e.deeds,
+                school: e.school, fxAtk: e.fxAtk, fxDef: e.fxDef, fxUntil: e.fxUntil, blessUntil: e.blessUntil,
+                stash: e.stash, stashCur: e.stashCur
             };
         }),
         villages: villages,
@@ -111,7 +117,7 @@ function applySave(json) {
         return false;
     }
     data = sanitizeSaveStrings(data, 0);
-    if (!data || (data.version !== SAVE_VERSION && data.version !== 1 && data.version !== 2) || !Array.isArray(data.tiles) || data.tiles.length !== TW * TH || !Array.isArray(data.entities)) {
+    if (!data || (data.version !== SAVE_VERSION && data.version !== 1 && data.version !== 2 && data.version !== 3) || !Array.isArray(data.tiles) || data.tiles.length !== TW * TH || !Array.isArray(data.entities)) {
         addLog('⚠️ File simpanan <b>tidak cocok</b> (versi skema / ukuran dunia berbeda). Muat dibatalkan.', 'umum');
         return false;
     }
@@ -156,6 +162,31 @@ function applySave(json) {
             e.deeds = [];
         else
             e.deeds = e.deeds.filter(function (d) { return typeof d === 'string'; }).slice(0, 3);
+        // Simpanan v1–v3 (sebelum Fase 11) tidak punya field kemampuan —
+        // isi default netral yang sama persis dengan spawnCritter.
+        if (typeof e.school !== 'string')
+            e.school = '';
+        if (typeof e.fxAtk !== 'number' || !isFinite(e.fxAtk))
+            e.fxAtk = 1;
+        if (typeof e.fxDef !== 'number' || !isFinite(e.fxDef))
+            e.fxDef = 1;
+        if (typeof e.fxUntil !== 'number')
+            e.fxUntil = 0;
+        if (typeof e.blessUntil !== 'number')
+            e.blessUntil = 0;
+        if (typeof e.stash !== 'number')
+            e.stash = 0;
+        if (typeof e.stashCur !== 'number')
+            e.stashCur = -1;
+        // v<4: maxHp pemegang role belum memuat statMod.hp — terapkan
+        // sekali di sini (tanpa RNG) agar stripRole sesudahnya simetris.
+        if (data.version < 4 && e.role) {
+            var rd0 = roleDefOf(e.role);
+            if (rd0)
+                applyRoleHpMod(e, 1, rd0.statMod.hp);
+            if (!e.school && rd0 && (rd0.kelas === 'gaib' || (rd0.statMod.sihir || 0) > 0))
+                e.school = pickSchool(e);
+        }
         entities.push(e);
         everLivedSpecies.add(e.sp);
     });
@@ -165,7 +196,14 @@ function applySave(json) {
     });
     villages.length = 0;
     villageMap.clear();
-    data.villages.forEach(function (v) { villages.push(v); villageMap.set(v.id, v); });
+    data.villages.forEach(function (v) {
+        if (!v.flags)
+            v.flags = { market: false, temple: false, library: false, walls: false, barracks: false, palace: false, mageTower: false };
+        if (typeof v.flags.mageTower !== 'boolean')
+            v.flags.mageTower = false; // simpanan < v4
+        villages.push(v);
+        villageMap.set(v.id, v);
+    });
     kingdoms.length = 0;
     data.kingdoms.forEach(function (k) { kingdoms.push(k); });
     clans.length = 0;

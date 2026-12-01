@@ -50,6 +50,28 @@ interface WorldRules {
   rolePromosiPeluang: number;  // peluang per tahun pemegang tingkat cukup DIPROMOSIKAN ke role penerus (naikDari)
   roleDesersiPeluang: number;  // peluang pemegang role militer desersi per tahun saat gajinya tak terbayar
   roleLoyalitasKasKosong: number; // poin loyalitas yang hilang per permukiman per tahun saat kas tak mampu membayar gaji role
+  // ----- FASE 11: angka kemampuan role (abilities.ts) -----
+  formasiPerKawan: number;     // pengurang damage diterima per kawan militer bersebelahan (formasi)
+  formasiMaks: number;         // batas atas pengurang damage formasi (0..1)
+  panglimaRadius: number;      // radius pengaruh panglima (tile)
+  panglimaBonusSerang: number; // pengali serang pasukan di radius panglima
+  panglimaGugurTahun: number;  // lama (tahun) krisis moral sesudah panglima gugur
+  panglimaGugurDesersi: number; // peluang desersi militer kerajaan per peristiwa panglima gugur
+  berserkerAmbangHp: number;   // pecahan HP maksimum di bawahnya berserker mengamuk
+  berserkerBonusSerang: number; // pengali serang berserker mengamuk
+  berserkerPenaltiTahan: number; // pengali damage DITERIMA berserker mengamuk (pertahanan turun)
+  ksatriaTahanSolo: number;    // pengali damage diterima ksatria bila hanya ≤1 musuh di dekat (sulit dibunuh 1-lawan-1)
+  menaraRadius: number;        // radius Menara Penyihir dari pusat permukiman (tile)
+  menaraRegenKali: number;     // pengali regenerasi mana di dekat Menara Penyihir
+  penyihirRisetPerTier: number; // poin riset per tahun per tingkat untuk role gaib/alkemis/pandai besi ke budaya kerajaannya
+  persepuluhanRasio: number;   // bagian dompet desa yang dipindah ke kas kerajaan sebagai persepuluhan per tahun (desa berpendeta)
+  kutukTahun: number;          // lama (tahun) kutuk & pacu amarah bertahan
+  pencuriMin: number;          // rampasan minimum pencuri per aksi (koin)
+  pencuriMaks: number;         // rampasan maksimum pencuri per aksi (koin)
+  tertangkapDasar: number;     // peluang dasar pencuri/bandit tertangkap per aksi
+  tertangkapPerPenjaga: number; // tambahan peluang tertangkap per penjaga (pengawal/prajurit) di dekat sasaran
+  inkuistorBuruPeluang: number; // peluang per pemeriksaan inkuisitor membongkar penyihir hitam di dekatnya
+  penyihirKetahuanPeluang: number; // peluang penyihir hitam ketahuan tiap kali melempar mantra gelap
 }
 
 const WORLD_RULES: WorldRules = {
@@ -96,7 +118,29 @@ const WORLD_RULES: WorldRules = {
   roleXpTugas: 6,
   rolePromosiPeluang: 0.5,
   roleDesersiPeluang: 0.25,
-  roleLoyalitasKasKosong: 6
+  roleLoyalitasKasKosong: 6,
+  // FASE 11: nilai awal kemampuan role — kalibrasi di sini saja
+  formasiPerKawan: 0.06,
+  formasiMaks: 0.30,
+  panglimaRadius: 9,
+  panglimaBonusSerang: 1.15,
+  panglimaGugurTahun: 0.5,
+  panglimaGugurDesersi: 0.15,
+  berserkerAmbangHp: 0.4,
+  berserkerBonusSerang: 1.5,
+  berserkerPenaltiTahan: 1.25,
+  ksatriaTahanSolo: 0.75,
+  menaraRadius: 6,
+  menaraRegenKali: 3,
+  penyihirRisetPerTier: 2,
+  persepuluhanRasio: 0.02,
+  kutukTahun: 0.5,
+  pencuriMin: 2,
+  pencuriMaks: 6,
+  tertangkapDasar: 0.30,
+  tertangkapPerPenjaga: 0.07,
+  inkuistorBuruPeluang: 0.30,
+  penyihirKetahuanPeluang: 0.18
 };
 
 /** Saklar Hukum Dunia (Bagian 19) — semua default nyala kecuali duniaDamai.

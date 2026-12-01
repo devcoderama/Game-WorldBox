@@ -509,7 +509,7 @@ function render(): void {
     if(v.x < vr.x0-10 || v.x > vr.x1+10 || v.y < vr.y0-10 || v.y > vr.y1+10) return;
     var fs = 10/labelScale;
     ctx.font = '700 ' + fs + 'px "Plus Jakarta Sans", sans-serif';
-    var label = '🏘️ ' + v.name;
+    var label = '🏘️ ' + v.name + (v.flags && v.flags.mageTower ? ' 🗼🔮' : ''); // FASE 11: penanda Menara Penyihir
     var w = ctx.measureText(label).width + 10/labelScale;
     var lh = 14/labelScale;
     ctx.fillStyle='rgba(10,16,12,.72)';

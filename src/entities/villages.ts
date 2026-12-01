@@ -19,7 +19,7 @@ function foundVillage(anchor: Entity): Village {
     languageId: protoLanguage(anchor.sp).id, drift: 0,
     religionId: -1, piety: 10, cultureId: ensureCulture(anchor.sp, anchor.x, anchor.y).id,
     loyalty: 60, loyaltyLowYears: 0, starveMonths: 0, noDefendMonths: 0,
-    flags: { market: false, temple: false, library: false, walls: false, barracks: false, palace: false },
+    flags: { market: false, temple: false, library: false, walls: false, barracks: false, palace: false, mageTower: false },
     ruin: false
   };
   // initial houses on nearby land

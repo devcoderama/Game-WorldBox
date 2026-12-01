@@ -118,6 +118,9 @@ function speedFor(e: Entity): number {
   if (e.hunger <= 0) mult *= 0.6;
   if (e.sickId > 0 && e.sickPhase === 2) mult *= 0.7;
   if (e.traits.indexOf('lincah') >= 0) mult *= 1.15;
+  // FASE 11: pengali kecepatan role (statMod.kecepatan ROLE_DEFS) —
+  // ditunda dari Fase 10, kini diterapkan; tanpa role / saklar mati = tepat 1.
+  if (WORLD_LAWS.roles && e.role) { var sdef = roleDefOf(e.role); if (sdef) mult *= sdef.statMod.kecepatan; }
   if (mult < 0.2) mult = 0.2; else if (mult > 1.8) mult = 1.8;
   return SPECIES[e.sp].speed * WORLD_RULES.speedScale * mult;
 }

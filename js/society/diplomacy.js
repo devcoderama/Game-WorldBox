@@ -32,6 +32,26 @@ function combatDamageMult(att, def) {
         if (rdef)
             m *= rdef.statMod.serang;
     }
+    // FASE 11: kemampuan pasif tempur (abilities.ts) — hanya saat saklar
+    // Kemampuan role menyala; semuanya pengali 1 bila tak berlaku.
+    if (WORLD_LAWS.roles && WORLD_LAWS.roleAbilities) {
+        // berserker mengamuk: serang naik saat HP < ambang
+        if (att.role === 'berserker' && att.hp < att.maxHp * WORLD_RULES.berserkerAmbangHp)
+            m *= WORLD_RULES.berserkerBonusSerang;
+        // aura panglima sekerajaan di radius penyerang
+        if (att.village >= 0)
+            m *= commanderAuraMult(att);
+        // efek sementara penyerang (pacu amarah / kutuk / krisis moral)
+        if (att.fxUntil > 0 && yearFloat < att.fxUntil)
+            m *= att.fxAtk;
+        // sisi pembela: formasi, zirah ksatria solo, mengamuk (tahan turun), efek sementara
+        m *= formationMult(def);
+        m *= knightSoloMult(def);
+        if (def.role === 'berserker' && def.hp < def.maxHp * WORLD_RULES.berserkerAmbangHp)
+            m *= WORLD_RULES.berserkerPenaltiTahan;
+        if (def.fxUntil > 0 && yearFloat < def.fxUntil)
+            m *= def.fxDef;
+    }
     // ajaran Perang Suci: +15% lawan beda iman
     if (av && dv && av.religionId >= 0 && dv.religionId >= 0 && av.religionId !== dv.religionId) {
         var rel = religionById(av.religionId);

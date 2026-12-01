@@ -87,7 +87,7 @@ sembarangan.
 │   │   ├── species.ts      # Config 11 spesies + state global & fungsi spawn
 │   │   ├── races.ts        # RACE_DEFS: data ras (9 ras cerdas: 4 lama + 5 baru) — stat, habitat, pemerintahan, bobot role (Fase 8–9)
 │   │   ├── roles.ts        # RoleDef + ROLE_DEFS 44 role (26 umum + 18 khas ras) + penetapan, kuota, promosi, gaji (Fase 8, diisi Fase 10)
-│   │   ├── abilities.ts    # AbilityDef + ABILITY_DEFS (masih kosong, diisi Fase 11) (Fase 8)
+│   │   ├── abilities.ts    # AbilityDef + ABILITY_DEFS 41 kemampuan + eksekutor: mantra, formasi, panglima, pendeta, pencuri (Fase 8, diisi Fase 11)
 │   │   ├── life.ts         # Siklus hidup: jenis kelamin, kehamilan, sifat, pekerjaan, kecepatan medan (Fase 1–2)
 │   │   └── villages.ts     # Sistem desa: pendirian, ekspansi rumah, keruntuhan → permukiman bertingkat (Fase 3)
 │   ├── society/
@@ -555,6 +555,111 @@ banyak satu role; hewan tidak pernah punya role.
   Penanda role terverifikasi dari kode dan muat penuh headless;
   keterbacaan visual di zoom 1×/3,5×/7× dan uji HP asli **tidak
   diuji** — hanya bisa dinilai pemilik repo.
+
+## Ras & Role — Fase 11 (kemampuan role)
+
+Fase 11 menghidupkan kemampuan role yang sudah didefinisikan di Fase
+10. `entities/abilities.ts` kini berisi **dan mengeksekusi** kemampuan:
+`ABILITY_DEFS` terisi **41 kemampuan** (cooldown, jangkauan, biaya
+mana, damage/sembuh — satu-satunya sumber angka kemampuan). Tidak ada
+modul baru: `tsconfig.json` & `index.html` **tidak berubah**.
+
+- **Pasif tempur** (dibaca `combatDamageMult` di `diplomacy.ts`,
+  bukan sistem perang kedua): **Formasi** (kawan militer bersebelahan
+  mengurangi damage diterima, lewat spatial hash), **Aura Panglima**
+  (serang pasukan sekerajaan dalam radius 9 naik ×1,15),
+  **Berserker mengamuk** (HP < 40%: serang ×1,5, damage diterima
+  ×1,25), **Zirah Ksatria** (damage diterima ×0,75 bila musuh di
+  dekat ≤ 1). **Panglima gugur** → pasukan sekerajaan melemah 0,5
+  tahun + peluang desersi militer (kronik `perang`).
+- **Mana & mantra:** aliran sihir (`school`) dipilih **deterministik
+  tanpa RNG** dari role+ras+sifat: **Api** (bola api jarak jauh,
+  menyulut tile sasaran lewat `setFire` yang sudah ada — dimatikan
+  saklar `spellBurn`), **Petir** (sambaran kecil, efek `bolt` yang
+  sama seperti alat dewa), **Cahaya** (sembuh radius + usir Demam),
+  **Alam/Druid** (percepat regrowth & ladang radius kecil),
+  **Kegelapan** (kutuk + drain). **Penyihir Agung**: Mantra Agung
+  per aliran, cooldown 5 tahun, biaya 60 mana. Alkemis (ramuan/bom
+  kecil), Peledak (bom besar area), Pawang Api/Tetua Naga (napas api),
+  Dukun Orc (pacu amarah + kutuk). **Menara Penyihir**: permukiman
+  tier ≥ 3 (Kota) berpenghuni role gaib → menara berdiri (sprite
+  menara ungu di rumah pusat + penanda 🗼🔮 di label desa); regen
+  mana ×3 dalam radius 6. Penyihir menambah **poin riset** budaya
+  desanya tiap tahun.
+- **Pendeta:** sembuh radius (termasuk usir Demam), **berkat**
+  (Demam tertahan 50% & kematian penyakit ×0,6; desa berpendeta
+  menekan penularan ×0,5), **persepuluhan** tahunan (dompet desa →
+  kas kerajaan, 2%, hanya memindahkan — agama belum punya dompet
+  sendiri di data lama), **menyebarkan agama** ke desa tetangga
+  dengan mekanisme yang sama seperti `religion.ts`. **Penyihir Hitam
+  ketahuan** atau terjangkau **Inkuisitor** → peran dicabut, kronik
+  kategori baru `intrik`.
+- **Pencuri & Bandit:** pencuri memindahkan koin (dompet desa lain /
+  kas sendiri) atau makanan lumbung; tertangkap (peluang naik per
+  pengawal/prajurit di dekat sasaran) → denda berpindah **di mata
+  uang yang sama**. Bandit merampok desa terdekat; rampasan koin
+  dibawa sebagai `stash` entity yang **dihitung invarian uang** dan
+  kembali ke kas penerbit saat tertangkap/ditumpas/mati; bandit bisa
+  bertobat bila keadaan membaik. Pujangga: lagu moral (loyalitas
+  desa +3).
+- **`statMod.hp` & `statMod.kecepatan` diterapkan** (tertunda dari
+  Fase 10): hp proporsional di `grantRole`/`stripRole`; kecepatan di
+  `speedFor` (`life.ts`); `statMod.sihir` kini ikut menentukan
+  `manaMax`. Regenerasi mana & penuaan cooldown **pindah dari tick
+  tahunan ke tick bulanan** (resolusi lebih halus).
+- **Eksekutor** `tickAbilitiesMonthly` + `tickAbilitiesYearly`:
+  berbasis cooldown `abilityCd`, di-stagger `(indeks + bulan) % 3`,
+  semua target lewat spatial hash, semua undian lewat RNG ber-seed.
+  Efek visual memakai sistem efek yang sudah ada dan menghormati
+  Kualitas (Rendah = tanpa partikel mantra, Sedang = separuh).
+- **Simpanan v4:** entity membawa `school, fxAtk, fxDef, fxUntil,
+  blessUntil, stash, stashCur`; desa membawa `flags.mageTower`.
+  Simpanan v1–v3 tetap termuat (field default; untuk v<4 pengali HP
+  role diterapkan sekali saat muat agar simetris).
+- **Hasil uji Fase 11** (harness headless Node `tools/ability-test.js`,
+  VM uji — bukan HP asli): compile `tsc` 5.9.3 `--strict` 0 error
+  (sinkronisasi proyek memverifikasi ulang dengan 5.6.3);
+  `node --check` semua file `js/` lolos; compile ulang identik
+  byte-per-byte; server lokal semua file HTTP 200.
+  **Ekuivalensi:** semua saklar baru MATI → seed 12345/60 thn hash
+  **1133676865**, pop **849** — persis baseline Fase 8.
+  **Determinisme kemampuan aktif:** seed 12345/60 thn 2× jalan →
+  hash **-872535181**, pop **849**, rngState & seluruh metrik
+  **identik**; 360 pemegang role, 2 kerajaan, **0 NaN**. Metrik 60
+  tahun: mantra **177**, tile disulut mantra **4**, sembuh **98**,
+  berkat **1863**, kutuk **9**, curi **258**, tertangkap **366**,
+  panglima gugur **1**, lagu **98**, persepuluhan **7,11 koin**,
+  Menara Penyihir **4**. **Saklar 3** (`roleAbilities` MATI):
+  seluruh metrik kemampuan **0**, role tetap terberi sebagai label
+  (289 pemegang). **Saklar 4** (`spellBurn` MATI): api dari mantra
+  **0** walau mantra tetap terlempar (205). **Simpan–muat v4:**
+  state tepat sesudah muat identik (seed 777: hash 25122109).
+  **Performa:** kemampuan NYALA **4,274 ms/step** vs MATI **4,327
+  ms/step** di pop 811 → kenaikan **−1,2%** (jauh di bawah batas
+  +25%).
+- **Catatan jujur:** kelanjutan simpan→muat masih menyimpang (seed
+  777: lurus hash 702132923 vs lanjut 796127430, pop sama 850) —
+  utang lama Fase 8/9/10 yang sama, bukan sumber baru dari Fase 11;
+  tetap jatah Fase 12 (kriteria 12.5). **Invarian uang** di run
+  kemampuan-aktif seed 12345/60 thn: selisih **607,86** — lebih
+  besar dari 271,98 di Fase 10, tetapi lintasannya sangat berbeda
+  (dunia didominasi orc 719 jiwa, hanya 2 kerajaan) dan angka dasar
+  lama memang bergerak mengikuti lintasan. Uji delta per mata uang
+  membuktikan transfer Fase 11 sendiri netral (delta **persis 0**);
+  selama fase ini ditemukan & diperbaiki satu kebocoran nyata milik
+  fase ini juga (denda pencuri sempat berpindah lintas mata uang —
+  kini selalu di mata uang yang sama, dan stash bandit ikut
+  dihitung invarian). Penyimpangan dasarnya tetap utang ekonomi lama
+  (Fase 12, kriteria 12.4). Di run organik seed 12345, buru
+  inkuisitor bernilai **0** (tidak ada penyihir hitam yang
+  terbongkar di dunia itu — jalurnya dibuktikan lewat skenario
+  unit). Kemampuan yang baru terdefinisi tapi belum dieksekusi
+  (jatah Fase 12): dekrit raja, kontrak maut & siluman pembunuh,
+  mata-mata, aura suci & mukjizat santo, wahyu nabi, aura pahlawan
+  & teror tiran. Efek visual mantra & sprite Menara Penyihir
+  terverifikasi dari kode + muat penuh headless; keterbacaan di HP
+  asli & uji sentuh/pinch **tidak diuji** — hanya bisa dinilai
+  pemilik repo.
 
 ## Cara edit & compile ulang
 

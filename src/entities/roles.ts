@@ -238,24 +238,41 @@ function roleWageOf(e: Entity): number {
 function roleManaMaxFor(e: Entity, tier: number): number {
   var rd = raceDefOf(e.sp);
   var sihir = rd ? rd.pengali.sihir : 1;
+  // FASE 11: pengali sihir dari statMod role ikut menentukan mana maksimum
+  var d = roleDefOf(e.role);
+  if (d && typeof d.statMod.sihir === 'number') sihir *= d.statMod.sihir;
   return Math.round((WORLD_RULES.manaBase + WORLD_RULES.manaPerTier * (tier - 1)) * sihir);
+}
+/** FASE 11: terapkan perubahan pengali HP role (statMod.hp) ke
+   maxHp & hp secara proporsional — deterministik, tanpa RNG.
+   Dipanggil grantRole (mod lama → mod baru) & stripRole (mod → 1). */
+function applyRoleHpMod(e: Entity, fromMod: number, toMod: number): void {
+  if (fromMod === toMod || fromMod <= 0 || toMod <= 0) return;
+  var newMax = Math.max(1, Math.round(e.maxHp / fromMod * toMod));
+  e.hp = clamp(e.hp / fromMod * toMod, e.hp > 0 ? 1 : e.hp, newMax);
+  e.maxHp = newMax;
 }
 /** Beri role ke entity (menimpa role lama — satu makhluk satu role). */
 function grantRole(e: Entity, id: RoleId): void {
   var d = roleDefOf(id);
   if (!d) return;
+  var oldDef = roleDefOf(e.role);
+  applyRoleHpMod(e, oldDef ? oldDef.statMod.hp : 1, d.statMod.hp); // FASE 11: statMod.hp kini diterapkan
   e.role = id;
   e.roleTier = 1;
   e.roleXp = 0;
   if (d.kelas === 'gaib' || (d.statMod.sihir || 0) > 0) {
     e.manaMax = roleManaMaxFor(e, 1);
     e.mana = e.manaMax;
-  } else { e.manaMax = 0; e.mana = 0; }
+    e.school = pickSchool(e); // FASE 11: aliran sihir deterministik (abilities.ts)
+  } else { e.manaMax = 0; e.mana = 0; e.school = ''; }
   addDeed(e, d.ikon + ' Diangkat menjadi ' + (id === 'raja' ? roleDisplayName(e) : d.nama));
 }
 /** Cabut role entity (desersi, lepas takhta, mati). */
 function stripRole(e: Entity): void {
-  e.role = ''; e.roleTier = 0; e.roleXp = 0; e.mana = 0; e.manaMax = 0;
+  var oldDef = roleDefOf(e.role);
+  if (oldDef) applyRoleHpMod(e, oldDef.statMod.hp, 1); // FASE 11: kembalikan HP dasar
+  e.role = ''; e.roleTier = 0; e.roleXp = 0; e.mana = 0; e.manaMax = 0; e.school = '';
 }
 /** Dipanggil dari loop pembersihan kematian simulation.ts: pemegang
    role yang mati tidak meninggalkan pendaftaran apa pun (semua
@@ -265,6 +282,9 @@ function stripRole(e: Entity): void {
    penanda role hantu. Tanpa RNG. */
 function cleanupRoleOnDeath(e: Entity): void {
   if (!e.role) return;
+  // FASE 11: panglima gugur memicu krisis moral pasukan (abilities.ts)
+  // — dipanggil SEBELUM role dicabut agar kerajaannya masih terbaca.
+  if (e.role === 'panglima' || e.role === 'panglimaPerang') onCommanderDeath(e);
   var d = roleDefOf(e.role);
   if (d && WORLD_LAWS.roles && (d.kelas === 'penguasa' || d.kelas === 'legenda')) {
     addLog('⚰️ ' + d.ikon + ' <b>' + (e.name || d.nama) + '</b>, ' + roleDisplayName(e) + ' tingkat ' + e.roleTier + ', gugur.', 'peran');
@@ -489,17 +509,10 @@ function progressRoles(agg: RoleAgg): void {
     if (e.dead || !e.role) continue;
     var def = roleDefOf(e.role);
     if (!def) { stripRole(e); continue; }
-    // regenerasi mana role gaib (per tahun, × bakat sihir ras)
-    if (e.manaMax > 0 && e.mana < e.manaMax) {
-      var rd = raceDefOf(e.sp);
-      e.mana = Math.min(e.manaMax, e.mana + WORLD_RULES.manaRegenPerYear * (rd ? rd.pengali.sihir : 1));
-    }
-    // cooldown kemampuan menua (efek kemampuannya Fase 11)
-    var cdKeys = Object.keys(e.abilityCd);
-    for (var ci = 0; ci < cdKeys.length; ci++) {
-      e.abilityCd[cdKeys[ci]] -= 1;
-      if (e.abilityCd[cdKeys[ci]] <= 0) delete e.abilityCd[cdKeys[ci]];
-    }
+    // FASE 11: regenerasi mana & penuaan cooldown kemampuan PINDAH ke
+    // tick bulanan abilities.ts (tickAbilitiesMonthly) — resolusi
+    // tahunan terlalu kasar untuk cooldown < 1 tahun, dan di sana
+    // bonus Menara Penyihir bisa diterapkan. Di sini tidak lagi.
     // XP tugas tahunan → naik tingkat (penguasa & legenda tidak naik tingkat dari tugas)
     if (def.kelas !== 'legenda') e.roleXp += WORLD_RULES.roleXpTugas;
     var tierBefore = e.roleTier;
@@ -697,7 +710,7 @@ function roleInspectHtml(e: Entity): string {
   if (!d) return '';
   var k = roleKingdomOf(e);
   var html = '<br>&nbsp;&nbsp;' + d.ikon + ' Peran: <b>' + roleDisplayName(e) + '</b> (' + d.kelas + ') · tingkat <b>' + e.roleTier + '</b> · pengalaman ' + Math.floor(e.roleXp) + '/' + WORLD_RULES.roleXpPerTier;
-  if (e.manaMax > 0) html += '<br>&nbsp;&nbsp;🔮 Mana: ' + Math.floor(e.mana) + '/' + e.manaMax;
+  if (e.manaMax > 0) html += '<br>&nbsp;&nbsp;🔮 Mana: ' + Math.floor(e.mana) + '/' + e.manaMax + (e.school ? ' · aliran <b>' + (SCHOOL_NAME[e.school] || e.school) + '</b>' : '');
   if (d.kemampuan.length) {
     var cds = d.kemampuan.map(function (ab) {
       var left = e.abilityCd[ab] || 0;

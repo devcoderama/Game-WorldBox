@@ -51,7 +51,29 @@ const WORLD_RULES = {
     roleXpTugas: 6,
     rolePromosiPeluang: 0.5,
     roleDesersiPeluang: 0.25,
-    roleLoyalitasKasKosong: 6
+    roleLoyalitasKasKosong: 6,
+    // FASE 11: nilai awal kemampuan role — kalibrasi di sini saja
+    formasiPerKawan: 0.06,
+    formasiMaks: 0.30,
+    panglimaRadius: 9,
+    panglimaBonusSerang: 1.15,
+    panglimaGugurTahun: 0.5,
+    panglimaGugurDesersi: 0.15,
+    berserkerAmbangHp: 0.4,
+    berserkerBonusSerang: 1.5,
+    berserkerPenaltiTahan: 1.25,
+    ksatriaTahanSolo: 0.75,
+    menaraRadius: 6,
+    menaraRegenKali: 3,
+    penyihirRisetPerTier: 2,
+    persepuluhanRasio: 0.02,
+    kutukTahun: 0.5,
+    pencuriMin: 2,
+    pencuriMaks: 6,
+    tertangkapDasar: 0.30,
+    tertangkapPerPenjaga: 0.07,
+    inkuistorBuruPeluang: 0.30,
+    penyihirKetahuanPeluang: 0.18
 };
 const WORLD_LAWS = {
     aging: true,
