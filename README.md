@@ -82,8 +82,9 @@ Peta cepat kalau mau mengubah sesuatu:
 | Statistik & grafik populasi | `src/ui/stats.ts` |
 | Tipe data / interface baru | `src/core/types.ts` |
 
-Panel **"🧩 Struktur Kode Modular"** di dalam game menampilkan pohon folder
-yang sama — klik nama file untuk mengunduh modulnya.
+Struktur folder yang sama ada di repo ini (`src/` dan `js/`) — panel
+tampilan pohon folder di dalam game sudah dihapus, jadi unduh modul
+langsung dari repo.
 
 ## Cara edit & compile ulang
 

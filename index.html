@@ -225,24 +225,6 @@
       #inspectBox{ font-size:12.5px; line-height:1.6; color:var(--muted); }
       #inspectBox b{ color:var(--ink); }
 
-      /* ---------- Modular code tree ---------- */
-      .mod-tree{
-        font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:12px; line-height:1.35;
-        background:var(--chip); border:1px solid var(--line); border-radius:12px; padding:10px 11px; margin:6px 0 10px;
-        display:flex; flex-direction:column;
-      }
-      .mod-tree .mod-root{ font-weight:800; color:var(--ink); padding:1px 0 3px; }
-      .mod-tree .mod-root span{ color:var(--faint); font-weight:600; }
-      .mod-tree .mod-dir{ font-weight:800; color:var(--gold); padding:5px 0 1px 12px; }
-      .mod-tree a.mod-file{
-        color:var(--ink); text-decoration:none; font-weight:600; padding:2.5px 6px 2.5px 26px; border-radius:7px;
-        display:flex; gap:6px; align-items:baseline;
-      }
-      .mod-tree a.mod-file span{ color:var(--faint); font-size:11px; font-weight:500; margin-left:auto; text-align:right; }
-      .mod-tree a.mod-file:hover{ background:var(--panel2); color:var(--gold); }
-      .mod-tree a.mod-root-file{ padding-left:6px; margin-top:4px; }
-      .panel .hint code{ font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:11px; background:var(--chip); border:1px solid var(--line); border-radius:5px; padding:0 4px; }
-
       footer.note{ text-align:center; font-size:12px; color:var(--faint); line-height:1.6; padding:2px 10px 0; }
 
       @media (max-width:1080px){
@@ -387,55 +369,6 @@
               <button type="button" class="btn" data-gen="dataran">🌾 Dataran Luas</button>
               <button type="button" class="btn gold" id="btnRegen">🎲 Acak Ulang Bentuk</button>
               <button type="button" class="btn danger" id="btnWipe">☠️ Musnahkan Semua Makhluk</button>
-              <h2>🧩 Struktur Kode Modular</h2>
-              <p class="hint">Tidak ada lagi satu file raksasa: kode game ini <b>file beneran yang terpisah-pisah</b> — tiap sistem punya <b>folder &amp; file sendiri</b> seperti framework. Sumber TypeScript-nya di <b>src/</b>, hasil compile-nya di <b>js/</b> dengan struktur yang sama persis, dan halaman ini menjalankan file-file <b>js/</b> itu satu per satu. Klik nama file buat mengunduh modulnya.</p>
-              <div class="mod-tree" role="tree" aria-label="Struktur folder sumber TypeScript">
-                <div class="mod-root">📁 src/ <span>— sumber TypeScript (yang diedit)</span></div>
-                <div class="mod-dir">📁 core/</div>
-                <a class="mod-file" href="src/core/types.ts" download>types.ts <span>enum &amp; interface · 89 baris</span></a>
-                <a class="mod-file" href="src/core/utils.ts" download>utils.ts <span>helper &amp; noise · 45 baris</span></a>
-                <div class="mod-dir">📁 world/</div>
-                <a class="mod-file" href="src/world/generator.ts" download>generator.ts <span>buat dunia · 57 baris</span></a>
-                <a class="mod-file" href="src/world/tiles.ts" download>tiles.ts <span>gambar medan + kamera zoom · 84 baris</span></a>
-                <div class="mod-dir">📁 entities/</div>
-                <a class="mod-file" href="src/entities/species.ts" download>species.ts <span>6 spesies &amp; spawn · 71 baris</span></a>
-                <a class="mod-file" href="src/entities/villages.ts" download>villages.ts <span>sistem desa · 77 baris</span></a>
-                <div class="mod-dir">📁 simulation/</div>
-                <a class="mod-file" href="src/simulation/simulation.ts" download>simulation.ts <span>AI &amp; ekosistem · 195 baris</span></a>
-                <div class="mod-dir">📁 render/</div>
-                <a class="mod-file" href="src/render/renderer.ts" download>renderer.ts <span>gambar canvas + mode blok Minecraft · 280 baris</span></a>
-                <div class="mod-dir">📁 tools/</div>
-                <a class="mod-file" href="src/tools/tools.ts" download>tools.ts <span>alat &amp; power dewa + toolbar bawah · 186 baris</span></a>
-                <div class="mod-dir">📁 ui/</div>
-                <a class="mod-file" href="src/ui/ui.ts" download>ui.ts <span>kontrol, input &amp; zoom/pan/cubit · 317 baris</span></a>
-                <a class="mod-file" href="src/ui/stats.ts" download>stats.ts <span>panel statistik · 44 baris</span></a>
-                <a class="mod-file mod-root-file" href="src/main.ts" download>📄 main.ts <span>entry point · 34 baris</span></a>
-                <a class="mod-file mod-root-file" href="tsconfig.json" download>📄 tsconfig.json <span>urutan compile</span></a>
-                <a class="mod-file mod-root-file" href="README.md" download>📄 README.md <span>peta struktur proyek</span></a>
-              </div>
-              <div class="mod-tree" role="tree" aria-label="Struktur folder hasil compile JavaScript">
-                <div class="mod-root">📁 js/ <span>— hasil compile (yang dijalankan halaman ini)</span></div>
-                <div class="mod-dir">📁 core/</div>
-                <a class="mod-file" href="js/core/types.js" download>types.js <span>25 baris</span></a>
-                <a class="mod-file" href="js/core/utils.js" download>utils.js <span>54 baris</span></a>
-                <div class="mod-dir">📁 world/</div>
-                <a class="mod-file" href="js/world/generator.js" download>generator.js <span>93 baris</span></a>
-                <a class="mod-file" href="js/world/tiles.js" download>tiles.js <span>127 baris</span></a>
-                <div class="mod-dir">📁 entities/</div>
-                <a class="mod-file" href="js/entities/species.js" download>species.js <span>82 baris</span></a>
-                <a class="mod-file" href="js/entities/villages.js" download>villages.js <span>98 baris</span></a>
-                <div class="mod-dir">📁 simulation/</div>
-                <a class="mod-file" href="js/simulation/simulation.js" download>simulation.js <span>281 baris</span></a>
-                <div class="mod-dir">📁 render/</div>
-                <a class="mod-file" href="js/render/renderer.js" download>renderer.js <span>380 baris</span></a>
-                <div class="mod-dir">📁 tools/</div>
-                <a class="mod-file" href="js/tools/tools.js" download>tools.js <span>277 baris</span></a>
-                <div class="mod-dir">📁 ui/</div>
-                <a class="mod-file" href="js/ui/ui.js" download>ui.js <span>392 baris</span></a>
-                <a class="mod-file" href="js/ui/stats.js" download>stats.js <span>61 baris</span></a>
-                <a class="mod-file mod-root-file" href="js/main.js" download>📄 main.js <span>entry point · 45 baris</span></a>
-              </div>
-              <p class="hint">Cara edit: ubah file <b>.ts</b> di folder sistemnya, lalu compile dengan <code>tsc -p tsconfig.json</code> dari folder <code>assets/</code> — keluarannya masuk ke <b>js/</b> dan langsung dipakai halaman ini. Urutan muat modul (core → world → entities → simulation → render → tools → ui → main) diatur di <b>tsconfig.json</b> dan di tag script paling bawah halaman. Peta lengkap tiap modul ada di <b>README.md</b>.</p>
             </div>
           </div>
         </aside>
