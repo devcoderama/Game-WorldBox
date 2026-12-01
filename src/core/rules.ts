@@ -28,6 +28,20 @@ interface WorldRules {
   villageMaxHouses: number;   // rumah maksimum per desa
   retaliateDamageMin: number; // damage balasan spesies pemakan tumbuhan
   retaliateDamageMax: number;
+  // ----- FASE 8: angka Ras & Role (fondasi — perilaku menyusul Fase 9–12) -----
+  roleXpPerTier: number;      // pengalaman role yang dibutuhkan untuk naik 1 tingkat
+  roleTierMax: number;        // tingkat role maksimum (1–5)
+  manaBase: number;           // mana maksimum dasar role gaib sebelum pengali bakat sihir ras
+  manaPerTier: number;        // tambahan mana maksimum per tingkat role
+  manaRegenPerYear: number;   // regenerasi mana per tahun (× bakat sihir ras pemegang)
+  abilityStaggerYears: number; // jeda antar pemeriksaan kemampuan per entitas (di-stagger, bukan tiap step)
+  contractMinGapYears: number; // jeda minimum antar kontrak pembunuhan per kerajaan
+  contractMaxActive: number;  // kontrak pembunuhan aktif maksimum per kerajaan
+  saintMinFollowers: number;  // pengikut minimum agama agar kandidat santo bisa disahkan
+  saintMiracleGapYears: number; // jeda antar mukjizat santo (±10 tahun dunia)
+  heroPerPop: number;         // maksimum 1 pahlawan per sekian populasi global
+  rulerVacancyMaxYears: number; // batas tahun kerajaan boleh tanpa penguasa sebelum krisis memaksa suksesi
+  minorityLoyaltyPenalty: number; // penalti loyalitas dasar permukiman ras minoritas di kerajaan multi-ras
 }
 
 const WORLD_RULES: WorldRules = {
@@ -52,7 +66,21 @@ const WORLD_RULES: WorldRules = {
   villageJoinRadius2: 120,
   villageMaxHouses: 40,
   retaliateDamageMin: 2,
-  retaliateDamageMax: 5
+  retaliateDamageMax: 5,
+  // FASE 8: nilai awal Ras & Role — kalibrasi lewat uji keseimbangan fase berikutnya, ubah di sini saja
+  roleXpPerTier: 100,
+  roleTierMax: 5,
+  manaBase: 20,
+  manaPerTier: 10,
+  manaRegenPerYear: 6,
+  abilityStaggerYears: 0.25,
+  contractMinGapYears: 3,
+  contractMaxActive: 1,
+  saintMinFollowers: 100,
+  saintMiracleGapYears: 10,
+  heroPerPop: 100,
+  rulerVacancyMaxYears: 2,
+  minorityLoyaltyPenalty: 10
 };
 
 /** Saklar Hukum Dunia (Bagian 19) — semua default nyala kecuali duniaDamai.
@@ -77,6 +105,17 @@ interface WorldLaws {
   eraChange: boolean;           // pergantian era
   drowning: boolean;            // makhluk bisa tenggelam
   peacefulWorld: boolean;       // dunia damai: tidak ada tempur sama sekali
+  // ----- FASE 8: saklar Ras & Role (panel Hukum Dunia menyusul di Fase 13) -----
+  newRaces: boolean;            // ras baru aktif (alat spawn ras baru; ras yang sudah hidup tetap hidup)
+  roles: boolean;               // role aktif (pemberian & promosi role)
+  roleAbilities: boolean;       // kemampuan role aktif (mantra & efek aktif; mati = role hanya label)
+  spellBurn: boolean;           // mantra Api boleh menyulut hutan
+  intrigue: boolean;            // pembunuhan bayaran & intrik (kontrak, mata-mata, insiden)
+  sainthood: boolean;           // santo, relik & mukjizat (Pendeta tetap berfungsi bila mati)
+  heroesTyrants: boolean;       // pahlawan & tiran (kenaikan role legenda)
+  raceRelations: boolean;       // hubungan antar ras (afinitas & loyalitas minoritas)
+  roleWages: boolean;           // gaji & biaya role dari kas kerajaan (mati = role gratis)
+  godBreaksQuota: boolean;      // dewa boleh melanggar kuota role (alat dewa saja; default MATI)
 }
 const WORLD_LAWS: WorldLaws = {
   aging: true,
@@ -97,5 +136,15 @@ const WORLD_LAWS: WorldLaws = {
   economy: true,
   eraChange: true,
   drowning: true,
-  peacefulWorld: false
+  peacefulWorld: false,
+  newRaces: true,
+  roles: true,
+  roleAbilities: true,
+  spellBurn: true,
+  intrigue: true,
+  sainthood: true,
+  heroesTyrants: true,
+  raceRelations: true,
+  roleWages: true,
+  godBreaksQuota: false
 };

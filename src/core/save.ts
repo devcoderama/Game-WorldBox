@@ -11,7 +11,10 @@
 //  File ini global script TypeScript (tanpa import/export).
 // ============================================================
 
-const SAVE_VERSION: number = 1;
+/* Versi skema simpanan. v2 (Fase 8): entity membawa field role
+   (role, roleTier, roleXp, mana, manaMax, abilityCd). Simpanan v1
+   tetap diterima — field baru diisi default saat muat. */
+const SAVE_VERSION: number = 2;
 let quickSave: string = '';
 
 function serializeWorld(): string {
@@ -40,7 +43,8 @@ function serializeWorld(): string {
         preyIdx: e.preyRef ? entities.indexOf(e.preyRef) : -1,
         sex: e.sex, preg: e.preg, traits: e.traits, name: e.name, clanId: e.clanId, job: e.job,
         sickId: e.sickId, sickPhase: e.sickPhase, sickT: e.sickT, sickWillDie: e.sickWillDie, immuneT: e.immuneT,
-        grazeMult: e.grazeMult
+        grazeMult: e.grazeMult,
+        role: e.role, roleTier: e.roleTier, roleXp: e.roleXp, mana: e.mana, manaMax: e.manaMax, abilityCd: e.abilityCd
       };
     }),
     villages: villages,
@@ -96,7 +100,7 @@ function applySave(json: string): boolean {
   var data: any;
   try { data = JSON.parse(json); } catch (err) { addLog('⚠️ File simpanan <b>rusak</b> — bukan JSON yang valid. Muat dibatalkan.', 'umum'); return false; }
   data = sanitizeSaveStrings(data, 0);
-  if (!data || data.version !== SAVE_VERSION || !Array.isArray(data.tiles) || data.tiles.length !== TW * TH || !Array.isArray(data.entities)) {
+  if (!data || (data.version !== SAVE_VERSION && data.version !== 1) || !Array.isArray(data.tiles) || data.tiles.length !== TW * TH || !Array.isArray(data.entities)) {
     addLog('⚠️ File simpanan <b>tidak cocok</b> (versi skema / ukuran dunia berbeda). Muat dibatalkan.', 'umum');
     return false;
   }
@@ -114,6 +118,14 @@ function applySave(json: string): boolean {
     var e = raw as Entity;
     e.preyRef = null;
     if (typeof e.grazeMult !== 'number') e.grazeMult = 1;
+    // Simpanan v1 (sebelum Fase 8) tidak punya field role — isi default
+    // yang sama persis dengan spawnCritter agar dunia lama tetap termuat.
+    if (typeof e.role !== 'string') e.role = '';
+    if (typeof e.roleTier !== 'number') e.roleTier = 0;
+    if (typeof e.roleXp !== 'number') e.roleXp = 0;
+    if (typeof e.mana !== 'number') e.mana = 0;
+    if (typeof e.manaMax !== 'number') e.manaMax = 0;
+    if (!e.abilityCd || typeof e.abilityCd !== 'object' || Array.isArray(e.abilityCd)) e.abilityCd = {};
     entities.push(e);
     everLivedSpecies.add(e.sp);
   });

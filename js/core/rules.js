@@ -29,7 +29,21 @@ const WORLD_RULES = {
     villageJoinRadius2: 120,
     villageMaxHouses: 40,
     retaliateDamageMin: 2,
-    retaliateDamageMax: 5
+    retaliateDamageMax: 5,
+    // FASE 8: nilai awal Ras & Role — kalibrasi lewat uji keseimbangan fase berikutnya, ubah di sini saja
+    roleXpPerTier: 100,
+    roleTierMax: 5,
+    manaBase: 20,
+    manaPerTier: 10,
+    manaRegenPerYear: 6,
+    abilityStaggerYears: 0.25,
+    contractMinGapYears: 3,
+    contractMaxActive: 1,
+    saintMinFollowers: 100,
+    saintMiracleGapYears: 10,
+    heroPerPop: 100,
+    rulerVacancyMaxYears: 2,
+    minorityLoyaltyPenalty: 10
 };
 const WORLD_LAWS = {
     aging: true,
@@ -50,5 +64,15 @@ const WORLD_LAWS = {
     economy: true,
     eraChange: true,
     drowning: true,
-    peacefulWorld: false
+    peacefulWorld: false,
+    newRaces: true,
+    roles: true,
+    roleAbilities: true,
+    spellBurn: true,
+    intrigue: true,
+    sainthood: true,
+    heroesTyrants: true,
+    raceRelations: true,
+    roleWages: true,
+    godBreaksQuota: false
 };

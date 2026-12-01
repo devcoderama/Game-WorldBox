@@ -51,6 +51,29 @@ interface SpeciesConfig {
 
 /* Sifat individu (Bagian 7) — 0..2 per makhluk, 40% diwariskan. */
 type TraitId = 'kuat' | 'lincah' | 'subur' | 'rakus' | 'bijak' | 'pemberani' | 'penakut' | 'tahanpenyakit' | 'saleh';
+
+/* FASE 8 (Ras & Role): ID role & kemampuan. Definisi datanya ada di
+   entities/roles.ts (ROLE_DEFS) & entities/abilities.ts (ABILITY_DEFS);
+   definisi ras di entities/races.ts (RACE_DEFS, id ras = id spesies).
+   Di Fase 8 ini baru fondasi data — belum ada perilaku yang membaca
+   role/kemampuan; pengisian & efeknya menyusul di Fase 10–12. */
+type RoleId =
+  | 'raja' | 'bangsawan' | 'penasihat' | 'panglima'                       // penguasa
+  | 'prajurit' | 'pemanah' | 'ksatria' | 'berserker' | 'pengawal'        // militer
+  | 'penyihir' | 'penyihirAgung' | 'druid' | 'penyihirHitam' | 'alkemis' // gaib
+  | 'pendeta' | 'santo' | 'nabi' | 'inkuistor'                           // religi
+  | 'pembunuh' | 'pencuri' | 'matamata' | 'bandit'                       // bayangan
+  | 'pahlawan' | 'tiran'                                                 // legenda
+  | 'pujangga' | 'pandaiBesi'                                            // budaya
+  | 'paladin' | 'pemanahAgung' | 'penjagaHutan'                          // khas: manusia, elf
+  | 'penambangAgung' | 'pandaiBesiAgung'                                 // khas: dwarf
+  | 'panglimaPerang' | 'dukunOrc'                                        // khas: orc
+  | 'juruMasak' | 'pencuriUlung'                                         // khas: halfling
+  | 'peledak' | 'dukunGoblin' | 'rajaGoblin'                             // khas: goblin
+  | 'bayangan' | 'pemintalKutukan'                                       // khas: elf kelam
+  | 'alfa' | 'pemburuKawanan'                                            // khas: lupin
+  | 'pawangApi' | 'tetuaNaga';                                           // khas: drakon
+type AbilityId = string; // id kemampuan bebas; definisi di ABILITY_DEFS
 type JobId = 'takada' | 'petani' | 'penebang' | 'penambang' | 'pembangun' | 'pedagang' | 'prajurit' | 'pendeta' | 'cendekia';
 
 interface Entity {
@@ -80,6 +103,15 @@ interface Entity {
   sickWillDie: boolean;   // hasil undian kematian penyakit ini
   immuneT: number;        // sisa tahun kebal setelah sembuh
   grazeMult: number;      // faktor hasil merumput (kerumunan), dihitung per siklus pikir
+  // Fase 8: fondasi role — data saja, belum dibaca perilaku mana pun.
+  // Diisi default TANPA undian RNG di spawnCritter supaya hash dunia
+  // dengan saklar baru mati identik dengan baseline sebelum Fase 8.
+  role: RoleId | '';      // '' = tanpa role (hewan tidak pernah punya role)
+  roleTier: number;       // tingkat role 1–5 (0 = tanpa role)
+  roleXp: number;         // pengalaman role menuju tingkat berikutnya
+  mana: number;           // mana saat ini (role gaib)
+  manaMax: number;        // mana maksimum (bakat sihir ras × tingkat)
+  abilityCd: Record<string, number>; // sisa cooldown per AbilityId, dalam TAHUN
 }
 
 /* Village dikembangkan menjadi Settlement (Bagian 19) — nama tipe

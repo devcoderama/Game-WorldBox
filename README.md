@@ -68,7 +68,7 @@ sembarangan.
 ├── index.html          # Satu-satunya halaman: CSS + layout + memuat js/ berurutan
 ├── tsconfig.json       # Konfigurasi TypeScript + URUTAN compile (daftar "files")
 ├── README.md           # File ini
-├── src/                # Sumber TypeScript — EDIT DI SINI (37 modul)
+├── src/                # Sumber TypeScript — EDIT DI SINI (40 modul)
 │   ├── main.ts             # Entry point: main loop + inisialisasi dunia pertama
 │   ├── core/
 │   │   ├── types.ts        # Tipe data inti: enum Tile + semua type/interface game
@@ -84,6 +84,9 @@ sembarangan.
 │   │   └── nature.ts       # Evaluasi alam tahunan, deposit bijih, ladang, abu subur (Fase 2)
 │   ├── entities/
 │   │   ├── species.ts      # Config 6 spesies + state global & fungsi spawn
+│   │   ├── races.ts        # RACE_DEFS: data ras (4 ras lama) — stat, habitat, pemerintahan, bobot role (Fase 8)
+│   │   ├── roles.ts        # RoleDef + ROLE_DEFS (masih kosong, diisi Fase 10) (Fase 8)
+│   │   ├── abilities.ts    # AbilityDef + ABILITY_DEFS (masih kosong, diisi Fase 11) (Fase 8)
 │   │   ├── life.ts         # Siklus hidup: jenis kelamin, kehamilan, sifat, pekerjaan, kecepatan medan (Fase 1–2)
 │   │   └── villages.ts     # Sistem desa: pendirian, ekspansi rumah, keruntuhan → permukiman bertingkat (Fase 3)
 │   ├── society/
@@ -124,6 +127,9 @@ Peta cepat kalau mau mengubah sesuatu:
 | Mau ubah… | Edit file… |
 |---|---|
 | Spesies baru / ubah stat makhluk | `src/entities/species.ts` |
+| Ras baru / data ras (stat, habitat, pemerintahan, bobot role) | `src/entities/races.ts` |
+| Role & peran (definisi, kuota, gaji) | `src/entities/roles.ts` |
+| Kemampuan role (definisi, cooldown, mana) | `src/entities/abilities.ts` |
 | Siklus hidup, sifat, pekerjaan, kecepatan medan | `src/entities/life.ts` |
 | Angka & saklar semua aturan dunia | `src/core/rules.ts` |
 | Bentuk dunia / preset baru | `src/world/generator.ts` |
@@ -265,9 +271,9 @@ tetap jalan dan "Simpan Gambar" tidak rusak.
   dengan histeresis).
 
 **Hasil uji (sinkronisasi ini):** compile `TypeScript 5 --strict` 0
-error; `node --check` 37/37 file `js/` lolos; compile ulang `src/` ke
+error; `node --check` 40/40 file `js/` lolos; compile ulang `src/` ke
 folder sementara menghasilkan `js/` yang identik byte-per-byte;
-server HTTP lokal: 77/77 file → 200. Audit build terakhir: halaman
+server HTTP lokal: 84/84 file → 200. Audit build terakhir: halaman
 HTTP 200, 0 console error, 0 px overflow di viewport HP (390×844),
 tidak ada aset rusak.
 
@@ -337,6 +343,37 @@ Tiga keluhan dari pengujian di HP langsung (game live di GitHub Pages) diperbaik
   1×–16×. `refreshSpeedUI` menyinkronkan tombol Jeda/kecepatan/HUD, dan
   pill kecepatan di HUD menampilkan "⏸️ Jeda" (tidak lagi disembunyikan
   di HP).
+
+## Ras & Role — Fase 8 (fondasi data, Langkah 0 + Fase 8)
+
+Spesifikasi lengkap ada di `PROMPT_RAS_DAN_ROLE.md` di root repo ini.
+Fase 8 hanya fondasi data — **belum ada perilaku baru dan tidak ada
+perubahan tampilan**.
+
+- **Langkah 0 — baca & ukur baseline:** semua modul dibaca penuh
+  sebelum menulis kode. Baseline terukur dari build murni sebelum
+  Fase 8: seed 12345 kepulauan 60 tahun (setelah "Lahirkan Peradaban")
+  → hash dunia **1133676865**, populasi **849**; seed 777 40 tahun →
+  hash **1883828104**; run 200 tahun → hash **-781647452**.
+- **3 modul baru** (`src/entities/races.ts`, `roles.ts`,
+  `abilities.ts`): `RACE_DEFS` untuk 4 ras lama (Manusia, Elf, Orc,
+  Dwarf — stat, habitat, pemerintahan, gelar penguasa, bobot role,
+  gaya nama, afinitas antar ras), tipe `RoleDef` + `ROLE_DEFS`
+  (masih kosong, diisi Fase 10), tipe `AbilityDef` + `ABILITY_DEFS`
+  (masih kosong, diisi Fase 11).
+- **Field role di data makhluk** (`src/core/types.ts`): `role`,
+  `roleTier`, `roleXp`, `mana`, `manaMax`, `abilityCd` + tipe
+  `RoleId`/`AbilityId`; default diisi di `spawnCritter`
+  (`src/entities/species.ts`).
+- **13 angka baru di `WORLD_RULES` + 10 saklar baru di `WORLD_LAWS`**
+  (`src/core/rules.ts`), termasuk `godBreaksQuota` (default MATI).
+- **Versi simpanan naik 1 → 2** (`src/core/save.ts`): field role
+  ikut tersimpan; simpanan lama (v1) tetap termuat dengan nilai
+  default.
+- **Ekuivalensi baseline:** dengan semua saklar baru MATI maupun
+  default, hash seed 12345 (1133676865, pop 849), seed 777
+  (1883828104), dan run 200 tahun (-781647452) **identik persis**
+  dengan baseline — perilaku 6 spesies lama tidak berubah.
 
 ## Cara edit & compile ulang
 
