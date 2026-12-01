@@ -1,12 +1,5 @@
 "use strict";
 // ============================================================
-//  WorldBox Mini — modul: js/core/utils.js  (HASIL COMPILE — jangan edit langsung)
-//  Konstanta dunia (grid, tile), state tile, helper matematika & value-noise (fbm).
-//  Edit file TypeScript-nya di src/core/utils.ts lalu compile ulang:
-//  tsc -p tsconfig.json   (dari folder root project ini)
-//  Classic script: semua modul berbagi scope global, dimuat berurutan.
-// ============================================================
-// ============================================================
 //  WorldBox Mini — modul: src/core/utils.ts
 //  Konstanta dunia (grid, tile), state tile, helper matematika & value-noise (fbm).
 //  File ini global script TypeScript (tanpa import/export):
@@ -19,15 +12,38 @@ const TILE_NAME = ['Laut Dalam', 'Laut', 'Pasir', 'Padang Rumput', 'Hutan', 'Gun
 const tiles = new Uint8Array(TW * TH);
 const shade = new Float32Array(TW * TH);
 const fireT = new Float32Array(TW * TH);
-let seed = (Math.random() * 1e9) | 0;
+/* Layer overlay (Bagian 2): jalan, salju musiman, abu, ladang, bijih —
+   disimpan terpisah dari tile dasar supaya tidak mengubah enum Tile. */
+const roadLayer = new Uint8Array(TW * TH); // 1 = jalan
+const snowLayer = new Uint8Array(TW * TH); // 1 = tertutup salju musiman
+const ashLayer = new Uint8Array(TW * TH); // sisa tahun kesuburan abu (0 = tidak ada)
+const farmLayer = new Uint8Array(TW * TH); // 0 = bukan ladang, 1..4 = umur bulan, 5 = siap panen
+const oreType = new Uint8Array(TW * TH); // 0 = tidak ada, 1 = besi, 2 = emas
+const oreAmt = new Uint16Array(TW * TH); // sisa deposit bijih
+const floodLayer = new Uint8Array(TW * TH); // sisa bulan tergenang banjir (0 = kering)
+/* Set tile yang sedang terbakar — loop api mengiterasi set ini saja,
+   bukan memindai seluruh peta (Fase 5 optimasi). */
+const burningTiles = new Set();
+function setFire(x, y, dur) {
+    if (!inB(x, y))
+        return;
+    var id = idx(x, y);
+    fireT[id] = dur;
+    burningTiles.add(id);
+}
+// (seed dunia sekarang tinggal di core/rng.ts — FASE 0)
 function idx(x, y) { return y * TW + x; }
 function inB(x, y) { return x >= 0 && y >= 0 && x < TW && y < TH; }
 function tileAt(x, y) { return inB(x, y) ? tiles[idx(x, y)] : WATER; }
 function isWaterT(t) { return t === DEEP || t === WATER; }
 function isLandT(t) { return t >= SAND; }
 function flammable(t) { return t === FOREST || t === GRASS; }
-function rand(a, b) { return a + Math.random() * (b - a); }
+/* FASE 0: rand/irand sekarang memakai RNG ber-seed (deterministik).
+   Khusus visual murni (getar layar, partikel kosmetik) pakai vrand(),
+   yang boleh Math.random karena tidak menyentuh logika simulasi. */
+function rand(a, b) { return a + rngNext() * (b - a); }
 function irand(a, b) { return Math.floor(rand(a, b + 1)); }
+function vrand(a, b) { return a + Math.random() * (b - a); }
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 function dist2(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
 /* value noise */

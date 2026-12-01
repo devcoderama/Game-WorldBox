@@ -1,13 +1,5 @@
 "use strict";
 // ============================================================
-//  WorldBox Mini — modul: js/ui/ui.js  (HASIL COMPILE — jangan edit langsung)
-//  Inspeksi, kronik dunia (log), audio beep, input pointer & wiring tombol panel kontrol.
-//  Edit file TypeScript-nya di src/ui/ui.ts lalu compile ulang:
-//  tsc -p tsconfig.json   (dari folder root project ini)
-//  Classic script: semua modul berbagi scope global, dimuat berurutan.
-// ============================================================
-// ============================================================
-// ============================================================
 //  WorldBox Mini — modul: src/ui/ui.ts
 //  Inspeksi, kronik dunia (log), audio beep, input pointer & wiring tombol panel kontrol.
 //  File ini global script TypeScript (tanpa import/export):
@@ -28,20 +20,77 @@ function inspect(cx, cy) {
         nearVillage = v; });
     var parts = [];
     Object.keys(counts).forEach(function (k) { var kk = k; parts.push(SPECIES[kk].icon + ' ' + SPECIES[kk].name + ' × ' + counts[kk]); });
+    // detail individu terdekat (Bagian 19): nama, usia, sifat, bahasa, iman, penyakit
+    var detail = '';
+    var nearest = null, nbd = 1e9;
+    entities.forEach(function (e) {
+        if (Math.abs(e.x - cx) <= 2 && Math.abs(e.y - cy) <= 2) {
+            var d = dist2(e.x, e.y, cx, cy);
+            if (d < nbd) {
+                nbd = d;
+                nearest = e;
+            }
+        }
+    });
+    if (nearest !== null) {
+        var ne = nearest;
+        var nv = ne.village >= 0 ? villageById(ne.village) : null;
+        var lang = nv && nv.languageId >= 0 ? languageById(nv.languageId) : null;
+        var rel = nv && nv.religionId >= 0 ? religionById(nv.religionId) : null;
+        detail = '<br>👤 <b>' + (ne.name || SPECIES[ne.sp].name) + '</b> (' + SPECIES[ne.sp].icon + ' ' + SPECIES[ne.sp].name + ', ' + (ne.sex === 1 ? 'jantan' : 'betina') + ')' +
+            '<br>&nbsp;&nbsp;Usia ' + Math.floor(ne.age) + ' th (' + ageStage(ne) + ') · HP ' + Math.ceil(ne.hp) + '/' + ne.maxHp + ' · lapar ' + Math.round(ne.hunger) +
+            (ne.traits.length ? '<br>&nbsp;&nbsp;Sifat: ' + ne.traits.map(function (tr) { return TRAIT_NAME[tr]; }).join(', ') : '') +
+            (ne.job !== 'takada' ? '<br>&nbsp;&nbsp;Pekerjaan: ' + ne.job : '') +
+            (lang ? '<br>&nbsp;&nbsp;Bahasa: ' + lang.name : '') +
+            (rel ? '<br>&nbsp;&nbsp;Iman: ' + rel.symbol + ' ' + rel.name : '') +
+            (ne.sickId > 0 ? '<br>&nbsp;&nbsp;<b style="color:#e0483e">🦠 Sakit: ' + DISEASES[ne.sickId].name + '</b>' : '') +
+            (ne.preg > 0 ? '<br>&nbsp;&nbsp;🤰 Sedang hamil' : '');
+    }
+    var nvInfo = '';
+    if (nearVillage !== null) {
+        var nvv = nearVillage;
+        var kk2 = nvv.kingdomId >= 0 ? kingdomById(nvv.kingdomId) : null;
+        nvInfo = '🏘️ Wilayah <b>' + nvv.name + '</b> (' + TIER_NAME[nvv.tier] + ' ' + SPECIES[nvv.sp].name + ', populasi ' + villagePop(nvv) + ', berdiri tahun ' + nvv.foundedYear + ')' +
+            '<br>&nbsp;&nbsp;Stok: 🍞 ' + Math.floor(nvv.stock.food) + ' · 🪵 ' + Math.floor(nvv.stock.wood) + ' · 🪨 ' + Math.floor(nvv.stock.stone) + ' · ⛏️ besi ' + Math.floor(nvv.stock.iron) + ' · emas ' + Math.floor(nvv.stock.gold) +
+            (kk2 ? '<br>&nbsp;&nbsp;Kerajaan: <b>' + kk2.name + '</b> · loyalitas ' + Math.round(nvv.loyalty) : '');
+    }
     inspectBox.innerHTML =
         '📍 Koordinat <b>' + cx + ', ' + cy + '</b><br>' +
-            '🌍 Tanah: <b>' + TILE_NAME[t] + '</b>' + (fireT[idx(cx, cy)] > 0 ? ' — <b style="color:#e0483e">SEDANG TERBAKAR!</b>' : '') + '<br>' +
-            '🐾 Makhluk di sekitar: ' + (total ? '<b>' + total + '</b> (' + parts.join(', ') + ')' : '<b>kosong</b>') + '<br>' +
-            (nearVillage !== null ? '🏘️ Wilayah desa <b>' + nearVillage.name + '</b> (' + SPECIES[nearVillage.sp].name + ', populasi ' + villagePop(nearVillage) + ', berdiri tahun ' + nearVillage.foundedYear + ')' : '🏳️ Bukan wilayah desa mana pun.');
+            '🌍 Tanah: <b>' + TILE_NAME[t] + '</b>' + (fireT[idx(cx, cy)] > 0 ? ' — <b style="color:#e0483e">SEDANG TERBAKAR!</b>' : '') + (floodLayer[idx(cx, cy)] > 0 ? ' — <b style="color:#57b7e8">TERGENANG BANJIR</b>' : '') + '<br>' +
+            '🐾 Makhluk di sekitar: ' + (total ? '<b>' + total + '</b> (' + parts.join(', ') + ')' : '<b>kosong</b>') + detail + '<br>' +
+            (nearVillage !== null ? nvInfo : '🏳️ Bukan wilayah desa mana pun.');
 }
 const logList = document.getElementById('logList');
-function addLog(html) {
-    var li = document.createElement('li');
-    li.innerHTML = '<b>Tahun ' + Math.floor(yearFloat) + '</b> — ' + html;
-    logList.insertBefore(li, logList.firstChild);
-    while (logList.children.length > 9 && logList.lastChild)
-        logList.removeChild(logList.lastChild);
+/* Kronik (Bagian 19): simpan 200 entri berkategori, tampilkan dengan filter. */
+const logEntries = [];
+let logFilter = 'all';
+function addLog(html, cat) {
+    logEntries.unshift({ year: Math.floor(yearFloat), html: html, cat: cat || 'umum' });
+    if (logEntries.length > 200)
+        logEntries.pop();
+    renderLog();
 }
+function renderLog() {
+    while (logList.firstChild)
+        logList.removeChild(logList.firstChild);
+    var shown = 0;
+    for (var i = 0; i < logEntries.length && shown < 12; i++) {
+        var e = logEntries[i];
+        if (logFilter !== 'all' && e.cat !== logFilter)
+            continue;
+        var li = document.createElement('li');
+        li.innerHTML = '<b>Tahun ' + e.year + '</b> — ' + e.html;
+        logList.appendChild(li);
+        shown++;
+    }
+}
+document.querySelectorAll('[data-logcat]').forEach(function (b) {
+    b.addEventListener('click', function () {
+        logFilter = b.dataset.logcat || 'all';
+        document.querySelectorAll('[data-logcat]').forEach(function (x) { x.classList.toggle('active', x === b); });
+        renderLog();
+    });
+});
 let audioCtx = null;
 function beep(freq, dur, type) {
     try {
@@ -405,9 +454,67 @@ document.getElementById('btnRegen').addEventListener('click', function () {
 document.getElementById('btnWipe').addEventListener('click', function () {
     entities.length = 0;
     villages.length = 0;
+    villageMap.clear();
+    markSpatialDirty();
+    markVillagePopDirty();
     addLog('☠️ Semua makhluk <b>dimusnahkan</b> oleh tangan dewa. Dunia kembali sunyi.');
 });
+// FASE 0: dunia dari seed — seed yang sama selalu menghasilkan dunia yang sama.
+const seedInput = document.getElementById('seedInput');
+const btnSeedWorld = document.getElementById('btnSeedWorld');
+if (seedInput && btnSeedWorld) {
+    btnSeedWorld.addEventListener('click', function () {
+        var v = parseInt(seedInput.value, 10);
+        if (isNaN(v)) {
+            addLog('⚠️ Seed harus berupa angka.');
+            return;
+        }
+        generateWorld(lastPreset, v);
+        seedCivilization();
+        resetZoom();
+        updateStats();
+        addLog('🌱 Dunia dibuat ulang dari <b>seed ' + v + '</b> — seed yang sama, dunia yang sama.');
+    });
+}
 document.getElementById('btnCiv').addEventListener('click', function () { seedCivilization(true); });
+// Simpan/muat (Fase 7): ekspor file, impor file, slot cepat di memori
+const btnSaveFile = document.getElementById('btnSaveFile');
+if (btnSaveFile)
+    btnSaveFile.addEventListener('click', function () { downloadSave(); updateStats(); });
+const importFile = document.getElementById('importFile');
+if (importFile)
+    importFile.addEventListener('change', function () {
+        var f = importFile.files && importFile.files[0];
+        if (!f)
+            return;
+        var reader = new FileReader();
+        reader.onload = function () {
+            if (applySave(String(reader.result || ''))) {
+                resetZoom();
+                updateStats();
+            }
+            importFile.value = '';
+        };
+        reader.readAsText(f);
+    });
+const btnQuickSave = document.getElementById('btnQuickSave');
+if (btnQuickSave)
+    btnQuickSave.addEventListener('click', function () {
+        quickSave = serializeWorld();
+        addLog('💾 <b>Simpan cepat</b> tersimpan di sesi ini (tahun ' + Math.floor(yearFloat) + ').', 'umum');
+    });
+const btnQuickLoad = document.getElementById('btnQuickLoad');
+if (btnQuickLoad)
+    btnQuickLoad.addEventListener('click', function () {
+        if (!quickSave) {
+            addLog('⚠️ Belum ada simpan cepat di sesi ini.', 'umum');
+            return;
+        }
+        if (applySave(quickSave)) {
+            resetZoom();
+            updateStats();
+        }
+    });
 document.getElementById('btnShot').addEventListener('click', function () {
     var a = document.createElement('a');
     a.download = 'worldbox-mini-tahun-' + Math.floor(yearFloat) + '.png';
@@ -479,10 +586,10 @@ function seedCivilization(announce) {
     place('dwarf', 12, [MOUNT, GRASS, SAND]);
     var s1 = findLandNear(irand(10, TW - 11), irand(10, TH - 11), [GRASS]);
     if (s1)
-        spawnCluster('domba', s1.x, s1.y, 16);
+        spawnCluster('domba', s1.x, s1.y, 24);
     var s2 = findLandNear(irand(10, TW - 11), irand(10, TH - 11), [GRASS, FOREST]);
     if (s2)
-        spawnCluster('serigala', s2.x, s2.y, 5);
+        spawnCluster('serigala', s2.x, s2.y, 7);
     if (announce)
         addLog('🏛️ Dewa menurunkan <b>peradaban awal</b>: manusia, elf, orc, dan dwarf menyebar ke dunia!');
 }

@@ -16,19 +16,68 @@ function inspect(cx: number, cy: number): void {
   villages.forEach(function(v){ if(dist2(v.x,v.y,cx,cy)<120) nearVillage = v; });
   var parts: string[] = [];
   Object.keys(counts).forEach(function(k){ var kk = k as SpeciesId; parts.push(SPECIES[kk].icon + ' ' + SPECIES[kk].name + ' × ' + counts[kk]); });
+  // detail individu terdekat (Bagian 19): nama, usia, sifat, bahasa, iman, penyakit
+  var detail = '';
+  var nearest: Entity | null = null, nbd = 1e9;
+  entities.forEach(function(e){
+    if(Math.abs(e.x-cx)<=2 && Math.abs(e.y-cy)<=2){ var d = dist2(e.x,e.y,cx,cy); if(d<nbd){ nbd=d; nearest=e; } }
+  });
+  if(nearest !== null){
+    var ne: Entity = nearest;
+    var nv = ne.village>=0 ? villageById(ne.village) : null;
+    var lang = nv && nv.languageId>=0 ? languageById(nv.languageId) : null;
+    var rel = nv && nv.religionId>=0 ? religionById(nv.religionId) : null;
+    detail = '<br>👤 <b>' + (ne.name || SPECIES[ne.sp].name) + '</b> (' + SPECIES[ne.sp].icon + ' ' + SPECIES[ne.sp].name + ', ' + (ne.sex===1?'jantan':'betina') + ')' +
+      '<br>&nbsp;&nbsp;Usia ' + Math.floor(ne.age) + ' th (' + ageStage(ne) + ') · HP ' + Math.ceil(ne.hp) + '/' + ne.maxHp + ' · lapar ' + Math.round(ne.hunger) +
+      (ne.traits.length ? '<br>&nbsp;&nbsp;Sifat: ' + ne.traits.map(function(tr){ return TRAIT_NAME[tr]; }).join(', ') : '') +
+      (ne.job !== 'takada' ? '<br>&nbsp;&nbsp;Pekerjaan: ' + ne.job : '') +
+      (lang ? '<br>&nbsp;&nbsp;Bahasa: ' + lang.name : '') +
+      (rel ? '<br>&nbsp;&nbsp;Iman: ' + rel.symbol + ' ' + rel.name : '') +
+      (ne.sickId > 0 ? '<br>&nbsp;&nbsp;<b style="color:#e0483e">🦠 Sakit: ' + DISEASES[ne.sickId].name + '</b>' : '') +
+      (ne.preg > 0 ? '<br>&nbsp;&nbsp;🤰 Sedang hamil' : '');
+  }
+  var nvInfo = '';
+  if(nearVillage !== null){
+    var nvv: Village = nearVillage as Village;
+    var kk2 = nvv.kingdomId>=0 ? kingdomById(nvv.kingdomId) : null;
+    nvInfo = '🏘️ Wilayah <b>' + nvv.name + '</b> (' + TIER_NAME[nvv.tier] + ' ' + SPECIES[nvv.sp].name + ', populasi ' + villagePop(nvv) + ', berdiri tahun ' + nvv.foundedYear + ')' +
+      '<br>&nbsp;&nbsp;Stok: 🍞 ' + Math.floor(nvv.stock.food) + ' · 🪵 ' + Math.floor(nvv.stock.wood) + ' · 🪨 ' + Math.floor(nvv.stock.stone) + ' · ⛏️ besi ' + Math.floor(nvv.stock.iron) + ' · emas ' + Math.floor(nvv.stock.gold) +
+      (kk2 ? '<br>&nbsp;&nbsp;Kerajaan: <b>' + kk2.name + '</b> · loyalitas ' + Math.round(nvv.loyalty) : '');
+  }
   inspectBox.innerHTML =
     '📍 Koordinat <b>' + cx + ', ' + cy + '</b><br>' +
-    '🌍 Tanah: <b>' + TILE_NAME[t] + '</b>' + (fireT[idx(cx,cy)]>0 ? ' — <b style="color:#e0483e">SEDANG TERBAKAR!</b>' : '') + '<br>' +
-    '🐾 Makhluk di sekitar: ' + (total ? '<b>' + total + '</b> (' + parts.join(', ') + ')' : '<b>kosong</b>') + '<br>' +
-    (nearVillage !== null ? '🏘️ Wilayah desa <b>' + (nearVillage as Village).name + '</b> (' + SPECIES[(nearVillage as Village).sp].name + ', populasi ' + villagePop(nearVillage as Village) + ', berdiri tahun ' + (nearVillage as Village).foundedYear + ')' : '🏳️ Bukan wilayah desa mana pun.');
+    '🌍 Tanah: <b>' + TILE_NAME[t] + '</b>' + (fireT[idx(cx,cy)]>0 ? ' — <b style="color:#e0483e">SEDANG TERBAKAR!</b>' : '') + (floodLayer[idx(cx,cy)]>0 ? ' — <b style="color:#57b7e8">TERGENANG BANJIR</b>' : '') + '<br>' +
+    '🐾 Makhluk di sekitar: ' + (total ? '<b>' + total + '</b> (' + parts.join(', ') + ')' : '<b>kosong</b>') + detail + '<br>' +
+    (nearVillage !== null ? nvInfo : '🏳️ Bukan wilayah desa mana pun.');
 }
 const logList = document.getElementById('logList') as HTMLElement;
-function addLog(html: string): void {
-  var li = document.createElement('li');
-  li.innerHTML = '<b>Tahun ' + Math.floor(yearFloat) + '</b> — ' + html;
-  logList.insertBefore(li, logList.firstChild);
-  while(logList.children.length > 9 && logList.lastChild) logList.removeChild(logList.lastChild);
+/* Kronik (Bagian 19): simpan 200 entri berkategori, tampilkan dengan filter. */
+const logEntries: LogEntry[] = [];
+let logFilter: string = 'all';
+function addLog(html: string, cat?: string): void {
+  logEntries.unshift({ year: Math.floor(yearFloat), html: html, cat: cat || 'umum' });
+  if (logEntries.length > 200) logEntries.pop();
+  renderLog();
 }
+function renderLog(): void {
+  while (logList.firstChild) logList.removeChild(logList.firstChild);
+  var shown = 0;
+  for (var i = 0; i < logEntries.length && shown < 12; i++) {
+    var e = logEntries[i];
+    if (logFilter !== 'all' && e.cat !== logFilter) continue;
+    var li = document.createElement('li');
+    li.innerHTML = '<b>Tahun ' + e.year + '</b> — ' + e.html;
+    logList.appendChild(li);
+    shown++;
+  }
+}
+document.querySelectorAll<HTMLElement>('[data-logcat]').forEach(function(b){
+  b.addEventListener('click', function(){
+    logFilter = b.dataset.logcat || 'all';
+    document.querySelectorAll<HTMLElement>('[data-logcat]').forEach(function(x){ x.classList.toggle('active', x === b); });
+    renderLog();
+  });
+});
 
 let audioCtx: AudioContext | null = null;
 function beep(freq: number, dur: number, type?: OscillatorType): void {
@@ -60,8 +109,8 @@ const statZoom = document.getElementById('statZoom') as HTMLElement;
 // Pakai Fullscreen API kalau browser mengizinkan; kalau ditolak (mis. iframe tanpa izin),
 // jatuh ke mode CSS: peta dipasang fixed menutupi seluruh jendela. Canvas di-resize
 // mengikuti layar supaya peta benar-benar mengisi layar tanpa distorsi (kamera memotong dunia).
-const btnFullscreen = document.getElementById('btnFullscreen') as HTMLButtonElement | null;
-const btnFullscreen2 = document.getElementById('btnFullscreen2') as HTMLButtonElement | null;
+const btnFullscreen = document.getElementById('btnFullscreen') as HTMLElement | null;
+const btnFullscreen2 = document.getElementById('btnFullscreen2') as HTMLElement | null;
 let fsFallback: boolean = false;
 function isFullscreenActive(): boolean {
   return !!document.fullscreenElement || fsFallback;
@@ -103,17 +152,17 @@ function exitFallbackFullscreen(): void {
 function toggleFullscreen(): void {
   if(isFullscreenActive()){
     if(document.fullscreenElement){
-      var xp = document.exitFullscreen();
+      var xp: any = document.exitFullscreen();
       if(xp && xp.catch) xp.catch(function(){});
     } else exitFallbackFullscreen();
     return;
   }
-  var req = (stageBox as any).requestFullscreen || (stageBox as any).webkitRequestFullscreen;
+  var req: any = (stageBox as any).requestFullscreen || (stageBox as any).webkitRequestFullscreen;
   if(req){
     try{
-      var p = req.call(stageBox, { navigationUI: 'hide' });
+      var p: any = req.call(stageBox, { navigationUI: 'hide' });
       if(p && p.catch) p.catch(function(){ enterFallbackFullscreen(); });
-    } catch(err){ enterFallbackFullscreen(); }
+    }catch(err){ enterFallbackFullscreen(); }
   } else enterFallbackFullscreen();
 }
 function clientToCanvasPx(cx: number, cy: number): Point {
@@ -337,10 +386,49 @@ document.querySelectorAll<HTMLElement>('[data-gen]').forEach(function(b){
   resetZoom();
 });
 (document.getElementById('btnWipe') as HTMLElement).addEventListener('click', function(){
-  entities.length = 0; villages.length = 0;
+  entities.length = 0; villages.length = 0; villageMap.clear();
+  markSpatialDirty(); markVillagePopDirty();
   addLog('☠️ Semua makhluk <b>dimusnahkan</b> oleh tangan dewa. Dunia kembali sunyi.');
 });
+// FASE 0: dunia dari seed — seed yang sama selalu menghasilkan dunia yang sama.
+const seedInput = document.getElementById('seedInput') as HTMLInputElement | null;
+const btnSeedWorld = document.getElementById('btnSeedWorld') as HTMLElement | null;
+if(seedInput && btnSeedWorld){
+  btnSeedWorld.addEventListener('click', function(){
+    var v = parseInt(seedInput.value, 10);
+    if(isNaN(v)){ addLog('⚠️ Seed harus berupa angka.'); return; }
+    generateWorld(lastPreset, v);
+    seedCivilization();
+    resetZoom();
+    updateStats();
+    addLog('🌱 Dunia dibuat ulang dari <b>seed ' + v + '</b> — seed yang sama, dunia yang sama.');
+  });
+}
 (document.getElementById('btnCiv') as HTMLElement).addEventListener('click', function(){ seedCivilization(true); });
+// Simpan/muat (Fase 7): ekspor file, impor file, slot cepat di memori
+const btnSaveFile = document.getElementById('btnSaveFile') as HTMLElement | null;
+if(btnSaveFile) btnSaveFile.addEventListener('click', function(){ downloadSave(); updateStats(); });
+const importFile = document.getElementById('importFile') as HTMLInputElement | null;
+if(importFile) importFile.addEventListener('change', function(){
+  var f = importFile.files && importFile.files[0];
+  if(!f) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    if(applySave(String(reader.result || ''))){ resetZoom(); updateStats(); }
+    importFile.value = '';
+  };
+  reader.readAsText(f);
+});
+const btnQuickSave = document.getElementById('btnQuickSave') as HTMLElement | null;
+if(btnQuickSave) btnQuickSave.addEventListener('click', function(){
+  quickSave = serializeWorld();
+  addLog('💾 <b>Simpan cepat</b> tersimpan di sesi ini (tahun ' + Math.floor(yearFloat) + ').', 'umum');
+});
+const btnQuickLoad = document.getElementById('btnQuickLoad') as HTMLElement | null;
+if(btnQuickLoad) btnQuickLoad.addEventListener('click', function(){
+  if(!quickSave){ addLog('⚠️ Belum ada simpan cepat di sesi ini.', 'umum'); return; }
+  if(applySave(quickSave)){ resetZoom(); updateStats(); }
+});
 (document.getElementById('btnShot') as HTMLElement).addEventListener('click', function(){
   var a = document.createElement('a');
   a.download = 'worldbox-mini-tahun-' + Math.floor(yearFloat) + '.png';
@@ -380,8 +468,8 @@ function seedCivilization(announce?: boolean): void {
   place('orc', 12, [GRASS,SAND]);
   place('dwarf', 12, [MOUNT,GRASS,SAND]);
   var s1 = findLandNear(irand(10,TW-11), irand(10,TH-11), [GRASS]);
-  if(s1) spawnCluster('domba', s1.x, s1.y, 16);
+  if(s1) spawnCluster('domba', s1.x, s1.y, 24);
   var s2 = findLandNear(irand(10,TW-11), irand(10,TH-11), [GRASS,FOREST]);
-  if(s2) spawnCluster('serigala', s2.x, s2.y, 5);
+  if(s2) spawnCluster('serigala', s2.x, s2.y, 7);
   if(announce) addLog('🏛️ Dewa menurunkan <b>peradaban awal</b>: manusia, elf, orc, dan dwarf menyebar ke dunia!');
 }

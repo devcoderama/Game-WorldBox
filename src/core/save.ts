@@ -1,0 +1,190 @@
+// ============================================================
+//  WorldBox Mini — modul: src/core/save.ts  (FASE 7)
+//  Simpan/muat dunia (menutup masalah #6): ekspor & impor file
+//  JSON + slot simpan cepat di memori. Memuat versi skema, seed,
+//  state RNG, waktu, semua layer, entity, permukiman, kerajaan,
+//  bahasa, agama, budaya, mata uang, relasi, era, dan Hukum Dunia —
+//  sehingga simpan → muat → lanjut menghasilkan dunia yang identik.
+//  Catatan platform: autosave localStorage tidak dipakai di
+//  artifact ini (penyimpanan per-perangkat mudah terhapus); ekspor
+//  file adalah jalur simpan permanennya.
+//  File ini global script TypeScript (tanpa import/export).
+// ============================================================
+
+const SAVE_VERSION: number = 1;
+let quickSave: string = '';
+
+function serializeWorld(): string {
+  var data = {
+    version: SAVE_VERSION,
+    seed: seed,
+    rngState: rngGetState(),
+    yearFloat: yearFloat,
+    lastPreset: lastPreset,
+    tiles: Array.from(tiles),
+    shade: Array.from(shade),
+    fireT: Array.from(fireT),
+    road: Array.from(roadLayer),
+    snow: Array.from(snowLayer),
+    ash: Array.from(ashLayer),
+    farm: Array.from(farmLayer),
+    farmYear: Array.from(farmYear),
+    flood: Array.from(floodLayer),
+    oreType: Array.from(oreType),
+    oreAmt: Array.from(oreAmt),
+    entities: entities.map(function (e) {
+      return {
+        sp: e.sp, x: e.x, y: e.y, tx: e.tx, ty: e.ty, hp: e.hp, maxHp: e.maxHp,
+        age: e.age, maxAge: e.maxAge, hunger: e.hunger, think: e.think, atkCd: e.atkCd,
+        reproCd: e.reproCd, poison: e.poison, village: e.village, wob: e.wob, dead: e.dead,
+        preyIdx: e.preyRef ? entities.indexOf(e.preyRef) : -1,
+        sex: e.sex, preg: e.preg, traits: e.traits, name: e.name, clanId: e.clanId, job: e.job,
+        sickId: e.sickId, sickPhase: e.sickPhase, sickT: e.sickT, sickWillDie: e.sickWillDie, immuneT: e.immuneT,
+        grazeMult: e.grazeMult
+      };
+    }),
+    villages: villages,
+    kingdoms: kingdoms,
+    clans: clans,
+    relations: Array.from(relations.entries()),
+    currencies: currencies,
+    languages: languages,
+    religions: religions,
+    cultures: cultures,
+    counters: {
+      nextKingdomId: nextKingdomId, nextClanId: nextClanId, nextCurrencyId: nextCurrencyId,
+      nextLanguageId: nextLanguageId, nextReligionId: nextReligionId, nextCultureId: nextCultureId,
+      villageColorIdx: villageColorIdx
+    },
+    usedNames: Array.from(usedNames),
+    traded: Array.from(tradedThisYear),
+    colonizeCd: Array.from(colonizeCd.entries()),
+    activeEvents: activeEvents,
+    era: { now: eraNow, left: eraYearsLeft, locked: eraLocked },
+    misc: { droughtUntil: droughtUntil, stormMonthsLeft: stormMonthsLeft, bigCooldownUntil: bigCooldownUntil, weatherNow: weatherNow,
+            fireTimer: fireTimer, villageTimer: villageTimer, lastMonthIdx: lastMonthIdx, lastYearIdx: lastYearIdx,
+            // cache dewasa per permukiman ikut disimpan: isinya snapshot tick
+            // bulanan terakhir; kalau sesudah muat dibangun ulang segar,
+            // keputusan berbasis daftar dewasa bisa menyimpang dari run lurus
+            adultsCache: adultsCache ? Array.from(adultsCache.entries()).map(function (en) { return [en[0], en[1].map(function (x) { return entities.indexOf(x); })] as [number, number[]]; }) : null },
+    laws: WORLD_LAWS,
+    popHistory: popHistory
+  };
+  return JSON.stringify(data);
+}
+
+/** Escape semua string dalam data simpanan impor. Nama & teks dari file JSON
+ *  mengalir ke innerHTML panel/kronik/inspeksi — tanpa escape, file simpanan
+ *  bajakan yang dibagikan antar pemain bisa menyuntikkan markup/script ke
+ *  peramban siapa pun yang mengimpornya (XSS). Nama sah bawaan game tidak
+ *  mengandung karakter <>&"' sehingga escape ini no-op untuk file normal. */
+function sanitizeSaveStrings(v: any, depth: number): any {
+  if (depth > 14) return v;
+  if (typeof v === 'string') {
+    return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  if (Array.isArray(v)) { for (var i = 0; i < v.length; i++) v[i] = sanitizeSaveStrings(v[i], depth + 1); return v; }
+  if (v && typeof v === 'object') {
+    var ks = Object.keys(v);
+    for (var j = 0; j < ks.length; j++) v[ks[j]] = sanitizeSaveStrings(v[ks[j]], depth + 1);
+    return v;
+  }
+  return v;
+}
+
+function applySave(json: string): boolean {
+  var data: any;
+  try { data = JSON.parse(json); } catch (err) { addLog('⚠️ File simpanan <b>rusak</b> — bukan JSON yang valid. Muat dibatalkan.', 'umum'); return false; }
+  data = sanitizeSaveStrings(data, 0);
+  if (!data || data.version !== SAVE_VERSION || !Array.isArray(data.tiles) || data.tiles.length !== TW * TH || !Array.isArray(data.entities)) {
+    addLog('⚠️ File simpanan <b>tidak cocok</b> (versi skema / ukuran dunia berbeda). Muat dibatalkan.', 'umum');
+    return false;
+  }
+  seedRng(data.seed | 0);
+  rngSetState(data.rngState | 0);
+  yearFloat = data.yearFloat;
+  lastPreset = data.lastPreset || 'kepulauan';
+  tiles.set(data.tiles); shade.set(data.shade); fireT.set(data.fireT);
+  roadLayer.set(data.road); snowLayer.set(data.snow); ashLayer.set(data.ash);
+  farmLayer.set(data.farm); farmYear.set(data.farmYear); floodLayer.set(data.flood);
+  oreType.set(data.oreType); oreAmt.set(data.oreAmt);
+  entities.length = 0;
+  (data.entities as any[]).forEach(function (raw) {
+    var e = raw as Entity;
+    e.preyRef = null;
+    if (typeof e.grazeMult !== 'number') e.grazeMult = 1;
+    entities.push(e);
+  });
+  (data.entities as any[]).forEach(function (raw, i) {
+    if (raw.preyIdx >= 0 && raw.preyIdx < entities.length) entities[i].preyRef = entities[raw.preyIdx];
+  });
+  villages.length = 0;
+  villageMap.clear();
+  (data.villages as Village[]).forEach(function (v) { villages.push(v); villageMap.set(v.id, v); });
+  kingdoms.length = 0;
+  (data.kingdoms as Kingdom[]).forEach(function (k) { kingdoms.push(k); });
+  clans.length = 0;
+  (data.clans as Clan[]).forEach(function (c) { clans.push(c); });
+  relations.clear();
+  (data.relations as [string, Relation][]).forEach(function (pair) { relations.set(pair[0], pair[1]); });
+  currencies.length = 0;
+  (data.currencies as Currency[]).forEach(function (c) { currencies.push(c); });
+  languages.length = 0;
+  (data.languages as Language[]).forEach(function (l) { languages.push(l); });
+  religions.length = 0;
+  (data.religions as Religion[]).forEach(function (r) { religions.push(r); });
+  cultures.length = 0;
+  (data.cultures as Culture[]).forEach(function (c) { cultures.push(c); });
+  nextKingdomId = data.counters.nextKingdomId; nextClanId = data.counters.nextClanId;
+  nextCurrencyId = data.counters.nextCurrencyId; nextLanguageId = data.counters.nextLanguageId;
+  nextReligionId = data.counters.nextReligionId; nextCultureId = data.counters.nextCultureId;
+  villageColorIdx = data.counters.villageColorIdx;
+  usedNames.clear();
+  (data.usedNames as string[]).forEach(function (n) { usedNames.add(n); });
+  tradedThisYear.clear();
+  (data.traded as number[]).forEach(function (n) { tradedThisYear.add(n); });
+  colonizeCd.clear();
+  (data.colonizeCd as [number, number][]).forEach(function (pair) { colonizeCd.set(pair[0], pair[1]); });
+  activeEvents.length = 0;
+  (data.activeEvents as ActiveEvent[]).forEach(function (e) { activeEvents.push(e); });
+  eraNow = data.era.now; eraYearsLeft = data.era.left; eraLocked = data.era.locked;
+  droughtUntil = data.misc.droughtUntil; stormMonthsLeft = data.misc.stormMonthsLeft;
+  bigCooldownUntil = data.misc.bigCooldownUntil; weatherNow = data.misc.weatherNow;
+  // timer & penanda kalender ikut dipulihkan — kalau tidak, tick bulan/tahun
+  // ekstra saat muat akan menggeser urutan RNG dan dunia menyimpang
+  fireTimer = data.misc.fireTimer || 0; villageTimer = data.misc.villageTimer || 0;
+  lastMonthIdx = typeof data.misc.lastMonthIdx === 'number' ? data.misc.lastMonthIdx : -1;
+  lastYearIdx = typeof data.misc.lastYearIdx === 'number' ? data.misc.lastYearIdx : -1;
+  // set tile terbakar dibangun ulang dari layer api
+  burningTiles.clear();
+  for (var bi = 0; bi < fireT.length; bi++) if (fireT[bi] > 0) burningTiles.add(bi);
+  if (data.misc.adultsCache === null) {
+    adultsCache = null;
+  } else if (Array.isArray(data.misc.adultsCache)) {
+    var rebuilt = new Map<number, Entity[]>();
+    (data.misc.adultsCache as [number, number[]][]).forEach(function (en) {
+      var arr: Entity[] = [];
+      en[1].forEach(function (idx) { var e = entities[idx]; if (e) arr.push(e); });
+      rebuilt.set(en[0], arr);
+    });
+    adultsCache = rebuilt;
+  }
+  Object.assign(WORLD_LAWS, data.laws);
+  popHistory.length = 0;
+  (data.popHistory as PopRecord[]).forEach(function (p) { popHistory.push(p); });
+  markSpatialDirty(); markVillagePopDirty();
+  redrawTiles();
+  addLog('💾 Dunia <b>dimuat</b> — tahun ' + Math.floor(yearFloat) + ', seed ' + seed + '.', 'umum');
+  return true;
+}
+
+function downloadSave(): void {
+  var blob = new Blob([serializeWorld()], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.download = 'worldbox-mini-seed-' + seed + '-tahun-' + Math.floor(yearFloat) + '.json';
+  a.href = url;
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  addLog('💾 Dunia diekspor ke file JSON (seed ' + seed + ', tahun ' + Math.floor(yearFloat) + ').', 'umum');
+}

@@ -1,12 +1,5 @@
 "use strict";
 // ============================================================
-//  WorldBox Mini — modul: js/ui/stats.js  (HASIL COMPILE — jangan edit langsung)
-//  Panel statistik: populasi per spesies, daftar desa, grafik populasi (sparkline).
-//  Edit file TypeScript-nya di src/ui/stats.ts lalu compile ulang:
-//  tsc -p tsconfig.json   (dari folder root project ini)
-//  Classic script: semua modul berbagi scope global, dimuat berurutan.
-// ============================================================
-// ============================================================
 //  WorldBox Mini — modul: src/ui/stats.ts
 //  Panel statistik: populasi per spesies, daftar desa, grafik populasi (sparkline).
 //  File ini global script TypeScript (tanpa import/export):
@@ -17,8 +10,14 @@ const speciesStats = document.getElementById('speciesStats');
 const villageList = document.getElementById('villageList');
 const villageEmpty = document.getElementById('villageEmpty');
 const popChart = document.getElementById('popChart');
+const statSeed = document.getElementById('statSeed');
 function updateStats() {
-    statYear.textContent = String(Math.floor(yearFloat));
+    if (statSeed)
+        statSeed.textContent = String(seed); // FASE 0: seed dunia tampil di UI
+    // HUD kalender (Bagian 5): tahun, bulan, musim, era
+    statYear.textContent = Math.floor(yearFloat) + ' · Bln ' + currentMonthOfYear() + ' · ' + SEASON_NAME[currentSeason()] + ' · Era ' + ERA_NAME[eraNow];
+    if (typeof renderPanels === 'function')
+        renderPanels();
     statPop.textContent = String(entities.length);
     statVillage.textContent = String(villages.length);
     var counts = {};

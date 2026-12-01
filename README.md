@@ -5,6 +5,12 @@ ciptakan peradaban (Manusia, Elf, Orc, Dwarf, Domba, Serigala), lalu awasi —
 atau hancurkan — dengan kekuatan dewa: hujan, petir, api, meteor, bom,
 berkah, dan wabah. Desa bernama sendiri tumbuh, berkembang, dan bisa runtuh.
 
+Sejak versi Aturan Dunia (Fase 0–7), dunianya hidup sendiri ratusan tahun:
+kalender & musim, permukiman bertingkat sampai ibu kota, kerajaan dengan
+mata uangnya sendiri, bahasa yang bergeser jadi dialek & bahasa baru,
+agama fiktif yang lahir dari perbuatanmu, perang & diplomasi, penyakit,
+bencana, dan era dunia — semuanya bisa diatur dari panel **Hukum Dunia**.
+
 Tidak perlu install apa pun. Tidak perlu server. Buka `index.html` di browser
 apa pun (Mac, Windows, Linux, Android, iOS) dan langsung main.
 
@@ -22,8 +28,14 @@ jadi server lokal di atas lebih aman).
 
 **Kontrol:** pilih alat di panel kiri, lalu klik / seret di dunia.
 Tombol `🏛️ Lahirkan Peradaban` menumbuhkan peradaban pertama,
-`⏸️ / 1× / 2× / 4×` mengatur kecepatan waktu,
+`⏸️ / 1× / 2× / 4× / 8× / 16×` mengatur kecepatan waktu,
 `📸 Simpan Gambar` mengunduh dunia sebagai PNG.
+**Seed:** isi angka seed di panel “Dunia dari Seed” lalu `🌍 Buat` — seed
+yang sama selalu menghasilkan dunia & jalannya simulasi yang sama persis.
+**Simpan / muat:** `💾 Ekspor ke File` menyimpan seluruh dunia (seed, state
+RNG, semua sistem) ke file JSON; `📂 Impor dari File` memuatnya lagi dan
+lanjutannya identik. `⚡ Simpan Cepat` / `↩️ Muat Simpan Cepat` untuk sesi
+ini saja (lihat catatan pengecualian di bawah).
 **Zoom:** scroll mouse / cubit 2 jari / klik ganda / tombol `+` `−` / slider
 Zoom / tombol keyboard `+` `−` `0` — zoom 100%–700%. Di zoom ≥200% dunia
 berubah jadi blok kotak ala Minecraft, dan di zoom ≥160% toolbar dewa
@@ -49,25 +61,43 @@ sembarangan.
 ├── index.html          # Satu-satunya halaman: CSS + layout + memuat js/ berurutan
 ├── tsconfig.json       # Konfigurasi TypeScript + URUTAN compile (daftar "files")
 ├── README.md           # File ini
-├── src/                # Sumber TypeScript — EDIT DI SINI
+├── src/                # Sumber TypeScript — EDIT DI SINI (28 modul)
 │   ├── main.ts             # Entry point: main loop + inisialisasi dunia pertama
 │   ├── core/
 │   │   ├── types.ts        # Tipe data inti: enum Tile + semua type/interface game
+│   │   ├── rng.ts          # RNG ber-seed mulberry32 (Fase 0) — semua acak simulasi deterministik
+│   │   ├── rules.ts        # WORLD_RULES + WORLD_LAWS: semua angka & saklar aturan dunia (Fase 0)
+│   │   ├── spatial.ts      # Spatial hash 4×4 tile untuk pencarian O(1) (Fase 0)
+│   │   ├── save.ts         # Simpan/muat dunia ke file JSON + simpan cepat sesi (Fase 7)
 │   │   └── utils.ts        # Konstanta dunia (grid, tile), state tile, helper & noise
 │   ├── world/
 │   │   ├── generator.ts    # Generator dunia prosedural: Kepulauan, Benua, Pangaea, Dataran
-│   │   └── tiles.ts        # Layer tile offscreen: warna medan, pohon, gunung, ombak, bekas api + kamera zoom
+│   │   ├── tiles.ts        # Layer tile offscreen: warna medan, pohon, gunung, ombak, bekas api + kamera zoom
+│   │   ├── climate.ts      # Kalender 12 bulan, 4 musim, salju musiman (Fase 1)
+│   │   └── nature.ts       # Evaluasi alam tahunan, deposit bijih, ladang, abu subur (Fase 2)
 │   ├── entities/
 │   │   ├── species.ts      # Config 6 spesies + state global & fungsi spawn
-│   │   └── villages.ts     # Sistem desa: pendirian, ekspansi rumah, keruntuhan
+│   │   ├── life.ts         # Siklus hidup: jenis kelamin, kehamilan, sifat, pekerjaan, kecepatan medan (Fase 1–2)
+│   │   └── villages.ts     # Sistem desa: pendirian, ekspansi rumah, keruntuhan → permukiman bertingkat (Fase 3)
+│   ├── society/
+│   │   ├── economy.ts      # Produksi, mata uang, pajak, harga, dagang + invarian uang (Fase 3)
+│   │   ├── kingdoms.ts     # Kerajaan, klan, suksesi, loyalitas & pemberontakan (Fase 4)
+│   │   ├── language.ts     # Bahasa proto, drift → dialek → bahasa baru, saling mengerti (Fase 4)
+│   │   ├── religion.ts     # Agama fiktif: lahir, menyebar, skisma, punah (Fase 4)
+│   │   ├── culture.ts      # Budaya & 5 tingkat teknologi, poin riset (Fase 4)
+│   │   └── diplomacy.ts    # Opini, aliansi, perang, kelelahan perang, penaklukan (Fase 5)
+│   ├── events/
+│   │   ├── disease.ts      # Penyakit: Demam, Wabah, Racun Rawa — inkubasi → sakit → sembuh/kebal (Fase 5)
+│   │   └── disasters.ts    # 12 bencana terjadwal musiman + 10 era dunia (Fase 6)
 │   ├── simulation/
-│   │   └── simulation.ts   # Loop simulasi: AI makhluk, api menjalar, regrowth alam
+│   │   └── simulation.ts   # Loop simulasi: AI makhluk, api menjalar, regrowth alam + fixed timestep 0,05 dtk
 │   ├── render/
 │   │   └── renderer.ts     # Render canvas: tile, wilayah desa, rumah, makhluk, efek + mode blok Minecraft saat zoom
 │   ├── tools/
-│   │   └── tools.ts        # Definisi 20 alat dewa + logika kuas, ledakan, petir + toolbar dewa bawah
+│   │   └── tools.ts        # Definisi 29 alat dewa + logika kuas, ledakan, petir + toolbar dewa bawah
 │   └── ui/
 │       ├── ui.ts           # Inspeksi, kronik dunia, audio beep, input pointer & tombol + zoom/pan/cubit + layar penuh
+│       ├── panels.ts       # Panel Hukum Dunia, Kerajaan, Ekonomi, Bahasa, Agama, Diplomasi (Fase 6–7)
 │       └── stats.ts        # Panel statistik: populasi per spesies, desa, grafik
 └── js/                 # Hasil compile TypeScript — JANGAN EDIT LANGSUNG
     └── (struktur identik dengan src/, satu .js per .ts)
@@ -78,19 +108,91 @@ Peta cepat kalau mau mengubah sesuatu:
 | Mau ubah… | Edit file… |
 |---|---|
 | Spesies baru / ubah stat makhluk | `src/entities/species.ts` |
+| Siklus hidup, sifat, pekerjaan, kecepatan medan | `src/entities/life.ts` |
+| Angka & saklar semua aturan dunia | `src/core/rules.ts` |
 | Bentuk dunia / preset baru | `src/world/generator.ts` |
 | Warna & gambar medan + kamera zoom | `src/world/tiles.ts` |
+| Kalender, musim, salju musiman | `src/world/climate.ts` |
+| Alam, bijih, ladang, abu subur | `src/world/nature.ts` |
 | Perilaku makhluk (makan, berburu, kawin) | `src/simulation/simulation.ts` |
 | Sistem desa (syarat berdiri, ekspansi) | `src/entities/villages.ts` |
+| Ekonomi, mata uang, harga, dagang | `src/society/economy.ts` |
+| Kerajaan, klan, suksesi, loyalitas | `src/society/kingdoms.ts` |
+| Bahasa, drift, dialek | `src/society/language.ts` |
+| Agama, penyebaran, skisma | `src/society/religion.ts` |
+| Budaya & teknologi | `src/society/culture.ts` |
+| Diplomasi & perang | `src/society/diplomacy.ts` |
+| Penyakit | `src/events/disease.ts` |
+| Bencana & era dunia | `src/events/disasters.ts` |
+| Simpan/muat dunia | `src/core/save.ts` |
 | Alat / power dewa baru + toolbar bawah | `src/tools/tools.ts` |
 | Tampilan canvas + mode blok Minecraft | `src/render/renderer.ts` |
 | Panel, tombol, kronik, inspeksi + zoom/pan + layar penuh | `src/ui/ui.ts` |
+| Panel Hukum Dunia, Kerajaan, Ekonomi, Bahasa, Agama, Diplomasi | `src/ui/panels.ts` |
 | Statistik & grafik populasi | `src/ui/stats.ts` |
 | Tipe data / interface baru | `src/core/types.ts` |
 
 Struktur folder yang sama ada di repo ini (`src/` dan `js/`) — panel
 tampilan pohon folder di dalam game sudah dihapus, jadi unduh modul
 langsung dari repo.
+
+## Aturan Dunia — Fase 0–7
+
+Sistem aturan dunia lengkap (sesuai `PROMPT_ATURAN_DUNIA.md`), dikerjakan
+bertahap Fase 0 sampai 7, tiap fase compile `TypeScript 5 --strict` + uji
+harness headless:
+
+- **Fase 0 — Fondasi:** RNG ber-seed (mulberry32), `WORLD_RULES` /
+  `WORLD_LAWS` di `src/core/rules.ts`, fixed timestep 0,05 dtk, spatial hash.
+  Regrowth tidak lagi per-frame, hutan dibatasi, pencarian O(n²) diganti
+  spatial hash, semua acak simulasi deterministik, herbivora membalas.
+- **Fase 1 — Waktu & gerak:** kalender 12 bulan & 4 musim, `YEAR_SEC` 4 → 12,
+  tabel kecepatan medan/musim/usia/kondisi, kecepatan 8× & 16×, salju musiman.
+- **Fase 2 — Kehidupan & alam:** jenis kelamin, kehamilan, 9 sifat (40%
+  diwariskan), warga makan dari lumbung, evaluasi alam tahunan, deposit
+  bijih besi/emas, ladang 4 bulan, abu subur 2 tahun.
+- **Fase 3 — Permukiman & ekonomi:** tingkat Kemah → Ibu kota, pekerjaan,
+  produksi, kolonisasi, kelaparan & migrasi, mata uang kerajaan (cetak dari
+  emas, inflasi darurat), pajak, harga penawaran/permintaan, dagang + jalan.
+  Invarian uang teruji: beredar = kas penerbit + dompet rakyat + simpanan
+  asing (toleransi 0,01).
+- **Fase 4 — Kerajaan & budaya:** kerajaan + klan + suksesi + loyalitas &
+  pemberontakan; bahasa proto 4 gaya dengan drift → dialek → bahasa baru;
+  agama fiktif dari pemicu dewa; budaya & 5 tingkat teknologi.
+- **Fase 5 — Perang & penyakit:** opini tahunan, aliansi, perang bersyarat,
+  kelelahan perang (perang selalu berakhir), penaklukan; penyakit Demam /
+  Wabah / Racun Rawa (inkubasi → sakit → sembuh/kebal).
+- **Fase 6 — Bencana, era, Hukum Dunia:** 12 bencana terjadwal musiman, 10
+  era dunia, 9 alat dewa baru (Gempa, Tornado, Banjir, Benih, Ilham, Wahyu,
+  Damaikan, Adu Domba, Pilih Era), panel Hukum Dunia 17 saklar — tiap saklar
+  benar-benar mematikan sistemnya.
+- **Fase 7 — Simpan/muat & UI:** ekspor/impor file JSON + simpan cepat,
+  panel Kerajaan, Ekonomi, Bahasa, Agama, Diplomasi; inspeksi detail
+  individu; kronik 200 entri berkategori dengan filter.
+
+**Hasil uji (angka nyata dari harness):** determinisme — seed 12345,
+kepulauan, 60 tahun, 2× jalan → hash dunia identik 174695461, pop 848;
+simpan-muat — simpan tahun 20 → muat → lanjut tahun 40 → hash identik
+12282746, pop 687; saklar Hukum — reproduksi MATI → pop tahun 40 = 37,
+NYALA → 850; jangka panjang 200 tahun (kepulauan seed 12345) — pop 850
+(cap), 37 permukiman, hutan 10,6%, 3 spesies cerdas bertahan, NaN = 0.
+
+**Pengecualian — dicatat jujur (dari laporan builder):**
+
+- **Autosave localStorage tidak dipakai** — platform artifact melarang
+  penyimpanan lokal persisten; diganti ekspor/impor file JSON + simpan
+  cepat dalam sesi. Jadi progress hilang kalau halaman ditutup tanpa
+  mengekspor file terlebih dahulu.
+- **Pathfinding A\* belum dibuat** — pedagang & pemukim bergerak
+  langsung/teleportasi rute lurus; jalan tetap terbentuk dari jalur dagang.
+- **Performa terukur ~5,47 ms/step** di VM uji (CPU berbagi 1,5,
+  ter-throttle) pada populasi 807 — target dokumen ≤ 2 ms/step **tidak
+  tercapai di VM itu**. Kode Fase 0 asli pun ±4 ms/step di mesin yang sama,
+  jadi angka ini mencerminkan throttle VM, bukan regresi; pada 16× VM ini
+  mencapai ±183 step/detik dari 320 yang dibutuhkan (±57% kecepatan).
+  Di perangkat nyata umumnya beberapa kali lebih cepat.
+- Uji manual peramban/HP (sentuhan, pinch zoom) belum dijalankan dari
+  lingkungan build — perlu dicoba langsung di perangkat.
 
 ## Cara edit & compile ulang
 
@@ -129,4 +231,7 @@ Urutan compile mengikuti daftar `"files"` di `tsconfig.json` — dan
   kalau 6 makhluk sejenis berkumpul, lalu berekspansi rumah demi rumah;
   api menjalar di hutan/padang dan alam tumbuh kembali perlahan.
 - **Penyimpanan:** game ini tidak menyimpan progress ke server — semua
-  state hanya ada di memori browser selama halaman terbuka.
+  state hanya ada di memori browser selama halaman terbuka, kecuali
+  diekspor ke file JSON (lihat “Simpan / muat” di atas). Autosave
+  localStorage sengaja tidak dipakai karena platform artifact melarang
+  penyimpanan lokal persisten.

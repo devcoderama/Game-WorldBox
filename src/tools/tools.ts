@@ -26,7 +26,16 @@ const TOOLS: ToolDef[] = [
   { id:'bomb',    cat:'power', icon:'💣', name:'Bom',     desc:'<b>Bom</b> — ledakan raksasa yang meratakan tanah, gunung, dan peradaban.' },
   { id:'bless',   cat:'power', icon:'✨', name:'Berkah',  desc:'<b>Berkah</b> — sembuhkan, kenyangkan, dan suburkan tanah di area yang dipilih.' },
   { id:'plague',  cat:'power', icon:'☠️', name:'Wabah',   desc:'<b>Wabah</b> — sebarkan penyakit mematikan ke makhluk di area sasaran.' },
-  { id:'inspect', cat:'power', icon:'🔍', name:'Inspeksi',desc:'<b>Inspeksi</b> — klik titik mana pun untuk melihat jenis tanah, makhluk, dan desa di sana.' }
+  { id:'inspect', cat:'power', icon:'🔍', name:'Inspeksi',desc:'<b>Inspeksi</b> — klik titik mana pun untuk melihat jenis tanah, makhluk, dan desa di sana.' },
+  { id:'gempa',   cat:'power', icon:'🫨', name:'Gempa',   desc:'<b>Gempa</b> — guncang wilayah: rumah rubuh, makhluk terluka. (Fase 6)' },
+  { id:'tornado', cat:'power', icon:'🌪️', name:'Tornado', desc:'<b>Tornado</b> — lepaskan angin puting beliung yang bergerak merusak. (Fase 6)' },
+  { id:'banjir',  cat:'power', icon:'🌊', name:'Banjir',   desc:'<b>Banjir</b> — rendam dataran di area sasaran selama beberapa bulan. (Fase 6)' },
+  { id:'benih',   cat:'power', icon:'🌱', name:'Benih',    desc:'<b>Benih</b> — suburkan tanah: pasir jadi rumput, rumput jadi hutan, dan kehidupan kecil muncul. (Fase 6)' },
+  { id:'ilham',   cat:'power', icon:'💡', name:'Ilham',    desc:'<b>Ilham</b> — beri +100 poin riset ke budaya permukiman di area sasaran. (Fase 6)' },
+  { id:'wahyu',   cat:'power', icon:'📜', name:'Wahyu',    desc:'<b>Wahyu</b> — turunkan wahyu: picu lahirnya agama di permukiman terdekat. (Fase 6)' },
+  { id:'damaikan',cat:'power', icon:'🕊️', name:'Damaikan', desc:'<b>Damaikan</b> — akhiri perang kerajaan-kerajaan di area sasaran (gencatan senjata). (Fase 6)' },
+  { id:'adu',     cat:'power', icon:'😈', name:'Adu Domba',desc:'<b>Adu Domba</b> — hasut dua kerajaan terdekat: opini mereka anjlok dan bisa pecah perang. (Fase 6)' },
+  { id:'era',     cat:'power', icon:'🕰️', name:'Pilih Era',desc:'<b>Pilih Era</b> — klik untuk memajukan dunia ke era berikutnya sekarang juga. (Fase 6)' }
 ];
 let currentTool: ToolId = 'manusia';
 let brushR: number = 1;
@@ -74,9 +83,8 @@ function forBrush(cx: number, cy: number, fn: (x: number, y: number) => void): v
   }
 }
 function killRadius(cx: number, cy: number, r: number, dmg: number): void {
-  entities.forEach(function(e){
-    if(dist2(e.x,e.y,cx,cy) <= r*r) e.hp -= dmg;
-  });
+  // FASE 0: lewat spatial hash — hanya entity di sekitar titik ledakan/sambar.
+  forEachNear(cx, cy, r, function(e){ e.hp -= dmg; });
 }
 function explode(cx: number, cy: number, r: number, label: string): void {
   forBrush(cx, cy, function(){});
@@ -97,6 +105,7 @@ function explode(cx: number, cy: number, r: number, label: string): void {
   effects.push({kind:'boom', x:cx, y:cy, r:r, t:0, max:0.55});
   for(var i=0;i<26;i++) particles.push({x:cx+rand(-1,1), y:cy+rand(-1,1), vx:rand(-7,7), vy:rand(-9,-2), t:0, max:rand(0.4,0.9), color: i%3? '#ff9a3c':'#5a4632', size:rand(1.5,3.4)});
   shakeT = 1;
+  if(label==='Meteor') triggerReligion(cx, cy, 'Dewa Langit');
   beep(label==='Meteor'? 90:70, 0.25, 'sawtooth');
   addLog(label==='Meteor' ? '☄️ <b>Meteor</b> menghantam dunia dan meninggalkan kawah!' : '💣 <b>Bom</b> meledak dan meratakan segalanya di sekitarnya!');
 }
@@ -111,8 +120,9 @@ function strikeLightning(cx: number, cy: number): void {
   pts.push([cx*CELL+4, cy*CELL+4]);
   effects.push({kind:'bolt', pts:pts, t:0, max:0.28});
   killRadius(cx, cy, 1.6, 999);
+  triggerReligion(cx, cy, 'Dewa Langit'); // sambaran bisa melahirkan agama Dewa Langit
   var t = tileAt(cx,cy);
-  if(flammable(t)){ fireT[idx(cx,cy)] = rand(1.4,2.4); refreshTile(cx,cy); }
+  if(flammable(t)){ setFire(cx, cy, rand(1.4,2.4)); refreshTile(cx,cy); }
   if(t===FOREST){ tiles[idx(cx,cy)] = GRASS; refreshTile(cx,cy); }
   spawnParticles(cx, cy, 8, '#ffe98a');
   beep(1400, 0.08, 'square');
@@ -142,32 +152,37 @@ function applyTool(cx: number, cy: number, isDrag: boolean): void {
       forBrush(cx,cy,function(x,y){
         fireT[idx(x,y)]=0;
         var t=tileAt(x,y);
-        if(t===SAND && Math.random()<0.4){ tiles[idx(x,y)]=GRASS; }
-        else if(t===GRASS && Math.random()<0.10){ tiles[idx(x,y)]=FOREST; }
+        if(t===SAND && rngChance(0.4)){ tiles[idx(x,y)]=GRASS; }
+        else if(t===GRASS && rngChance(0.10)){ tiles[idx(x,y)]=FOREST; }
         refreshTile(x,y);
       });
-      if(Math.random()<0.25) spawnParticles(cx, cy, 2, '#7ec3f2');
+      if(rngChance(0.25)) spawnParticles(cx, cy, 2, '#7ec3f2');
+      if(rngChance(0.2)) triggerReligion(cx, cy, 'Dewa Panen');
       break;
     case 'fire':
-      forBrush(cx,cy,function(x,y){ if(flammable(tileAt(x,y))){ fireT[idx(x,y)]=rand(1.4,2.6); refreshTile(x,y);} });
+      forBrush(cx,cy,function(x,y){ if(flammable(tileAt(x,y))){ setFire(x, y, rand(1.4,2.6)); refreshTile(x,y);} });
+      if(rngChance(0.15)) triggerReligion(cx, cy, 'Dewa Api');
       break;
     case 'bless':
       forBrush(cx,cy,function(x,y){
         fireT[idx(x,y)]=0;
         var t2=tileAt(x,y);
         if(t2===SAND){ tiles[idx(x,y)]=GRASS; }
-        else if(t2===GRASS && Math.random()<0.25){ tiles[idx(x,y)]=FOREST; }
+        else if(t2===GRASS && rngChance(0.25)){ tiles[idx(x,y)]=FOREST; }
         refreshTile(x,y);
       });
-      entities.forEach(function(e){ if(dist2(e.x,e.y,cx,cy) <= (brushR+2)*(brushR+2)){ e.hp=e.maxHp; e.hunger=100; e.poison=0; } });
+      entities.forEach(function(e){ if(dist2(e.x,e.y,cx,cy) <= (brushR+2)*(brushR+2)){ e.hp=e.maxHp; e.hunger=100; e.poison=0; cure(e); } });
       spawnParticles(cx, cy, 10, '#ffe98a');
+      triggerReligion(cx, cy, 'Dewa Kasih'); // berkah bisa melahirkan agama (Bagian 13)
       break;
     case 'plague':
       if(isDrag && now - discreteCd < 300) return; discreteCd = now;
       var hit=0;
-      entities.forEach(function(e){ if(dist2(e.x,e.y,cx,cy) <= (brushR+2.5)*(brushR+2.5)){ e.poison = 9; hit++; } });
+      // Fase 5: Wabah sekarang penyakit sungguhan (inkubasi → sakit → sembuh/mati)
+      forEachNear(cx, cy, brushR+2.5, function(e){ infect(e, 2); hit++; });
       spawnParticles(cx, cy, 12, '#8cdc50');
-      if(hit) addLog('☠️ <b>Wabah</b> menyebar dan menginfeksi ' + hit + ' makhluk!');
+      if(hit) addLog('☠️ <b>Wabah</b> menyebar dan menginfeksi ' + hit + ' makhluk!', 'penyakit');
+      triggerReligion(cx, cy, 'Dewa Kematian');
       break;
     case 'lightning':
       if(isDrag && now - discreteCd < 200) return; discreteCd = now;
@@ -182,5 +197,84 @@ function applyTool(cx: number, cy: number, isDrag: boolean): void {
       explode(cx, cy, 7, 'Bom');
       break;
     case 'inspect': inspect(cx, cy); break;
+    // ----- Alat dewa Fase 6 (Bagian 19) — memakai fungsi efek yang sama dengan bencana -----
+    case 'gempa':
+      if(isDrag && now - discreteCd < 400) return; discreteCd = now;
+      quakeEffect(cx, cy, 6 + brushR * 2);
+      addLog('🫨 Dewa mengguncang bumi — <b>gempa</b> buatan melanda!', 'bencana');
+      break;
+    case 'tornado':
+      if(isDrag && now - discreteCd < 400) return; discreteCd = now;
+      tornadoSpawn(cx, cy);
+      break;
+    case 'banjir':
+      floodArea(cx, cy, 4 + brushR * 2, 3);
+      addLog('🌊 Dewa mendatangkan <b>banjir</b> ke wilayah itu.', 'bencana');
+      break;
+    case 'benih':
+      forBrush(cx,cy,function(x,y){
+        var t3=tileAt(x,y);
+        if(t3===SAND){ tiles[idx(x,y)]=GRASS; refreshTile(x,y); }
+        else if(t3===GRASS && rngChance(0.3)){ tiles[idx(x,y)]=FOREST; refreshTile(x,y); }
+      });
+      if(isLandT(tileAt(cx,cy)) && rngChance(0.5)) spawnCluster('domba', cx, cy, 2);
+      spawnParticles(cx, cy, 8, '#8cdc50');
+      break;
+    case 'ilham': {
+      if(isDrag && now - discreteCd < 300) return; discreteCd = now;
+      var touched = new Set<number>();
+      villages.forEach(function(v){ if(!v.ruin && dist2(v.x,v.y,cx,cy) <= (brushR+8)*(brushR+8)) touched.add(v.cultureId); });
+      touched.forEach(function(cid){ var c2 = cultureById(cid); if(c2) c2.researchPoints += 100; });
+      spawnParticles(cx, cy, 10, '#ffe98a');
+      if(touched.size) addLog('💡 <b>Ilham</b> turun — budaya di area itu melonjak risetnya.', 'budaya');
+      break;
+    }
+    case 'wahyu': {
+      if(isDrag && now - discreteCd < 300) return; discreteCd = now;
+      var bestV: Village | null = null, bdV = 1e9;
+      villages.forEach(function(v){ if(!v.ruin && v.religionId<0){ var d=dist2(v.x,v.y,cx,cy); if(d<bdV){ bdV=d; bestV=v; } } });
+      if(bestV){
+        var domains = ['Dewa Kasih','Dewa Langit','Dewa Panen','Dewa Api','Dewa Laut'];
+        foundReligion(bestV, domains[irand(0, domains.length-1)]);
+      } else addLog('📜 Tidak ada permukiman tanpa agama di dekat titik itu.', 'agama');
+      break;
+    }
+    case 'damaikan': {
+      if(isDrag && now - discreteCd < 300) return; discreteCd = now;
+      var kids = new Set<number>();
+      forEachNear(cx, cy, brushR+8, function(e){ if(e.village>=0){ var vv=villageById(e.village); if(vv && vv.kingdomId>=0) kids.add(vv.kingdomId); } });
+      var ended = 0;
+      relations.forEach(function(r, key){
+        if(r.status!=='perang') return;
+        var parts = key.split(':').map(function(s){ return parseInt(s,10); });
+        if(kids.has(parts[0]) || kids.has(parts[1])){
+          var ka = kingdomById(parts[0]), kb = kingdomById(parts[1]);
+          if(ka && kb){ endWar(r, ka, kb, false); ended++; }
+        }
+      });
+      entities.forEach(function(e){ e.preyRef = null; });
+      if(ended) addLog('🕊️ Dewa <b>mendamaikan</b> ' + ended + ' perang di area itu.', 'perang');
+      break;
+    }
+    case 'adu': {
+      if(isDrag && now - discreteCd < 300) return; discreteCd = now;
+      var near: Kingdom[] = [];
+      kingdoms.forEach(function(k){
+        var cap = villageById(k.capitalId);
+        if(cap && dist2(cap.x, cap.y, cx, cy) <= 2500) near.push(k);
+      });
+      if(near.length >= 2){
+        var r9 = getRelation(near[0].id, near[1].id);
+        if(r9){ r9.opinion = clamp(r9.opinion - 40, -100, 100); addLog('😈 Dewa <b>mengadu domba</b> ' + near[0].name + ' dan ' + near[1].name + ' — hubungan mereka memburuk.', 'perang'); }
+      } else {
+        forEachNear(cx, cy, brushR+3, function(e){ if(rngChance(0.5)){ var t9 = nearestPrey(e, 6); if(t9) e.preyRef = t9; } });
+      }
+      break;
+    }
+    case 'era':
+      if(isDrag && now - discreteCd < 300) return; discreteCd = now;
+      setEra(pickNextEra());
+      refreshZoomUI();
+      break;
   }
 }

@@ -10,8 +10,12 @@ const speciesStats = document.getElementById('speciesStats') as HTMLElement;
 const villageList = document.getElementById('villageList') as HTMLElement;
 const villageEmpty = document.getElementById('villageEmpty') as HTMLElement;
 const popChart = document.getElementById('popChart') as HTMLCanvasElement;
+const statSeed = document.getElementById('statSeed') as HTMLElement | null;
 function updateStats(): void {
-  statYear.textContent = String(Math.floor(yearFloat));
+  if(statSeed) statSeed.textContent = String(seed); // FASE 0: seed dunia tampil di UI
+  // HUD kalender (Bagian 5): tahun, bulan, musim, era
+  statYear.textContent = Math.floor(yearFloat) + ' · Bln ' + currentMonthOfYear() + ' · ' + SEASON_NAME[currentSeason()] + ' · Era ' + ERA_NAME[eraNow];
+  if(typeof renderPanels === 'function') renderPanels();
   statPop.textContent = String(entities.length);
   statVillage.textContent = String(villages.length);
   var counts = {} as Record<SpeciesId, number>; SPECIES_KEYS.forEach(function(k){ counts[k]=0; });

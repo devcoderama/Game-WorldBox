@@ -13,7 +13,25 @@ const TILE_NAME: string[] = ['Laut Dalam','Laut','Pasir','Padang Rumput','Hutan'
 const tiles: Uint8Array = new Uint8Array(TW*TH);
 const shade: Float32Array = new Float32Array(TW*TH);
 const fireT: Float32Array = new Float32Array(TW*TH);
-let seed: number = (Math.random()*1e9)|0;
+/* Layer overlay (Bagian 2): jalan, salju musiman, abu, ladang, bijih —
+   disimpan terpisah dari tile dasar supaya tidak mengubah enum Tile. */
+const roadLayer: Uint8Array = new Uint8Array(TW*TH);   // 1 = jalan
+const snowLayer: Uint8Array = new Uint8Array(TW*TH);   // 1 = tertutup salju musiman
+const ashLayer: Uint8Array = new Uint8Array(TW*TH);    // sisa tahun kesuburan abu (0 = tidak ada)
+const farmLayer: Uint8Array = new Uint8Array(TW*TH);   // 0 = bukan ladang, 1..4 = umur bulan, 5 = siap panen
+const oreType: Uint8Array = new Uint8Array(TW*TH);     // 0 = tidak ada, 1 = besi, 2 = emas
+const oreAmt: Uint16Array = new Uint16Array(TW*TH);    // sisa deposit bijih
+const floodLayer: Uint8Array = new Uint8Array(TW*TH);  // sisa bulan tergenang banjir (0 = kering)
+/* Set tile yang sedang terbakar — loop api mengiterasi set ini saja,
+   bukan memindai seluruh peta (Fase 5 optimasi). */
+const burningTiles: Set<number> = new Set<number>();
+function setFire(x: number, y: number, dur: number): void {
+  if(!inB(x,y)) return;
+  var id = idx(x,y);
+  fireT[id] = dur;
+  burningTiles.add(id);
+}
+// (seed dunia sekarang tinggal di core/rng.ts — FASE 0)
 
 function idx(x: number, y: number): number { return y*TW+x; }
 function inB(x: number, y: number): boolean { return x>=0 && y>=0 && x<TW && y<TH; }
@@ -21,8 +39,12 @@ function tileAt(x: number, y: number): Tile { return inB(x,y) ? (tiles[idx(x,y)]
 function isWaterT(t: Tile): boolean { return t===DEEP || t===WATER; }
 function isLandT(t: Tile): boolean { return t>=SAND; }
 function flammable(t: Tile): boolean { return t===FOREST || t===GRASS; }
-function rand(a: number, b: number): number { return a + Math.random()*(b-a); }
+/* FASE 0: rand/irand sekarang memakai RNG ber-seed (deterministik).
+   Khusus visual murni (getar layar, partikel kosmetik) pakai vrand(),
+   yang boleh Math.random karena tidak menyentuh logika simulasi. */
+function rand(a: number, b: number): number { return a + rngNext()*(b-a); }
 function irand(a: number, b: number): number { return Math.floor(rand(a,b+1)); }
+function vrand(a: number, b: number): number { return a + Math.random()*(b-a); }
 function clamp(v: number, a: number, b: number): number { return v<a?a:(v>b?b:v); }
 function dist2(ax: number, ay: number, bx: number, by: number): number { var dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; }
 

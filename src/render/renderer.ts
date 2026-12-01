@@ -157,7 +157,7 @@ function render(): void {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.translate(canvas.width/2, canvas.height/2);
   if(shakeT>0){
-    ctx.translate(rand(-1,1)*shakeT*7, rand(-1,1)*shakeT*7);
+    ctx.translate(vrand(-1,1)*shakeT*7, vrand(-1,1)*shakeT*7); // visual murni — jangan pakai RNG simulasi (FASE 0)
   }
   ctx.scale(camZoom, camZoom);
   ctx.translate(-camCX, -camCY);
@@ -222,7 +222,7 @@ function render(): void {
       if(e.sp==='elf'){ ctx.fillStyle='#2c7a45'; ctx.beginPath(); ctx.moveTo(px-2.2*s, py-3.6*s+bob*0.3); ctx.lineTo(px, py-6*s+bob*0.3); ctx.lineTo(px+2.2*s, py-3.6*s+bob*0.3); ctx.closePath(); ctx.fill(); }
       if(e.sp==='orc'){ ctx.fillStyle='#5d1f16'; ctx.fillRect(px-2.4*s, py+0.4*s, 1.4*s, 3*s); ctx.fillRect(px+1*s, py+0.4*s, 1.4*s, 3*s); }
     }
-    if(e.poison>0){ ctx.fillStyle='rgba(140,220,80,.9)'; ctx.beginPath(); ctx.arc(px+3, py-5, 1.4, 0, Math.PI*2); ctx.fill(); }
+    if(e.poison>0 || e.sickId>0){ ctx.fillStyle='rgba(140,220,80,.9)'; ctx.beginPath(); ctx.arc(px+3, py-5, 1.4, 0, Math.PI*2); ctx.fill(); }
     if(e.hp < e.maxHp*0.55){
       ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillRect(px-3.5, py-7.5, 7, 1.8);
       ctx.fillStyle = e.hp < e.maxHp*0.28 ? '#e0483e' : '#e9b949';

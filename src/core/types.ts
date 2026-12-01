@@ -12,7 +12,7 @@
  * di src/ (core, world, entities, simulation, render, tools, ui) seperti
  * framework, lalu di-compile dengan tsc menjadi JavaScript per file di js/.
  *
- * Compile:  tsc -p tsconfig.json   (dari folder root project ini, mode --strict)
+ * Compile:  tsc -p tsconfig.json   (dari folder assets/, mode --strict)
  */
 
 // ---------- Tipe data inti ----------
@@ -22,7 +22,8 @@ type ToolCategory = 'terrain' | 'life' | 'power';
 type ToolId =
   | 'land' | 'ocean' | 'sand' | 'forest' | 'mountain' | 'snow'
   | SpeciesId
-  | 'rain' | 'lightning' | 'fire' | 'meteor' | 'bomb' | 'bless' | 'plague' | 'inspect';
+  | 'rain' | 'lightning' | 'fire' | 'meteor' | 'bomb' | 'bless' | 'plague' | 'inspect'
+  | 'gempa' | 'tornado' | 'banjir' | 'benih' | 'ilham' | 'wahyu' | 'damaikan' | 'adu' | 'era';
 
 
 enum Tile { Deep = 0, Water = 1, Sand = 2, Grass = 3, Forest = 4, Mountain = 5, Snow = 6 }
@@ -41,7 +42,16 @@ interface SpeciesConfig {
   build: boolean;         // bisa mendirikan desa?
   hostile: SpeciesId[];   // spesies yang diburu / diserang
   pref: Tile[];           // medan favorit
+  // Tabel siklus hidup (Bagian 7) — semua dalam TAHUN:
+  adultAge: number;       // usia dewasa
+  gestYears: number;      // lama hamil
+  gapYears: number;       // jeda antar kelahiran
+  twinChance: number;     // peluang kembar (serigala: isi 2–4 anak)
 }
+
+/* Sifat individu (Bagian 7) — 0..2 per makhluk, 40% diwariskan. */
+type TraitId = 'kuat' | 'lincah' | 'subur' | 'rakus' | 'bijak' | 'pemberani' | 'penakut' | 'tahanpenyakit' | 'saleh';
+type JobId = 'takada' | 'petani' | 'penebang' | 'penambang' | 'pembangun' | 'pedagang' | 'prajurit' | 'pendeta' | 'cendekia';
 
 interface Entity {
   sp: SpeciesId;
@@ -50,14 +60,30 @@ interface Entity {
   hp: number; maxHp: number;
   age: number; maxAge: number;
   hunger: number;         // 0–100
-  think: number; atkCd: number; reproCd: number;
-  poison: number;         // sisa detik racun wabah
-  village: number;        // id desa, -1 = liar
+  think: number; atkCd: number; reproCd: number; // reproCd dalam TAHUN (Fase 1)
+  poison: number;         // sisa detik racun wabah (warisan alat lama)
+  village: number;        // id permukiman, -1 = liar
   wob: number;            // fase animasi goyang
   dead: boolean;
   preyRef?: Entity | null;
+  // Fase 2+: siklus hidup & identitas
+  sex: number;            // 0 = betina, 1 = jantan
+  preg: number;           // sisa tahun kehamilan (0 = tidak hamil)
+  traits: TraitId[];
+  name: string;           // nama individu dari bahasa (spesies cerdas)
+  clanId: number;         // klan/marga, -1 = tanpa klan
+  job: JobId;
+  // Fase 5: penyakit (sickId 0 = sehat, 1 demam, 2 wabah, 3 racun rawa)
+  sickId: number;
+  sickPhase: number;      // 0 = -, 1 = inkubasi, 2 = sakit
+  sickT: number;          // sisa bulan pada fase saat ini
+  sickWillDie: boolean;   // hasil undian kematian penyakit ini
+  immuneT: number;        // sisa tahun kebal setelah sembuh
+  grazeMult: number;      // faktor hasil merumput (kerumunan), dihitung per siklus pikir
 }
 
+/* Village dikembangkan menjadi Settlement (Bagian 19) — nama tipe
+   dipertahankan demi kompatibilitas modul lama. */
 interface Village {
   id: number;
   name: string;
@@ -65,9 +91,111 @@ interface Village {
   x: number; y: number;
   color: string;
   houses: Point[];
-  expandCd: number;
+  expandCd: number;       // dalam TAHUN (Fase 1)
+  foundedYear: number;
+  // Fase 3+: permukiman & ekonomi
+  tier: number;           // 0 Kemah, 1 Desa, 2 Kota kecil, 3 Kota, 4 Ibu kota
+  stock: { food: number; wood: number; stone: number; iron: number; gold: number };
+  wallet: number;         // dompet rakyat (koin mata uang kerajaannya)
+  foreign: Record<number, number>; // simpanan koin asing: currencyId -> jumlah
+  kingdomId: number;      // -1 = merdeka / belum berkerajaan
+  languageId: number;     // -1 = belum tercatat
+  drift: number;          // pergeseran bahasa 0..1
+  religionId: number;     // -1 = belum ada agama mayoritas
+  piety: number;          // kesalehan 0..100
+  cultureId: number;      // -1 = belum tercatat
+  loyalty: number;        // 0..100 ke kerajaan
+  loyaltyLowYears: number;
+  starveMonths: number;   // bulan berturut tanpa makanan
+  noDefendMonths: number; // bulan tanpa pembela (penaklukan)
+  flags: { market: boolean; temple: boolean; library: boolean; walls: boolean; barracks: boolean; palace: boolean };
+  ruin: boolean;
+}
+
+interface Clan { id: number; name: string; sp: SpeciesId; }
+
+interface Kingdom {
+  id: number;
+  name: string;
+  sp: SpeciesId;
+  capitalId: number;      // settlement id ibu kota
+  rulerId: number;        // entity index tidak stabil — simpan nama+clan; rulerName untuk tampilan
+  rulerName: string;
+  clanId: number;
+  currencyId: number;     // -1 = barter
+  treasury: number;       // kas kerajaan (koin mata uangnya sendiri)
+  taxRate: number;        // 0..0.4
+  religionId: number;
+  languageId: number;
+  cultureId: number;
+  leaderTrait: string;    // Adil | Serakah | Agresif | Diplomatis | Saleh | Cendekia
+  warExhaustion: number;  // 0..100
   foundedYear: number;
 }
+
+interface Currency {
+  id: number;
+  name: string;
+  symbol: string;
+  color: string;
+  issuerId: number;       // kingdom id
+  circulating: number;
+  goldReserve: number;
+  dead: boolean;          // penerbit runtuh — nilai menyusut sampai hilang
+}
+
+interface Language {
+  id: number;
+  name: string;
+  parentId: number;       // -1 = proto
+  sp: SpeciesId;
+  consonants: string[];
+  vowels: string[];
+  bornYear: number;
+  extinct: boolean;
+}
+
+interface Religion {
+  id: number;
+  name: string;
+  parentId: number;       // -1 = agama asal, >=0 = skisma dari
+  domain: string;         // Dewa Kasih | Dewa Langit | Dewa Panen | Dewa Api | Dewa Kematian | Dewa Laut
+  symbol: string;
+  tenets: string[];       // 2–3 ajaran
+  bornYear: number;
+  extinct: boolean;
+}
+
+interface Culture {
+  id: number;
+  name: string;
+  sp: SpeciesId;
+  traits: string[];       // 2 ciri
+  researchPoints: number;
+  techTier: number;       // 0 Batu, 1 Perunggu, 2 Besi, 3 Aksara, 4 Kejayaan
+}
+
+type RelationStatus = 'damai' | 'aliansi' | 'perang' | 'gencatan';
+interface Relation {
+  opinion: number;        // -100..100
+  status: RelationStatus;
+  truceUntil: number;     // tahun berakhirnya gencatan
+  warYears: number;
+  casualtiesA: number;    // korban pihak pertama sejak perang mulai
+  casualtiesB: number;
+  tradeYears: number;     // akumulasi bonus dagang
+  pastWar: number;        // sisa penalti bekas perang (pulih 1/tahun)
+}
+
+interface ActiveEvent {
+  kind: string;           // jenis bencana aktif / terjadwal
+  x: number; y: number;
+  radius: number;
+  monthsLeft: number;
+  scheduled: boolean;     // true = peringatan, belum terjadi
+}
+
+interface LogEntry { year: number; html: string; cat: string; }
 
 type Effect =
   | { kind: 'bolt'; pts: [number, number][]; t: number; max: number }

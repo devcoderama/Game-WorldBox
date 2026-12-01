@@ -1,13 +1,5 @@
 "use strict";
 // ============================================================
-//  WorldBox Mini — modul: js/render/renderer.js  (HASIL COMPILE — jangan edit langsung)
-//  Render canvas utama: kamera zoom/pan, tile, mode blok ala Minecraft saat zoom dekat,
-//  wilayah desa, rumah, api, makhluk, efek & partikel.
-//  Edit file TypeScript-nya di src/render/renderer.ts lalu compile ulang:
-//  tsc -p tsconfig.json   (dari folder root project ini)
-//  Classic script: semua modul berbagi scope global, dimuat berurutan.
-// ============================================================
-// ============================================================
 //  WorldBox Mini — modul: src/render/renderer.ts
 //  Render canvas utama: kamera zoom/pan, tile, mode blok ala Minecraft saat zoom dekat,
 //  wilayah desa, rumah, api, makhluk, efek & partikel.
@@ -183,7 +175,7 @@ function render() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.translate(canvas.width / 2, canvas.height / 2);
     if (shakeT > 0) {
-        ctx.translate(rand(-1, 1) * shakeT * 7, rand(-1, 1) * shakeT * 7);
+        ctx.translate(vrand(-1, 1) * shakeT * 7, vrand(-1, 1) * shakeT * 7); // visual murni — jangan pakai RNG simulasi (FASE 0)
     }
     ctx.scale(camZoom, camZoom);
     ctx.translate(-camCX, -camCY);
@@ -293,7 +285,7 @@ function render() {
                 ctx.fillRect(px + 1 * s, py + 0.4 * s, 1.4 * s, 3 * s);
             }
         }
-        if (e.poison > 0) {
+        if (e.poison > 0 || e.sickId > 0) {
             ctx.fillStyle = 'rgba(140,220,80,.9)';
             ctx.beginPath();
             ctx.arc(px + 3, py - 5, 1.4, 0, Math.PI * 2);

@@ -1,12 +1,5 @@
 "use strict";
 // ============================================================
-//  WorldBox Mini — modul: js/entities/species.js  (HASIL COMPILE — jangan edit langsung)
-//  Config 6 spesies + state global (entities, villages, effects, particles) & fungsi spawn.
-//  Edit file TypeScript-nya di src/entities/species.ts lalu compile ulang:
-//  tsc -p tsconfig.json   (dari folder root project ini)
-//  Classic script: semua modul berbagi scope global, dimuat berurutan.
-// ============================================================
-// ============================================================
 //  WorldBox Mini — modul: src/entities/species.ts
 //  Config 6 spesies + state global (entities, villages, effects, particles) & fungsi spawn.
 //  File ini global script TypeScript (tanpa import/export):
@@ -14,22 +7,22 @@
 //  "files" di tsconfig.json, hasilnya di folder js/.
 // ============================================================
 const SPECIES = {
-    manusia: { name: 'Manusia', icon: '🧑', color: '#3b6fe0', skin: '#f2c894', hp: 34, speed: 7.5, life: [55, 90], diet: 'plant', build: true, hostile: [], pref: [GRASS, FOREST, SAND] },
-    elf: { name: 'Elf', icon: '🧝', color: '#37b06a', skin: '#ffe3b3', hp: 30, speed: 8.5, life: [90, 160], diet: 'plant', build: true, hostile: [], pref: [FOREST, GRASS] },
-    orc: { name: 'Orc', icon: '👹', color: '#c8402e', skin: '#7fae4c', hp: 48, speed: 7, life: [40, 70], diet: 'meat', build: true, hostile: ['manusia', 'elf', 'dwarf'], pref: [GRASS, SAND, FOREST] },
-    dwarf: { name: 'Dwarf', icon: '🧔', color: '#e07f2e', skin: '#e8b07e', hp: 44, speed: 6.5, life: [80, 140], diet: 'plant', build: true, hostile: [], pref: [MOUNT, GRASS, SAND] },
-    domba: { name: 'Domba', icon: '🐑', color: '#f2f2f2', skin: '#f7f7f7', hp: 14, speed: 6, life: [10, 18], diet: 'plant', build: false, hostile: [], pref: [GRASS, FOREST] },
-    serigala: { name: 'Serigala', icon: '🐺', color: '#7d8590', skin: '#9aa1ab', hp: 26, speed: 10, life: [12, 20], diet: 'meat', build: false, hostile: ['domba'], pref: [GRASS, FOREST, SNOW] }
+    manusia: { name: 'Manusia', icon: '🧑', color: '#3b6fe0', skin: '#f2c894', hp: 34, speed: 7.5, life: [55, 90], diet: 'plant', build: true, hostile: [], pref: [GRASS, FOREST, SAND], adultAge: 14, gestYears: 0.75, gapYears: 1.5, twinChance: 0.02 },
+    elf: { name: 'Elf', icon: '🧝', color: '#37b06a', skin: '#ffe3b3', hp: 30, speed: 8.5, life: [90, 160], diet: 'plant', build: true, hostile: [], pref: [FOREST, GRASS], adultAge: 20, gestYears: 1.5, gapYears: 3.0, twinChance: 0.01 },
+    orc: { name: 'Orc', icon: '👹', color: '#c8402e', skin: '#7fae4c', hp: 48, speed: 7, life: [40, 70], diet: 'meat', build: true, hostile: ['manusia', 'elf', 'dwarf'], pref: [GRASS, SAND, FOREST], adultAge: 10, gestYears: 0.6, gapYears: 1.0, twinChance: 0.08 },
+    dwarf: { name: 'Dwarf', icon: '🧔', color: '#e07f2e', skin: '#e8b07e', hp: 44, speed: 6.5, life: [80, 140], diet: 'plant', build: true, hostile: [], pref: [MOUNT, GRASS, SAND], adultAge: 18, gestYears: 1.0, gapYears: 2.5, twinChance: 0.03 },
+    domba: { name: 'Domba', icon: '🐑', color: '#f2f2f2', skin: '#f7f7f7', hp: 14, speed: 6, life: [10, 18], diet: 'plant', build: false, hostile: [], pref: [GRASS, FOREST], adultAge: 2, gestYears: 0.42, gapYears: 0.9, twinChance: 0.10 },
+    serigala: { name: 'Serigala', icon: '🐺', color: '#7d8590', skin: '#9aa1ab', hp: 34, speed: 10, life: [12, 20], diet: 'meat', build: false, hostile: ['domba'], pref: [GRASS, FOREST, SNOW], adultAge: 2, gestYears: 0.2, gapYears: 1.0, twinChance: 0.40 }
 };
 const SPECIES_KEYS = Object.keys(SPECIES);
-const POP_CAP = 850;
+const POP_CAP = WORLD_RULES.popCap; // FASE 0: angka pindah ke core/rules.ts
 const entities = [];
 const villages = [];
 const effects = [];
 const particles = [];
 let yearFloat = 1;
 const popHistory = [];
-const YEAR_SEC = 4; // 1 tahun game = 4 detik pada 1x
+const YEAR_SEC = WORLD_RULES.yearSec; // 1 tahun game = sekian detik sim pada 1x (core/rules.ts)
 var VILLAGE_COLORS = ['#e9b949', '#57b7e8', '#ef6461', '#5ecb6f', '#f28bb4', '#b79ced', '#ffb26b', '#6be0d2', '#d7e86b', '#ff8a5c'];
 let villageColorIdx = 0;
 var NAME_A = ['Astra', 'Bumi', 'Kala', 'Tirta', 'Wana', 'Arga', 'Sura', 'Nusa', 'Cakra', 'Bayu', 'Rimba', 'Mega', 'Loka', 'Dewata', 'Pala'];
@@ -41,13 +34,26 @@ function spawnCritter(sp, x, y, age) {
     var e = {
         sp: sp, x: x + rand(-0.4, 0.4), y: y + rand(-0.4, 0.4),
         tx: x, ty: y, hp: cfg.hp, maxHp: cfg.hp,
-        age: (age != null ? age : rand(2, 12)),
+        age: (age != null ? age : rand(cfg.adultAge, cfg.adultAge + 10)), // dari alat dewa / peradaban awal: dewasa muda (Bagian 7)
         maxAge: rand(cfg.life[0], cfg.life[1]),
         hunger: rand(65, 100),
-        think: rand(0, 0.4), atkCd: 0, reproCd: rand(2, 6),
-        poison: 0, village: -1, wob: rand(0, Math.PI * 2), dead: false
+        think: rand(0, 0.4), atkCd: 0, reproCd: rand(0.2, 1),
+        poison: 0, village: -1, wob: rand(0, Math.PI * 2), dead: false,
+        sex: rngChance(0.5) ? 1 : 0,
+        preg: 0,
+        traits: rollTraits(null),
+        name: '',
+        clanId: -1,
+        job: 'takada',
+        sickId: 0, sickPhase: 0, sickT: 0, sickWillDie: false, immuneT: 0,
+        grazeMult: 1
     };
+    if (cfg.build)
+        e.name = genPersonName(sp, -1);
     entities.push(e);
+    // grid spasial dibangun ulang 1× per step di stepWorld — spawn di tengah
+    // step tidak perlu menandainya kotor (entity baru terindeks step berikutnya).
+    markVillagePopDirty();
     return e;
 }
 function spawnCluster(sp, cx, cy, n) {

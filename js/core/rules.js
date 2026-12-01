@@ -1,0 +1,54 @@
+"use strict";
+// ============================================================
+//  WorldBox Mini — modul: src/core/rules.ts  (FASE 0 — Aturan Dunia)
+//  SATU tempat untuk semua angka & saklar Aturan Dunia (WORLD_RULES
+//  + WORLD_LAWS). Semua nilai di sini adalah NILAI AWAL dari dokumen
+//  PROMPT_ATURAN_DUNIA.md — kalau hasil uji tidak seimbang, ubah di
+//  sini saja dan catat angka lama → baru + alasannya di laporan fase.
+//  File ini global script TypeScript (tanpa import/export).
+// ============================================================
+const WORLD_RULES = {
+    yearSec: 12,
+    speedScale: 0.5,
+    monthsPerYear: 12,
+    popCap: 850,
+    simStep: 0.05,
+    maxStepsPerFrame: 16,
+    fireSpreadSec: 0.35,
+    fireSpreadChance: 0.06, // tuning Fase 7: 0,30 membuat api superkritis (1 tile ≈ 8× peluang × 4 tetangga) — satu sambaran menghanguskan hutan se-peta; uji 200 tahun menyisakan hutan <1%
+    fireDamage: 2.4,
+    fireDurationMin: 1.2,
+    fireDurationMax: 2.4,
+    // Dulu: 14 tile per pemanggilan stepWorld (≈14×FPS percobaan/detik, tergantung FPS).
+    // Sekarang per detik sim: 840 ≈ perilaku lama pada 60 FPS di kecepatan 1×.
+    regrowPerSec: 840,
+    sandGreenChance: 0.3,
+    grassForestChance: 0.05,
+    forestMaxRatio: 0.40,
+    villageFoundNeighbors: 5,
+    villageJoinRadius2: 120,
+    villageMaxHouses: 40,
+    retaliateDamageMin: 2,
+    retaliateDamageMax: 5
+};
+const WORLD_LAWS = {
+    aging: true,
+    hunger: true,
+    reproduction: true,
+    natureRegrowth: true,
+    fireSpread: true,
+    herbivoreRetaliation: true,
+    disasters: true,
+    disasterIntensity: 1,
+    disease: true,
+    war: true,
+    rebellion: true,
+    diplomacy: true,
+    colonization: true,
+    religion: true,
+    languageShift: true,
+    economy: true,
+    eraChange: true,
+    drowning: true,
+    peacefulWorld: false
+};

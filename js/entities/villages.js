@@ -1,12 +1,5 @@
 "use strict";
 // ============================================================
-//  WorldBox Mini — modul: js/entities/villages.js  (HASIL COMPILE — jangan edit langsung)
-//  Sistem desa: pendirian, ekspansi rumah, bergabungnya pengembara, keruntuhan.
-//  Edit file TypeScript-nya di src/entities/villages.ts lalu compile ulang:
-//  tsc -p tsconfig.json   (dari folder root project ini)
-//  Classic script: semua modul berbagi scope global, dimuat berurutan.
-// ============================================================
-// ============================================================
 //  WorldBox Mini — modul: src/entities/villages.ts
 //  Sistem desa: pendirian, ekspansi rumah, bergabungnya pengembara, keruntuhan.
 //  File ini global script TypeScript (tanpa import/export):
@@ -15,12 +8,19 @@
 // ============================================================
 function foundVillage(anchor) {
     var cfg = SPECIES[anchor.sp];
-    var name = NAME_A[irand(0, NAME_A.length - 1)] + NAME_B[irand(0, NAME_B.length - 1)];
+    var name = genPlaceName(anchor.sp, -1); // nama dari bahasa pendiri (Bagian 9)
     var v = {
         id: villages.length ? Math.max.apply(null, villages.map(function (q) { return q.id; })) + 1 : 1,
         name: name, sp: anchor.sp, x: anchor.x, y: anchor.y,
         color: VILLAGE_COLORS[villageColorIdx++ % VILLAGE_COLORS.length],
-        houses: [], expandCd: 2, foundedYear: Math.floor(yearFloat)
+        houses: [], expandCd: 0.3, foundedYear: Math.floor(yearFloat),
+        tier: 0, stock: { food: 20, wood: 30, stone: 0, iron: 0, gold: 0 },
+        wallet: 0, foreign: {}, kingdomId: -1,
+        languageId: protoLanguage(anchor.sp).id, drift: 0,
+        religionId: -1, piety: 10, cultureId: ensureCulture(anchor.sp, anchor.x, anchor.y).id,
+        loyalty: 60, loyaltyLowYears: 0, starveMonths: 0, noDefendMonths: 0,
+        flags: { market: false, temple: false, library: false, walls: false, barracks: false, palace: false },
+        ruin: false
     };
     // initial houses on nearby land
     for (var i = 0; i < 3; i++) {
@@ -29,10 +29,13 @@ function foundVillage(anchor) {
             v.houses.push(p);
     }
     villages.push(v);
-    entities.forEach(function (e) {
-        if (e.sp === v.sp && e.village < 0 && dist2(e.x, e.y, v.x, v.y) < 144)
+    villageMap.set(v.id, v);
+    // FASE 0: perekrutan awal desa lewat spatial hash (radius 12), bukan pindai semua entity.
+    forEachNear(v.x, v.y, 12, function (e) {
+        if (e.sp === v.sp && e.village < 0)
             e.village = v.id;
     });
+    markVillagePopDirty();
     addLog('🏘️ Desa <b>' + name + '</b> didirikan oleh para ' + cfg.name + ' (tahun ' + v.foundedYear + ').');
     return v;
 }
@@ -45,54 +48,35 @@ function houseAt(x, y) {
     }
     return false;
 }
-function villageById(id) { for (var i = 0; i < villages.length; i++)
-    if (villages[i].id === id)
-        return villages[i]; return null; }
-function villagePop(v) { var n = 0; for (var i = 0; i < entities.length; i++)
-    if (entities[i].village === v.id)
-        n++; return n; }
+/* Peta id → desa: villageById dipanggil dari jalur panas simulasi,
+   jadi harus O(1), bukan pindai linear (dulu O(jumlah desa) per panggil). */
+const villageMap = new Map();
+function villageById(id) { return villageMap.get(id) || null; }
+/* FASE 0: villagePop membaca cache yang dibangun 1× lewat O(n) di
+   core/spatial.ts — bukan lagi memindai seluruh entity per desa. */
+function villagePop(v) {
+    if (villagePopDirty)
+        refreshVillagePopCache();
+    return villagePopCache.get(v.id) || 0;
+}
 function updateVillages(dt) {
-    // founding check
+    // founding check — FASE 0: hitung tetangga sejenis via spatial hash, bukan O(n²).
+    // Sejak Fase 3, upkeep/ekspansi/runtuh diurus tickSettlementsMonthly
+    // (economy.ts) dan pengembara bergabung di sana juga — fungsi ini
+    // tinggal mengurus pendirian permukiman baru saja.
+    void dt;
     for (var i = 0; i < entities.length; i++) {
         var e = entities[i];
-        if (e.dead || !SPECIES[e.sp].build || e.village >= 0 || e.age < 4)
+        if (e.dead || !SPECIES[e.sp].build || e.village >= 0 || e.age < SPECIES[e.sp].adultAge)
             continue;
         var near = 0;
-        for (var j = 0; j < entities.length; j++) {
-            var o = entities[j];
-            if (o !== e && o.sp === e.sp && !o.dead && dist2(o.x, o.y, e.x, e.y) < 36)
+        forEachNear(e.x, e.y, 6, function (o) {
+            if (o !== e && o.sp === e.sp && o.age >= SPECIES[o.sp].adultAge)
                 near++;
-        }
-        if (near >= 5) {
+        });
+        if (near >= WORLD_RULES.villageFoundNeighbors) {
             foundVillage(e);
             break;
-        }
-    }
-    // upkeep / expansion / collapse
-    for (var vi = villages.length - 1; vi >= 0; vi--) {
-        var v = villages[vi];
-        var pop = villagePop(v);
-        if (pop === 0) {
-            addLog('🏚️ Desa <b>' + v.name + '</b> runtuh dan ditinggalkan penghuninya.');
-            villages.splice(vi, 1);
-            continue;
-        }
-        // wanderers join
-        entities.forEach(function (e2) {
-            if (e2.sp === v.sp && e2.village < 0 && dist2(e2.x, e2.y, v.x, v.y) < 120)
-                e2.village = v.id;
-        });
-        v.expandCd -= dt;
-        if (v.expandCd <= 0) {
-            v.expandCd = rand(4, 8);
-            if (pop > v.houses.length * 4 + 3 && v.houses.length < 26) {
-                var p = findLandNear(v.x, v.y, [GRASS, FOREST, SAND, SNOW]);
-                if (p && !houseAt(p.x, p.y) && dist2(p.x, p.y, v.x, v.y) < 110) {
-                    v.houses.push(p);
-                    if (v.houses.length === 8)
-                        addLog('🏗️ Desa <b>' + v.name + '</b> berkembang jadi kota kecil para ' + SPECIES[v.sp].name + '.');
-                }
-            }
         }
     }
 }

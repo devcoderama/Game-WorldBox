@@ -1,31 +1,34 @@
 "use strict";
 // ============================================================
-//  WorldBox Mini — modul: js/main.js  (HASIL COMPILE — jangan edit langsung)
-//  Entry point: main loop (requestAnimationFrame) + inisialisasi dunia pertama.
-//  Edit file TypeScript-nya di src/main.ts lalu compile ulang:
-//  tsc -p tsconfig.json   (dari folder root project ini)
-//  Classic script: semua modul berbagi scope global, dimuat berurutan.
-// ============================================================
-// ============================================================
 //  WorldBox Mini — modul: src/main.ts
 //  Entry point: main loop (requestAnimationFrame) + inisialisasi dunia pertama.
 //  File ini global script TypeScript (tanpa import/export):
 //  semua file di src/ di-compile BERSAMA mengikuti urutan
 //  "files" di tsconfig.json, hasilnya di folder js/.
 // ============================================================
+// FASE 0: FIXED TIMESTEP — simulasi selalu maju per SIM_STEP detik sim
+// (WORLD_RULES.simStep = 0,05). Akumulator diisi dt × kecepatan; sisa
+// pecahan disimpan untuk frame berikut; kalau tab lag berat, maksimal
+// WORLD_RULES.maxStepsPerFrame step per frame dan sisanya dibuang —
+// kecepatan dunia tidak lagi tergantung FPS layar.
 let lastTs = 0;
+let simAcc = 0;
 function loop(ts) {
     requestAnimationFrame(loop);
     if (!lastTs)
         lastTs = ts;
-    var dt = Math.min(0.05, (ts - lastTs) / 1000);
+    var dt = Math.min(0.1, (ts - lastTs) / 1000);
     lastTs = ts;
     if (!paused && dt > 0) {
-        var sdt = dt * speed;
-        // sub-step for stability at high speed
-        var steps = speed >= 4 ? 2 : 1;
-        for (var i = 0; i < steps; i++)
-            stepWorld(sdt / steps);
+        simAcc += dt * speed;
+        var steps = 0;
+        while (simAcc >= WORLD_RULES.simStep && steps < WORLD_RULES.maxStepsPerFrame) {
+            stepWorld(WORLD_RULES.simStep);
+            simAcc -= WORLD_RULES.simStep;
+            steps++;
+        }
+        if (steps >= WORLD_RULES.maxStepsPerFrame)
+            simAcc = 0; // buang sisa agar tidak spiral
     }
     render();
     statTimer -= dt;
@@ -40,6 +43,7 @@ generateWorld('kepulauan');
 seedCivilization();
 addLog('👋 Selamat datang, Dewa. Dunia ini milikmu — bentuk, isi, dan awasi peradaban tumbuh.');
 addLog('🔍 Coba <b>zoom peta</b> (scroll / cubit / tombol +) sampai dekat — dunia berubah jadi <b>blok ala Minecraft</b> dan toolbar dewa muncul di bawah peta!');
+addLog('🧪 <b>Aturan Dunia lengkap (Fase 0–7)</b> aktif: RNG ber-seed <b>' + seed + '</b> (seed sama = dunia sama persis), musim, kerajaan, mata uang, bahasa, agama, perang, penyakit, bencana, dan era. Atur semuanya di panel ⚖️ Hukum Dunia!');
 refreshZoomUI();
 updateStats();
 requestAnimationFrame(loop);

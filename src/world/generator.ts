@@ -7,9 +7,11 @@
 // ============================================================
 
 let lastPreset: PresetId = 'kepulauan';
-function generateWorld(preset?: PresetId): void {
+/* FASE 0: seed bisa diisi eksplisit (UI / harness uji) supaya dunia
+   bisa direproduksi; tanpa seed, dipilih acak seperti biasa. */
+function generateWorld(preset?: PresetId, seedOverride?: number): void {
   lastPreset = preset || lastPreset;
-  seed = (Math.random()*1e9)|0;
+  seedRng(seedOverride != null ? seedOverride : (Math.random()*1e9)|0);
   var freq = 0.045, fallPow = 0.55, sea = 0.46;
   if(lastPreset==='kepulauan'){ freq=0.06; fallPow=0.85; sea=0.47; }
   if(lastPreset==='pangaea'){ freq=0.028; fallPow=0.95; sea=0.44; }
@@ -28,7 +30,7 @@ function generateWorld(preset?: PresetId): void {
       else if(e > sea+0.34) t = MOUNT;
       else {
         var polar = Math.abs(ny)*2; // 0 equator → 1 poles
-        if(polar > 0.82 && Math.random()<0.75) t = SNOW;
+        if(polar > 0.82 && rngChance(0.75)) t = SNOW;
         else if(m > 0.52) t = FOREST;
         else t = GRASS;
       }
@@ -43,14 +45,33 @@ function generateWorld(preset?: PresetId): void {
     var tt = copy[idx(x2,y2)];
     if(tt===GRASS || tt===FOREST){
       if(isWaterT(copy[idx(x2+1,y2)])||isWaterT(copy[idx(x2-1,y2)])||isWaterT(copy[idx(x2,y2+1)])||isWaterT(copy[idx(x2,y2-1)])){
-        if(Math.random()<0.45) tiles[idx(x2,y2)] = SAND;
+        if(rngChance(0.45)) tiles[idx(x2,y2)] = SAND;
       }
     }
   }
   entities.length = 0; villages.length = 0; effects.length = 0; particles.length = 0;
   yearFloat = 1; popHistory.length = 0;
+  markSpatialDirty(); markVillagePopDirty();
+  resetWorldState();
+  genOres();
   redrawTiles();
   addLog('Dunia baru berbentuk: <b>' + presetName(lastPreset) + '</b>. Tanah menunggu sentuhan dewa.');
+}
+/** Reset semua state sistem Aturan Dunia untuk dunia baru (Fase 1–7). */
+function resetWorldState(): void {
+  roadLayer.fill(0); snowLayer.fill(0); burningTiles.clear(); ashLayer.fill(0); farmLayer.fill(0); farmYear.fill(0); floodLayer.fill(0);
+  villageMap.clear();
+  languages.length = 0; nextLanguageId = 1; usedNames.clear(); dialectLogged.clear();
+  kingdoms.length = 0; clans.length = 0; nextKingdomId = 1; nextClanId = 1; relations.clear();
+  currencies.length = 0; nextCurrencyId = 1;
+  religions.length = 0; nextReligionId = 1;
+  cultures.length = 0; nextCultureId = 1;
+  activeEvents.length = 0; tradedThisYear.clear(); colonizeCd.clear();
+  eraNow = 'harapan'; eraYearsLeft = 40; eraLocked = false;
+  droughtUntil = 0; stormMonthsLeft = 0; bigCooldownUntil = 0;
+  lastMonthIdx = -1; lastYearIdx = -1;
+  villageColorIdx = 0;
+  weatherNow = 'cerah';
 }
 function presetName(p: PresetId): string {
   return {kepulauan:'Kepulauan', benua:'Benua', pangaea:'Pangaea', dataran:'Dataran Luas'}[p] || p;

@@ -69,6 +69,35 @@ function drawTile(g: CanvasRenderingContext2D, x: number, y: number): void {
     g.fillStyle = 'rgba(30,18,8,.45)';
     g.fillRect(px, py, CELL, CELL);
   }
+  drawOverlays(g, x, y);
+}
+/* Layer overlay (Fase 1–6): jalan, ladang, abu, salju musiman, banjir. */
+function drawOverlays(g: CanvasRenderingContext2D, x: number, y: number): void {
+  var id = idx(x,y), px = x*CELL, py = y*CELL;
+  var t = tiles[id] as Tile;
+  if(floodLayer[id] > 0 && isLandT(t)){
+    g.fillStyle = 'rgba(47,127,196,.72)';
+    g.fillRect(px, py, CELL, CELL);
+    return;
+  }
+  if(ashLayer[id] > 0 && isLandT(t)){
+    g.fillStyle = 'rgba(90,88,84,.35)';
+    g.fillRect(px, py, CELL, CELL);
+  }
+  if(farmLayer[id] > 0 && t===GRASS){
+    var st = farmLayer[id];
+    g.fillStyle = st >= 5 ? '#c9a227' : '#7d9b3a';
+    g.fillRect(px+1, py+2, 6, 1);
+    g.fillRect(px+1, py+5, 6, 1);
+  }
+  if(roadLayer[id] === 1 && isLandT(t)){
+    g.fillStyle = 'rgba(146,110,62,.85)';
+    g.fillRect(px, py+3, CELL, 2);
+  }
+  if(snowLayer[id] === 1 && isLandT(t) && t!==SNOW){
+    g.fillStyle = 'rgba(238,243,246,.55)';
+    g.fillRect(px, py, CELL, CELL);
+  }
 }
 // Layer blok ala Minecraft: di-bake sekali dari drawBlockTile (modul render),
 // dipakai saat zoom dekat supaya render tetap ringan (tinggal blit, bukan gambar ulang per frame).
@@ -76,7 +105,7 @@ const detailCanvas: HTMLCanvasElement = document.createElement('canvas');
 detailCanvas.width = TW*CELL; detailCanvas.height = TH*CELL;
 const dctx = detailCanvas.getContext('2d') as CanvasRenderingContext2D;
 function refreshDetailTile(x: number, y: number): void {
-  if(typeof drawBlockTile === 'function') drawBlockTile(dctx, x, y);
+  if(typeof drawBlockTile === 'function'){ drawBlockTile(dctx, x, y); drawOverlays(dctx, x, y); }
 }
 function redrawTiles(): void {
   for(var y=0;y<TH;y++) for(var x=0;x<TW;x++){ drawTile(tctx,x,y); refreshDetailTile(x,y); }

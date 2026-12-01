@@ -1,12 +1,5 @@
 "use strict";
 // ============================================================
-//  WorldBox Mini — modul: js/core/types.js  (HASIL COMPILE — jangan edit langsung)
-//  Tipe data inti: enum Tile + seluruh type/interface game.
-//  Edit file TypeScript-nya di src/core/types.ts lalu compile ulang:
-//  tsc -p tsconfig.json   (dari folder root project ini)
-//  Classic script: semua modul berbagi scope global, dimuat berurutan.
-// ============================================================
-// ============================================================
 //  WorldBox Mini — modul: src/core/types.ts
 //  Tipe data inti: enum Tile + seluruh type/interface game.
 //  File ini global script TypeScript (tanpa import/export):
