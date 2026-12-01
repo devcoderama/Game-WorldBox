@@ -109,11 +109,13 @@ function applySave(json: string): boolean {
   farmLayer.set(data.farm); farmYear.set(data.farmYear); floodLayer.set(data.flood);
   oreType.set(data.oreType); oreAmt.set(data.oreAmt);
   entities.length = 0;
+  everLivedSpecies.clear(); // dibangun ulang dari makhluk yang termuat di bawah
   (data.entities as any[]).forEach(function (raw) {
     var e = raw as Entity;
     e.preyRef = null;
     if (typeof e.grazeMult !== 'number') e.grazeMult = 1;
     entities.push(e);
+    everLivedSpecies.add(e.sp);
   });
   (data.entities as any[]).forEach(function (raw, i) {
     if (raw.preyIdx >= 0 && raw.preyIdx < entities.length) entities[i].preyRef = entities[raw.preyIdx];

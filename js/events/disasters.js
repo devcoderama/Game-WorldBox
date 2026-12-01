@@ -195,6 +195,8 @@ function executeDisaster(ev) {
         case 'monster': {
             if (eraNow !== 'kekacauan')
                 break;
+            if (!anyLifeEverLived())
+                break; // dunia yang belum pernah disentuh dewa tetap kosong
             var edge = randomLandPoint();
             var n2 = irand(6, 12);
             spawnCluster('serigala', edge.x, edge.y, n2);

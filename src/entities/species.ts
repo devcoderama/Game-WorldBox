@@ -17,6 +17,17 @@ const SPECIES: Record<SpeciesId, SpeciesConfig> = {
 const SPECIES_KEYS: SpeciesId[] = Object.keys(SPECIES) as SpeciesId[];
 const POP_CAP: number = WORLD_RULES.popCap; // FASE 0: angka pindah ke core/rules.ts
 const entities: Entity[] = [];
+/* DUNIA BARU KOSONG DARI KEHIDUPAN — kehidupan hanya lahir dari tangan
+   pemain (alat dewa Kehidupan / tombol Lahirkan Peradaban). Set ini
+   mencatat spesies yang PERNAH hidup di dunia yang sedang berjalan;
+   ditandai di spawnCritter (satu-satunya pintu lahirnya entitas) dan
+   dibangun ulang dari isi simpanan di applySave. Aturan "hewan punah
+   muncul kembali" (world/nature.ts) dan serbuan monster
+   (events/disasters.ts) hanya berlaku untuk dunia yang pernah hidup —
+   dunia yang belum pernah disentuh dewa tetap kosong selamanya.
+   Dikosongkan tiap dunia baru di resetWorldState (world/generator.ts). */
+const everLivedSpecies: Set<SpeciesId> = new Set<SpeciesId>();
+function anyLifeEverLived(): boolean { return everLivedSpecies.size > 0; }
 const villages: Village[] = [];
 const effects: Effect[] = [];
 const particles: Particle[] = [];
@@ -51,6 +62,7 @@ function spawnCritter(sp: SpeciesId, x: number, y: number, age?: number): Entity
   };
   if (cfg.build) e.name = genPersonName(sp, -1);
   entities.push(e);
+  everLivedSpecies.add(sp);
   // grid spasial dibangun ulang 1× per step di stepWorld — spawn di tengah
   // step tidak perlu menandainya kotor (entity baru terindeks step berikutnya).
   markVillagePopDirty();

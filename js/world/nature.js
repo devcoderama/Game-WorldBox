@@ -83,11 +83,13 @@ function tickNatureYearly() {
             }
         }
     }
-    // hewan punah bisa muncul lagi: 5%/tahun sepasang di habitatnya
+    // hewan punah bisa muncul lagi: 5%/tahun sepasang di habitatnya —
+    // HANYA bila spesies itu pernah hidup di dunia ini (pernah diturunkan
+    // pemain). Dunia yang belum pernah disentuh dewa tetap kosong.
     var per = {};
     entities.forEach(function (e) { per[e.sp] = (per[e.sp] || 0) + 1; });
     ['domba', 'serigala'].forEach(function (sp) {
-        if (!per[sp] && rngChance(0.10)) {
+        if (!per[sp] && everLivedSpecies.has(sp) && rngChance(0.10)) {
             var p = findLandNear(irand(10, TW - 11), irand(10, TH - 11), SPECIES[sp].pref);
             // kelompok kecil, bukan sepasang — uji: sepasang selalu musnah sebelum berkembang biak
             if (p) {

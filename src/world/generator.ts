@@ -61,6 +61,7 @@ function generateWorld(preset?: PresetId, seedOverride?: number): void {
 function resetWorldState(): void {
   roadLayer.fill(0); snowLayer.fill(0); burningTiles.clear(); ashLayer.fill(0); farmLayer.fill(0); farmYear.fill(0); floodLayer.fill(0);
   villageMap.clear();
+  everLivedSpecies.clear(); // dunia baru: belum ada kehidupan yang pernah hidup
   languages.length = 0; nextLanguageId = 1; usedNames.clear(); dialectLogged.clear();
   kingdoms.length = 0; clans.length = 0; nextKingdomId = 1; nextClanId = 1; relations.clear();
   currencies.length = 0; nextCurrencyId = 1;

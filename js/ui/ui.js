@@ -450,14 +450,12 @@ document.querySelectorAll('#brushSeg button').forEach(function (b) {
 document.querySelectorAll('[data-gen]').forEach(function (b) {
     b.addEventListener('click', function () {
         generateWorld(b.dataset.gen);
-        seedCivilization();
         setPaused(true); // dunia baru selalu mulai dijeda
         resetZoom();
     });
 });
 document.getElementById('btnRegen').addEventListener('click', function () {
     generateWorld(lastPreset);
-    seedCivilization();
     setPaused(true); // dunia baru selalu mulai dijeda
     resetZoom();
 });
@@ -480,7 +478,6 @@ if (seedInput && btnSeedWorld) {
             return;
         }
         generateWorld(lastPreset, v);
-        seedCivilization();
         setPaused(true); // dunia baru selalu mulai dijeda
         resetZoom();
         updateStats();
@@ -575,10 +572,11 @@ document.addEventListener('keydown', function (ev) {
 });
 function seedCivilization(announce) {
     var spots = [];
-    /* Populasi awal dunia baru: semua spesies langsung hidup sejak dunia
-       dibuat, berkelompok di medan aman — rumput / hutan / pasir. TIDAK
-       di laut, gunung, atau salju (pusat kelompok & sebaran klaster sama-
-       sama disaring ke medan aman ini). */
+    /* HANYA dipanggil dari tombol "🏛️ Lahirkan Peradaban" (aksi pemain) —
+       dunia baru TIDAK pernah diisi otomatis. Semua spesies diturunkan
+       berkelompok di medan aman — rumput / hutan / pasir. TIDAK di laut,
+       gunung, atau salju (pusat kelompok & sebaran klaster sama-sama
+       disaring ke medan aman ini). */
     var SAFE = [GRASS, FOREST, SAND];
     function place(sp, n, prefs) {
         for (var tries = 0; tries < 60; tries++) {

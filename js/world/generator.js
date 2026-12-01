@@ -97,6 +97,7 @@ function resetWorldState() {
     farmYear.fill(0);
     floodLayer.fill(0);
     villageMap.clear();
+    everLivedSpecies.clear(); // dunia baru: belum ada kehidupan yang pernah hidup
     languages.length = 0;
     nextLanguageId = 1;
     usedNames.clear();

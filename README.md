@@ -302,7 +302,7 @@ semua informasi lain muncul lewat ikon di dock bawah, ala WorldBox.
   penuh), listener `resize` selalu refit, dan dock dewa selalu
   terlihat (`aria-hidden="false"`).
 
-## Perbaikan dari laporan HP — makhluk terlihat, dunia langsung hidup, waktu mulai Jeda
+## Perbaikan dari laporan HP — makhluk terlihat, dunia baru kosong, waktu mulai Jeda
 
 Tiga keluhan dari pengujian di HP langsung (game live di GitHub Pages) diperbaiki:
 
@@ -313,13 +313,23 @@ Tiga keluhan dari pengujian di HP langsung (game live di GitHub Pages) diperbaik
   yang "tiba-tiba muncul" hanya karena di-zoom. Zoom 2–<3.5 memakai sprite
   sederhana, ≥3.5 sprite animasi penuh seperti sebelumnya; yang berubah saat
   zoom hanya detail gambarnya, bukan keberadaan makhluknya.
-- **Dunia baru langsung hidup:** saat "Dunia Baru" dibuat, langsung di-spawn
-  81 makhluk awal — 14 manusia, 12 elf, 12 orc, 12 dwarf, 24 domba, 7 serigala
-  — tersebar berkelompok hanya di medan aman (GRASS / FOREST / SAND).
-  `spawnCluster` di `src/entities/species.ts` mendapat parameter opsional
-  `onlyTiles`, dan `seedCivilization` di `src/ui/ui.ts` menyaring spawn ke
-  medan aman (dwarf tidak lagi di gunung). Desa bisa terbentuk sendiri tanpa
-  spawn manual pakai alat dewa.
+- **Dunia baru kosong dari kehidupan:** saat "Dunia Baru" dibuat (semua
+  preset: Kepulauan, Benua, Pangaea, Dataran Luas), populasi awal 0 dan
+  desa 0 — yang ada hanya medan, vegetasi (pohon/tanaman), batu, dan
+  dekorasi. Kehidupan hanya muncul dari tangan pemain: alat dewa
+  Kehidupan (Manusia, Elf, Orc, Dwarf, Domba, Serigala) atau tombol
+  "🏛️ Lahirkan Peradaban" di panel Desa (`seedCivilization` di
+  `src/ui/ui.ts` kini hanya dipanggil dari tombol itu, bukan lagi
+  otomatis saat dunia dibuat). Jalur spawn spontan ditutup dengan
+  registry `everLivedSpecies` (`src/entities/species.ts`, ditandai di
+  `spawnCritter`, direset tiap dunia baru di `src/world/generator.ts`,
+  dibangun ulang saat muat simpanan di `src/core/save.ts`): aturan
+  kemunculan kembali hewan punah (`src/world/nature.ts`) dan serbuan
+  monster (`src/events/disasters.ts`) hanya berlaku untuk spesies yang
+  pernah hidup di dunia itu, jadi dunia yang belum pernah disentuh
+  dewa tetap kosong selamanya, berapa pun tahun berjalan. Teks sambutan
+  di kronik (`src/main.ts`) disesuaikan: dunia kosong, turunkan makhluk
+  pertama pakai alat Kehidupan.
 - **Waktu mulai dalam keadaan Jeda:** game dibuka dalam keadaan paused
   (`paused` awal = `true`; `setPaused(true)` di semua jalur Dunia Baru,
   muat simpanan, dan saat boot, plus catatan kronik di `src/main.ts`).

@@ -125,12 +125,14 @@ function applySave(json) {
     oreType.set(data.oreType);
     oreAmt.set(data.oreAmt);
     entities.length = 0;
+    everLivedSpecies.clear(); // dibangun ulang dari makhluk yang termuat di bawah
     data.entities.forEach(function (raw) {
         var e = raw;
         e.preyRef = null;
         if (typeof e.grazeMult !== 'number')
             e.grazeMult = 1;
         entities.push(e);
+        everLivedSpecies.add(e.sp);
     });
     data.entities.forEach(function (raw, i) {
         if (raw.preyIdx >= 0 && raw.preyIdx < entities.length)
