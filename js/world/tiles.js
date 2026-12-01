@@ -1,0 +1,87 @@
+"use strict";
+// ============================================================
+//  WorldBox Mini — modul: js/world/tiles.js  (HASIL COMPILE — jangan edit langsung)
+//  Layer tile offscreen: warna tiap medan + gambar pohon, gunung, ombak, bekas api.
+//  Edit file TypeScript-nya di src/world/tiles.ts lalu compile ulang:
+//  tsc -p tsconfig.json   (dari folder root project ini)
+//  Classic script: semua modul berbagi scope global, dimuat berurutan.
+// ============================================================
+// ============================================================
+//  WorldBox Mini — modul: src/world/tiles.ts
+//  Layer tile offscreen: warna tiap medan + gambar pohon, gunung, ombak, bekas api.
+//  File ini global script TypeScript (tanpa import/export):
+//  semua file di src/ di-compile BERSAMA mengikuti urutan
+//  "files" di tsconfig.json, hasilnya di folder js/.
+// ============================================================
+const canvas = document.getElementById('world');
+const ctx = canvas.getContext('2d');
+const tileCanvas = document.createElement('canvas');
+tileCanvas.width = TW * CELL;
+tileCanvas.height = TH * CELL;
+const tctx = tileCanvas.getContext('2d');
+const TILE_COLORS = {};
+TILE_COLORS[DEEP] = ['#1d4e89', '#1a467c', '#20548f'];
+TILE_COLORS[WATER] = ['#2f7fc4', '#2b76b8', '#3587cf'];
+TILE_COLORS[SAND] = ['#e6cf8f', '#dfc584', '#ecd59b'];
+TILE_COLORS[GRASS] = ['#63b455', '#5cab4e', '#6dbc5d'];
+TILE_COLORS[FOREST] = ['#3d8a44', '#37803f', '#43934b'];
+TILE_COLORS[MOUNT] = ['#8d8d94', '#83838a', '#97979e'];
+TILE_COLORS[SNOW] = ['#eef3f6', '#e6edf2', '#f6fafc'];
+function drawTile(g, x, y) {
+    var t = tiles[idx(x, y)], s = shade[idx(x, y)];
+    var cols = TILE_COLORS[t];
+    g.fillStyle = cols[Math.min(2, (s * 3) | 0)];
+    g.fillRect(x * CELL, y * CELL, CELL, CELL);
+    var px = x * CELL, py = y * CELL;
+    if (t === FOREST) {
+        g.fillStyle = 'rgba(16,66,26,.85)';
+        var ox = (s * 4) | 0, oy = ((s * 7) % 3) | 0;
+        g.beginPath();
+        g.moveTo(px + 4 + ox - 1, py + 1 + oy);
+        g.lineTo(px + 7, py + 7);
+        g.lineTo(px + 1, py + 7);
+        g.closePath();
+        g.fill();
+    }
+    else if (t === MOUNT) {
+        g.fillStyle = 'rgba(240,240,245,.9)';
+        g.beginPath();
+        g.moveTo(px + 4, py + 1);
+        g.lineTo(px + 6, py + 4);
+        g.lineTo(px + 2, py + 4);
+        g.closePath();
+        g.fill();
+        g.fillStyle = 'rgba(70,70,78,.35)';
+        g.fillRect(px + 4, py + 4, 3, 3);
+    }
+    else if (t === WATER) {
+        if (s > 0.72) {
+            g.fillStyle = 'rgba(255,255,255,.28)';
+            g.fillRect(px + 1, py + 3, 3, 1);
+        }
+    }
+    else if (t === GRASS) {
+        if (s > 0.8) {
+            g.fillStyle = 'rgba(30,90,35,.35)';
+            g.fillRect(px + 5, py + 2, 1, 3);
+            g.fillRect(px + 2, py + 5, 1, 2);
+        }
+    }
+    else if (t === SNOW) {
+        if (s > 0.75) {
+            g.fillStyle = 'rgba(160,190,215,.5)';
+            g.fillRect(px + 2, py + 5, 3, 1);
+        }
+    }
+    if (fireT[idx(x, y)] > 0) {
+        g.fillStyle = 'rgba(30,18,8,.45)';
+        g.fillRect(px, py, CELL, CELL);
+    }
+}
+function redrawTiles() {
+    for (var y = 0; y < TH; y++)
+        for (var x = 0; x < TW; x++)
+            drawTile(tctx, x, y);
+}
+function refreshTile(x, y) { if (inB(x, y))
+    drawTile(tctx, x, y); }
