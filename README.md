@@ -1072,6 +1072,160 @@ santo & relik, kontrak & mata-mata, 10 saklar Hukum Dunia baru —
 semuanya deterministik, tersimpan di simpanan v5, dan bisa
 dimatikan per sistem.
 
+## Kalibrasi keseimbangan reproduksi ras (pasca Fase 13)
+
+Permintaan: seimbangkan reproduksi tiap ras — **ras kuat →
+reproduksi rendah, ras lemah → reproduksi seimbang (di atas
+Manusia)** — tanpa mengubah stat tempur/ketahanan, supaya tidak
+ada ras yang selalu mendominasi atau selalu punah. Arahan desain
+tambahan: **sihir dihitung sebagai kekuatan** (Elf Kelam sihir
+1,5 = kuat-menengah, fertilitasnya tetap rendah-menengah dan
+sengaja TIDAK dibuff besar; Elf boleh naik sedikit dari 0,5 tapi
+tetap di bawah ras lemah); ras lemah dibuat lebih subur dari
+Manusia (±1,2) supaya identitasnya jelas — *kuat & langka vs
+lemah & bergerombol*; prioritas utama enak dimainkan.
+
+**Yang diubah HANYA parameter reproduksi** di `SPECIES`
+(`src/entities/species.ts`): `gestYears`, `gapYears`,
+`twinChance` — ditambah sinkronisasi `pengali.kesuburan` di
+`RACE_DEFS` (`src/entities/races.ts`, data deskriptif:
+kesuburan = 2,25 / siklus lahir). HP, serang, kecepatan, umur,
+`adultAge` TIDAK disentuh. Kesuburan akhir sekarang monoton
+mengikuti kekuatan (tempur + umur + sihir): goblin 1,29 >
+halfling 1,13 > manusia 1,00 > orc 0,90 > lupin 0,85 > dwarf
+0,66 > elf 0,64 > elf kelam 0,58 > drakon 0,32.
+
+| Ras | Kekuatan ringkas (HP × / serang / sihir / umur) | Gestasi | Jeda (gap) | Kembar | Kesuburan | Alasan |
+|---|---|---|---|---|---|---|
+| Manusia | 1,0 / 1,0 / 1,0 / 1,0 | 0,75 (tetap) | 1,5 (tetap) | 0,02 (tetap) | 1,00 (tetap) | Referensi; tidak diubah |
+| Elf | 0,88 / 1,0 / 1,4 / 1,72 | 1,5 → 1,2 | 3,0 → 2,3 | 0,01 → 0,02 | 0,50 → 0,64 | Punah di 3/3 seed baseline; naik sedikit saja (sihir 1,4 = kekuatan), tetap di bawah ras lemah |
+| Orc | 1,41 / 1,35 / 0,6 / 0,76 | 0,6 (tetap) | 1,0 → 1,9 | 0,08 → 0,04 | 1,41 → 0,90 | Terkuat ke-2 tapi dulu subur ke-2 — pelanggaran prinsip paling jelas; puncak baseline 57–66%. Tetap viable lewat berburu (diet daging) |
+| Dwarf | 1,29 / 1,0 / 0,7 / 1,52 | 1,0 (tetap) | 2,5 → 2,40 | 0,03 → 0,04 | 0,64 → 0,66 | Punah ±thn 100 di 3/3 seed (perdarahan lambat + mangsa target orc). Kenaikan sengaja kecil: penyelamat utamanya orc yang diturunkan. Iterasi 0,78 & 0,71 membuat dwarf dominan 51–66% (ceruk makanan gunung + mortalitas rendah) |
+| Halfling | 0,7 / 0,6 / 0,8 / 1,3 | 0,6 (tetap) | 1,10 → 1,40 | 0,05 → 0,06 | 1,32* → 1,13 | Petarung terlemah → di atas Manusia sesuai arahan; tapi output seumur hidup tertinggi (±25 anak/betina, umur 1,3×) penyebab dominasi 45–61% baseline & 86% di satu seed ukur iterasi 2 |
+| Goblin | 0,6 / 0,8 / 0,7 / 0,6 | 0,4 (tetap) | 1,00 → 1,35 | 0,08 → 0,10 | 1,61* → 1,29 | Terlemah (HP 0,6) → kesuburan tertinggi; ledakan cap 61–74% baseline dari generasi tercepat (dewasa usia 8, tidak diubah). Identitas bergerombol dipertahankan |
+| Elf Kelam | 0,8 / 1,0 / 1,5 / 2,5 | 1,5 → 1,3 | 3,0 → 2,6 | 0,01 (tetap) | 0,50 → 0,58 | Sihir 1,5 = kuat-menengah (arahan eksplisit): tetap rendah-menengah, TIDAK dibuff ke 0,85 walau punah di 3/3 seed baseline |
+| Lupin | 1,3 / 1,3 / 0,4 / 0,9 | 0,8 (tetap) | 1,7 → 1,85 | 0,10 → 0,09 | 0,90 → 0,85 | Predator kuat; dominan 42% di seed 999 baseline. Potongan tipis: iterasi 1 (0,80) membuat lupin punah 3/3 seed ukur → dikembalikan sebagian |
+| Drakon | 1,8 / 1,5 / 1,2 / 3,0 | 2,0 (tetap) | 5,5 → 5,0 | 0,0 → 0,05 | 0,30 → 0,32 | Terkuat → tetap fertilitas TERENDAH (paling langka). Hanya bantuan kelangsungan minimal karena punah di 3/3 seed baseline |
+
+\* Angka "lama" halfling/goblin = kesuburan efektif 2,25/siklus
+sesudah kalibrasi Fase 12 (tabel `RACE_DEFS` lama menulis
+1,2/1,8 — sudah tidak sinkron sejak Fase 12 mengubah jeda;
+sekarang disinkronkan).
+
+**Ukur baseline (SEBELUM)** — dunia campuran 9 ras, 3 seed ×
+200 thn (`tools/balance-probe.js`, tidak ikut di-push), preset
+kepulauan, potret thn 10/25/50/100/150/200 + tahun punah pertama
++ pangsa puncak. Pangsa akhir thn 200:
+
+- **Seed 12345** (total 850): halfling 381 (45%), orc 259
+  (30%), manusia 210 (25%). Punah: elf thn 1, goblin thn 2,
+  drakon thn 2, dwarf 98, elf kelam 110, lupin 149.
+- **Seed 777** (total 849): halfling 517 (61%), orc 226 (27%),
+  goblin 106 (12%). Punah: manusia thn 3, lupin 6, drakon 22,
+  elf kelam 23, dwarf 97, elf 140.
+- **Seed 999** (total 849): lupin 358 (42%), manusia 231 (27%),
+  orc 137 (16%), goblin 123 (14%). Punah: elf thn 1, halfling
+  2, dwarf 106, drakon 104, elf kelam 112.
+
+Temuan kunci baseline: hanya 3–4 dari 9 ras bertahan 200 thn
+per seed; **elf, dwarf, elf kelam, drakon punah di 3/3 seed**;
+orc selalu hidup dengan puncak 57–66%. Diagnostik lanjutan
+(potret bulanan seed 12345 + run kontrol
+`WORLD_LAWS.peacefulWorld`): kepunahan tahun 1–3 (elf, goblin,
+drakon, manusia, halfling di berbagai seed) adalah **predasi** —
+orc & lupin (diet daging) memangsa ras apa pun dalam radius 9,
+dan klaster Lahirkan Peradaban bisa mendarat bersebelahan
+(cadangan penempatan mengabaikan jarak). Dengan dunia damai,
+SEMUA ras di seed 12345 hidup & tumbuh di thn 1–5. Artinya:
+nasib awal klaster ditentukan geografi & predasi **sebelum
+reproduksi sempat berperan** — parameter fertilitas hanya bisa
+mengubah margin pemulihan & persaingan cap, bukan menyelamatkan
+klaster yang dimangsa habis di tahun pertama.
+
+**Ukur SESUDAH (parameter akhir)** — protokol sama:
+
+- **Seed 12345** (total 850): manusia 525 (62%), orc 321
+  (38%), dwarf 4 (bertahan). Punah: elf 1, goblin 2, drakon 2,
+  lupin 13, halfling 18, elf kelam 35. Puncak orc 81% di thn
+  100 (lonjakan predasi saat tetangganya mati muda), lalu
+  menyusut ke 38%.
+- **Seed 777** (total 848): goblin 655 (77%), orc 193 (23%).
+  Punah: manusia 17, lupin 27, drakon 48, elf kelam 84,
+  halfling 98, elf 114, dwarf 139. Puncak goblin 96% di thn 100.
+- **Seed 999** (total 850): orc 427 (50%), manusia 283 (33%),
+  dwarf 140 (16%). Punah: elf 1, halfling 2, lupin 16, drakon
+  43, elf kelam 126, goblin 132.
+
+Perbaikan sistematis yang terukur: **perdarahan dwarf beres** —
+dari punah ±thn 100 di 3/3 seed menjadi bertahan di 2/3 seed
+(dan 139 thn di seed ketiga); umur bertahan elf kelam di seed
+999 memanjang (112 → 126 thn); orc tidak lagi selalu di puncak
+(pangsa akhir 16–30% baseline menjadi 23–50%, dan di iterasi
+ukur lain orc sempat punah thn 134). Drakon tetap 0/3 di run
+akhir (thn 2/48/43) walau di iterasi ukur lain sempat bertahan
+96–150 thn — nasibnya ditentukan predasi awal, bukan
+fertilitas. Uji solo (`race-test.js ras`, klaster tunggal 40
+thn): **ke-5 ras baru semuanya hidup, berbiak, dan mendirikan
+desa** dengan parameter baru (halfling 402, goblin 667, elf
+kelam 94, lupin 151, drakon 49 jiwa di thn 40) — setiap ras
+punya jalan hidup yang masuk akal; yang membunuh mereka di
+dunia campuran adalah interaksi (predasi/geografi/cap), bukan
+fertilitasnya.
+
+**Catatan jujur:**
+
+- **Hasil per seed sangat chaotik.** Parameter yang sama persis
+  bisa menghasilkan pangsa yang jauh berbeda antar iterasi ukur
+  hanya karena parameter ras LAIN berubah (lintasan dunia
+  menyimpang total): goblin (parameter tidak berubah sejak
+  iterasi 1) berakhir 8% → 14% → 24% → 77% di seed 777 lintas
+  4 iterasi; lupin dengan parameter identik bertahan di 2/3
+  seed pada iterasi 2 tetapi punah muda di 3/3 seed pada run
+  akhir. Karena itu angka di atas dibaca sebagai *satu
+  realisasi* per seed, bukan jaminan per dunia — dan kalibrasi
+  dihentikan di sini sesuai prinsip "jangan paksa angka sampai
+  merusak ras lain": mengutak-atik lebih jauh hanya mengejar
+  derau lintasan, bukan keseimbangan.
+- **Target vs realita:** tidak ada ras yang > 80% di pangsa
+  AKHIR pada seed mana pun di run akhir (maks goblin 77%), dan
+  tidak ada ras yang punah < 50 thn di semua seed *karena
+  fertilitas* — tetapi elf tetap punah di thn 1 pada 2 seed dan
+  drakon di thn 2 pada 1 seed, murni predasi klaster
+  bersebelahan (terbukti dengan kontrol dunia damai). Itu di
+  luar jangkauan parameter reproduksi; obatnya ada di
+  penempatan klaster / aturan predasi, bukan di fertilitas.
+  Rama sudah tahu dan memutuskan angka ini tetap di-push
+  sebagai langkah 1.
+- Seed 777 run akhir adalah dunia dua ras (goblin 77% + orc
+  23%): klaster halfling & manusia di seed itu runtuh muda
+  (thn 98 & 17), menyerahkan cap ke dua ras bergerombol
+  tercepat. Di iterasi ukur lain seed yang sama justru dunia
+  paling beragam (5 ras bertahan).
+- **Jangkar ekuivalensi Fase 8 BERUBAH dengan sengaja:**
+  skenario "semua saklar baru MATI, seed 12345, 60 thn" kini
+  menghasilkan hash **752871254**, pop **746** (dua run
+  independen identik), menggantikan 1133676865/849.
+  Penyebabnya bukan kebocoran sistem baru — pemeriksaan
+  "saklar mati → nol aktivitas" tetap lulus — melainkan
+  kalibrasi ini memang mengubah reproduksi 4 ras LAMA (elf,
+  orc, dwarf), jadi permainan dasarnya sendiri berubah sesuai
+  permintaan. 752871254/746 adalah jangkar baru sejak
+  kalibrasi ini.
+- Uji lain (parameter akhir): tsc --strict 0 error; `node
+  --check` 42/42; compile ulang identik; determinisme
+  semua-aktif 2× identik (hash 1777205376, pop 540, rngState
+  sama); simpan→muat identik (state sesudah muat DAN
+  kelanjutan run lurus, hash 610683183); invarian uang
+  **0,0000** sesudah 100 thn; 0 NaN; performa 3,196 ms/step
+  @pop 805 (batas +25% — perubahan hanya konstanta, tanpa
+  kode per-step baru); format simpanan TIDAK berubah (tetap
+  v5, parameter adalah konfigurasi bukan data simpanan →
+  simpanan lama tetap termuat). Tanpa `Math.random()` baru,
+  tanpa import/export, tanpa laporan di tampilan game.
+- Uji di **HP asli tidak dilakukan** (pinch-zoom dsb.) —
+  ditandai **tidak diuji**, sama seperti fase sebelumnya;
+  kalibrasi ini tidak menyentuh UI sama sekali.
+
 ## Cara edit & compile ulang
 
 Prasyarat: [Node.js](https://nodejs.org/) + TypeScript.

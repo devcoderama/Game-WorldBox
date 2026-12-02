@@ -52,8 +52,11 @@ const RACE_DEFS: Record<string, RaceDef> = {
   },
   elf: {
     id: 'elf', nama: 'Elf', warna: '#37b06a',
-    // hp 30/34, kecepatan 8,5/7,5, umur tengah 125/72,5, siklus lahir 4,5/2,25
-    pengali: { hp: 0.88, serang: 1.0, kecepatan: 1.13, umur: 1.72, kesuburan: 0.5, sihir: 1.4 },
+    // hp 30/34, kecepatan 8,5/7,5, umur tengah 125/72,5.
+    // Kalibrasi reproduksi: siklus lahir 4,5 → 3,5 (kesuburan 0,5 → 0,64) —
+    // punah di 3/3 seed baseline; naik sedikit saja karena sihir 1,4
+    // dihitung sebagai kekuatan (tetap di bawah ras lemah ±1,2).
+    pengali: { hp: 0.88, serang: 1.0, kecepatan: 1.13, umur: 1.72, kesuburan: 0.64, sihir: 1.4 },
     habitat: { suka: [FOREST, GRASS], hindari: [DEEP, WATER], kecepatanMedan: { [Tile.Forest]: 1.10 } },
     pemerintahan: 'dewan', gelarPenguasa: 'Raja Agung',
     bobotRole: {
@@ -69,8 +72,11 @@ const RACE_DEFS: Record<string, RaceDef> = {
   },
   orc: {
     id: 'orc', nama: 'Orc', warna: '#c8402e',
-    // hp 48/34, kecepatan 7/7,5, umur tengah 55/72,5, siklus lahir 1,6/2,25, damage ×1,35
-    pengali: { hp: 1.41, serang: 1.35, kecepatan: 0.93, umur: 0.76, kesuburan: 1.41, sihir: 0.6 },
+    // hp 48/34, kecepatan 7/7,5, umur tengah 55/72,5, damage ×1,35.
+    // Kalibrasi reproduksi: siklus lahir 1,6 → 2,5 (kesuburan 1,41 → 0,90) —
+    // ras terkuat ke-2 tidak boleh juga paling subur ke-2 (prinsip
+    // kuat → reproduksi rendah); orc tetap viable lewat berburu.
+    pengali: { hp: 1.41, serang: 1.35, kecepatan: 0.93, umur: 0.76, kesuburan: 0.9, sihir: 0.6 },
     habitat: { suka: [GRASS, SAND, FOREST], hindari: [DEEP, WATER] },
     pemerintahan: 'duel', gelarPenguasa: 'Panglima Perang',
     bobotRole: {
@@ -86,14 +92,21 @@ const RACE_DEFS: Record<string, RaceDef> = {
   },
   dwarf: {
     id: 'dwarf', nama: 'Dwarf', warna: '#e07f2e',
-    // hp 44/34, kecepatan 6,5/7,5, umur tengah 110/72,5, siklus lahir 3,5/2,25.
+    // hp 44/34, kecepatan 6,5/7,5, umur tengah 110/72,5.
+    // Kalibrasi reproduksi: siklus lahir 3,5 → 3,4 (kesuburan 0,64 → 0,66) —
+    // punah ±tahun 100 di 3/3 seed baseline (perdarahan lambat, jadi
+    // mangsa target orc). Kenaikan sengaja KECIL: penyelamat utama
+    // dwarf adalah orc yang diturunkan (1,41 → 0,90), bukan kesuburan
+    // dwarf sendiri — iterasi ukur 2,9/0,78 dan 3,15/0,71 membuat
+    // dwarf justru dominan 51–66% (ceruk makanan gunung + mortalitas
+    // rendah = daya tahan elite), jadi angka akhir dekat baseline.
     // KOREKSI FASE 9: serang 1,1 → 1,0. Angka Fase 8 tidak cocok dengan
     // kode tempur lama — hanya orc yang punya pengali damage (1,35);
     // dwarf dulu 1,0. Selama simulation.ts belum membaca tabel ini
     // selisihnya tak terlihat; begitu Fase 9 menyambungkannya, dwarf
     // jadi lebih kuat dan hash dunia lama berubah (terukur di uji
     // ekuivalensi Fase 9) — jadi data yang dikoreksi, bukan perilakunya.
-    pengali: { hp: 1.29, serang: 1.0, kecepatan: 0.87, umur: 1.52, kesuburan: 0.64, sihir: 0.7 },
+    pengali: { hp: 1.29, serang: 1.0, kecepatan: 0.87, umur: 1.52, kesuburan: 0.66, sihir: 0.7 },
     habitat: { suka: [MOUNT, GRASS, SAND], hindari: [DEEP, WATER], kecepatanMedan: { [Tile.Mountain]: 0.90 } },
     pemerintahan: 'turun-temurun', gelarPenguasa: 'Raja Gunung',
     bobotRole: {
@@ -108,14 +121,21 @@ const RACE_DEFS: Record<string, RaceDef> = {
     bakatSifat: { kuat: 1.3, tahanpenyakit: 1.2 }
   },
   /* ================= FASE 9 — 5 ras baru =================
-     Pengali persis tabel desain 5.1 (terhadap Manusia = 1,0).
+     Pengali persis tabel desain 5.1 (terhadap Manusia = 1,0) —
+     KECUALI kesuburan, yang dikalibrasi ulang pasca Fase 13 dari
+     ukur baseline 3 seed × 200 thn (lihat catatan per ras di bawah
+     & README): prinsip kuat → reproduksi rendah, lemah → ±1,2.
      Stat turunan di SPECIES (species.ts) dihitung dari pengali ini;
      kecepatanMedan dibaca life.ts; serang dibaca simulation.ts;
      afinitas dibaca diplomacy.ts (hanya untuk pasangan yang
      melibatkan ras baru, dan hanya bila saklar raceRelations nyala). */
   halfling: {
     id: 'halfling', nama: 'Halfling', warna: '#dfa32e',
-    pengali: { hp: 0.7, serang: 0.6, kecepatan: 0.85, umur: 1.3, kesuburan: 1.2, sihir: 0.8 },
+    // Kalibrasi reproduksi: siklus efektif 1,7 → 2,0 (kesuburan 1,32 → 1,13,
+    // tetap di atas Manusia 1,0 sesuai target ras lemah ±1,2) — output
+    // seumur hidup tertinggi (±25 anak/betina dari umur 1,3×) penyebab
+    // dominasi 45–61% di baseline & 86% di satu seed ukur iterasi 2.
+    pengali: { hp: 0.7, serang: 0.6, kecepatan: 0.85, umur: 1.3, kesuburan: 1.13, sihir: 0.8 },
     habitat: { suka: [GRASS, SAND], hindari: [DEEP, WATER], kecepatanMedan: { [Tile.Grass]: 1.05 } },
     pemerintahan: 'pemilihan', gelarPenguasa: 'Wali',
     bobotRole: {
@@ -131,7 +151,10 @@ const RACE_DEFS: Record<string, RaceDef> = {
   },
   goblin: {
     id: 'goblin', nama: 'Goblin', warna: '#8ac926',
-    pengali: { hp: 0.6, serang: 0.8, kecepatan: 1.1, umur: 0.6, kesuburan: 1.8, sihir: 0.7 },
+    // Kalibrasi reproduksi: siklus efektif 1,4 → 1,75 (kesuburan 1,61 → 1,29) —
+    // ledakan cap 61–74% di baseline dari generasi tercepat (dewasa usia 8);
+    // tetap di atas Manusia: identitas lemah & bergerombol dipertahankan.
+    pengali: { hp: 0.6, serang: 0.8, kecepatan: 1.1, umur: 0.6, kesuburan: 1.29, sihir: 0.7 },
     habitat: { suka: [FOREST, MOUNT], hindari: [DEEP, WATER], kecepatanMedan: { [Tile.Forest]: 1.0, [Tile.Mountain]: 0.7 } },
     pemerintahan: 'terlicik', gelarPenguasa: 'Raja Goblin',
     bobotRole: {
@@ -147,7 +170,10 @@ const RACE_DEFS: Record<string, RaceDef> = {
   },
   elfkelam: {
     id: 'elfkelam', nama: 'Elf Kelam', warna: '#6d4c9f',
-    pengali: { hp: 0.8, serang: 1.0, kecepatan: 1.15, umur: 2.5, kesuburan: 0.5, sihir: 1.5 },
+    // Kalibrasi reproduksi: siklus 4,5 → 3,9 (kesuburan 0,5 → 0,58) — sihir 1,5
+    // dihitung kekuatan (kuat-menengah): tetap rendah-menengah, SENGAJA tidak
+    // dibuff besar walau punah di 3/3 seed baseline.
+    pengali: { hp: 0.8, serang: 1.0, kecepatan: 1.15, umur: 2.5, kesuburan: 0.58, sihir: 1.5 },
     habitat: { suka: [FOREST, MOUNT], hindari: [DEEP, WATER], kecepatanMedan: { [Tile.Forest]: 1.05, [Tile.Mountain]: 0.65 } },
     pemerintahan: 'dewan', gelarPenguasa: 'Ratu Bayangan',
     bobotRole: {
@@ -163,7 +189,11 @@ const RACE_DEFS: Record<string, RaceDef> = {
   },
   lupin: {
     id: 'lupin', nama: 'Lupin', warna: '#9c6644',
-    pengali: { hp: 1.3, serang: 1.3, kecepatan: 1.25, umur: 0.9, kesuburan: 0.9, sihir: 0.4 },
+    // Kalibrasi reproduksi: siklus 2,5 → 2,65 (kesuburan 0,9 → 0,85) — predator
+    // kuat (hp 1,3 × serang 1,3) yang dominan 42% di seed 999 baseline, tapi
+    // rapuh di 2 seed lain (pemulihan dari predasi awal butuh angka kawanan);
+    // potongan sengaja tipis saja.
+    pengali: { hp: 1.3, serang: 1.3, kecepatan: 1.25, umur: 0.9, kesuburan: 0.85, sihir: 0.4 },
     habitat: { suka: [FOREST, SNOW], hindari: [DEEP, WATER], kecepatanMedan: { [Tile.Snow]: 0.95, [Tile.Forest]: 0.95 } },
     pemerintahan: 'alfa', gelarPenguasa: 'Alfa',
     bobotRole: {
@@ -179,7 +209,10 @@ const RACE_DEFS: Record<string, RaceDef> = {
   },
   drakon: {
     id: 'drakon', nama: 'Drakon', warna: '#a4133c',
-    pengali: { hp: 1.8, serang: 1.5, kecepatan: 0.8, umur: 3.0, kesuburan: 0.3, sihir: 1.2 },
+    // Kalibrasi reproduksi: siklus 7,5 → 7,0 (kesuburan 0,30 → 0,32) + kembar
+    // 0 → 0,05 — tetap fertilitas TERENDAH (terkuat = paling langka); hanya
+    // bantuan kelangsungan minimal karena punah di 3/3 seed baseline.
+    pengali: { hp: 1.8, serang: 1.5, kecepatan: 0.8, umur: 3.0, kesuburan: 0.32, sihir: 1.2 },
     habitat: { suka: [MOUNT, SAND], hindari: [DEEP, WATER], kecepatanMedan: { [Tile.Mountain]: 0.8, [Tile.Sand]: 0.95 } },
     pemerintahan: 'tertua', gelarPenguasa: 'Naga Agung',
     bobotRole: {
